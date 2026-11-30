@@ -1483,7 +1483,16 @@ export class AntoraTraceabilityExtension {
         )) {
           const key = partialTargetKey(component, moduleName, match[1]);
           const targets = partialPageMap.get(key) || [];
-          if (!targets.some((candidate) => candidate.sourceFile === page)) {
+          // The same page path exists once per component version, so identity
+          // must include the version. Deduplicating on sourceFile alone drops
+          // every version after the first, and buildXref then falls back to a
+          // same-page fragment for the dropped versions.
+          if (
+            !targets.some(
+              (candidate) =>
+                candidate.sourceFile === page && candidate.version === version,
+            )
+          ) {
             targets.push(target);
             partialPageMap.set(key, targets);
           }
