@@ -563,6 +563,11 @@ tracer:links[]
 [#REQ-119, item, role=requirement, title="Cross-module and cross-component xref resolution"]
 --
 When an item in one module has relationships to items in other modules or components, the `tracer:outgoing[]` and `tracer:incoming[]` macros SHALL generate xrefs with the correct Antora prefix (`component:module:` or `module:`) so Antora can resolve them correctly.
+When a relationship target is defined in an Antora partial, the macros SHALL resolve the target to the Antora page that includes that partial and use the explicit item ID as its fragment.
+The target lookup SHALL recognize supported partial include directives with optional attributes and equivalent absolute or relative partial paths.
+The generated xref SHALL preserve component and module qualification.
+When the same page path and partial exist in more than one component version, the target lookup SHALL retain a distinct including-page target per component version, so a link resolves within the item's own version.
+If no including page is discoverable, the implementation SHALL retain the existing safe fallback rather than linking to the partial source file.
 
 Source: openspec/specs/traceability-links-macro/spec.md
 
@@ -3083,6 +3088,8 @@ tracer:links[]
 --
 The HTML matrix SHALL link an item defined in an Antora partial to the page that includes the partial.
 The link SHALL use the including page's published URL and the item's explicit ID fragment.
+The target lookup SHALL accept partial includes with optional attributes and normalize equivalent absolute and relative partial paths.
+The target lookup SHALL retain a distinct including-page target per component version when the same page and partial paths recur across versions, so a link resolves within the item's own version.
 The partial source SHALL remain available for source metadata and tooltips but SHALL NOT be emitted as a navigable file URL.
 
 Source: openspec/specs/matrix-item-linking/spec.md
