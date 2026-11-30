@@ -275,6 +275,7 @@ When an item in one module has relationships to items in other modules or compon
 When a relationship target is defined in an Antora partial, the macros SHALL resolve the target to the Antora page that includes that partial and use the explicit item ID as its fragment.
 The target lookup SHALL recognize supported partial include directives with optional attributes and equivalent absolute or relative partial paths.
 The generated xref SHALL preserve component and module qualification.
+When the same page path and partial exist in more than one component version, the target lookup SHALL retain a distinct including-page target per component version, so a link resolves within the item's own version.
 If no including page is discoverable, the implementation SHALL retain the existing safe fallback rather than linking to the partial source file.
 
 #### Scenario: Outgoing xref to an item in a different module
@@ -340,6 +341,12 @@ If no including page is discoverable, the implementation SHALL retain the existi
 - **WHEN** the partial source is recorded with an absolute module path
 - **AND** the page include uses the equivalent `partials/...` path
 - **THEN** the target lookup SHALL resolve them to the same including page
+
+#### Scenario: Same partial included by two component versions
+- **WHEN** two component versions both include the same partial
+- **AND** the partial defines an item targeted by a relationship in each version
+- **THEN** each version's link SHALL target its own including page with the item fragment
+- **AND** neither version SHALL fall back to a same-page fragment for the item
 
 ### Requirement: Selected policy filters rendered item relationships
 When a link display policy is selected, the system SHALL apply it to all automatically generated and explicitly requested outgoing, incoming, and combined relationship links. For policy evaluation, the enclosing item SHALL be the displayed item and each linked item SHALL be the related item. The policy SHALL filter only matching links and SHALL NOT change relationship parsing or graph contents.

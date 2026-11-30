@@ -158,6 +158,7 @@ When Antora's `indexify` URL style is active (root-level pages are served as `pa
 The HTML matrix SHALL link an item defined in an Antora partial to the page that includes the partial.
 The link SHALL use the including page's published URL and the item's explicit ID fragment.
 The target lookup SHALL accept partial includes with optional attributes and normalize equivalent absolute and relative partial paths.
+The target lookup SHALL retain a distinct including-page target per component version when the same page and partial paths recur across versions, so a link resolves within the item's own version.
 The partial source SHALL remain available for source metadata and tooltips but SHALL NOT be emitted as a navigable file URL.
 
 #### Scenario: Matrix row links to an item defined in a partial
@@ -189,3 +190,8 @@ The partial source SHALL remain available for source metadata and tooltips but S
 - **WHEN** an item source uses an absolute module path
 - **AND** the including page uses the equivalent relative partial path
 - **THEN** the matrix link SHALL resolve to the including page URL
+
+#### Scenario: Same partial included by two component versions
+- **WHEN** two component versions both include the same partial and define the same item
+- **THEN** a matrix link for each version SHALL resolve to that version's including page
+- **AND** neither version SHALL resolve to a same-page fragment for the item

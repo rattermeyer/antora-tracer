@@ -4746,6 +4746,79 @@ Description.
       );
       expect(xref).to.equal("xref:tracer:ROOT:use-cases#REQ-200[REQ-200]");
     });
+
+    it("keeps a distinct partial target per component version", async () => {
+      // Two versions of the same component include the same partial. The
+      // version-blind dedup in the partial target map dropped every version
+      // after the first, so the later version's reverse link fell back to a
+      // same-page fragment (issue #24).
+      const makeVersion = (version: string) => {
+        const sad = {
+          src: {
+            path: "modules/ROOT/pages/sad.adoc",
+            component: "tracer",
+            module: "ROOT",
+            version,
+          },
+          contents: Buffer.from(
+            `= SAD\n\ninclude::partial$sad/concepts.adoc[]\n`,
+          ),
+        };
+        const srd = {
+          src: {
+            path: "modules/ROOT/pages/srd.adoc",
+            component: "tracer",
+            module: "ROOT",
+            version,
+          },
+          contents: Buffer.from(
+            `= SRD\n:traceability-links: true\n\n[#REQ-0001, item, role=requirement, title="System Requirement"]\n--\nThe requirement.\n--\n`,
+          ),
+        };
+        const partial = {
+          src: {
+            path: "modules/ROOT/partials/sad/concepts.adoc",
+            component: "tracer",
+            module: "ROOT",
+            version,
+            fileUri: `file:///repo/modules/ROOT/partials/sad/concepts.adoc`,
+          },
+          contents: Buffer.from(
+            `[#DC-0001, item, role=design, title="Design Concept"]\n--\nConcepts.\n\naddresses:REQ-0001[]\n--\n`,
+          ),
+        };
+        return { sad, srd, partial };
+      };
+
+      const v1 = makeVersion("1.0");
+      const v2 = makeVersion("2.0");
+
+      const ctx = createMockContext();
+      const antoraContext = ctx as unknown as ConstructorParameters<
+        typeof AntoraTraceabilityExtension
+      >[0];
+      const ext = new AntoraTraceabilityExtension(antoraContext);
+      await waitForInit();
+
+      ctx.fireEvent("contentClassified", {
+        contentCatalog: {
+          findBy: ({ family }: { family: string }) =>
+            family === "page"
+              ? [v1.sad, v1.srd, v2.sad, v2.srd]
+              : [v1.partial, v2.partial],
+        },
+      });
+
+      const v1Srd = v1.srd.contents.toString("utf8");
+      const v2Srd = v2.srd.contents.toString("utf8");
+
+      // Both versions resolve the partial-defined DC-0001 to their own
+      // including page — never to a same-page fragment that does not exist.
+      expect(v1Srd).to.include("xref:sad#DC-0001");
+      expect(v2Srd).to.include("xref:sad#DC-0001");
+      expect(v1Srd).to.not.include("xref:#DC-0001");
+      expect(v2Srd).to.not.include("xref:#DC-0001");
+    });
   });
 
   describe("supersession overview and render toggle", () => {
