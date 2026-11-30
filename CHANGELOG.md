@@ -2,6 +2,11 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [0.36.1] — 2026-11-30
+
+### Fixed
+- Traceability links to items defined in a partial resolve to the including page again on a multi-version site. The partial-to-page map deduplicated targets by source file alone, and the page path is identical across component versions, so every version after the first was dropped: `buildXref` then found no target for the later version's item and fell back to a same-page fragment (`#DC-0001`) on a page that does not define it, producing a `possible invalid reference` message and a broken link. Targets are now keyed by source file and version, so each version's links resolve within their own version. Generated matrices read the same map and are fixed by the same change.
+
 ## [0.36.0] — 2026-11-25
 
 ### Added
