@@ -1271,6 +1271,9 @@ tracer:links[]
 [#REQ-138, item, role=requirement, title="query impact — find all items connected to a given ID"]
 --
 The CLI SHALL provide `query impact <id>` that returns all items transitively connected to the given item (its connected component, excluding the item itself), following relationships in both directions.
+The command SHALL accept an optional `--distance <n>` that limits results to items within `n` hops of the given item, where `--distance 1` returns its direct neighbors in either direction.
+The command SHALL reject a `--distance` that is not a positive integer with a non-zero exit code.
+When `--distance` is omitted, the command SHALL return the whole connected component.
 
 Source: openspec/specs/cli-query/spec.md
 

@@ -292,6 +292,24 @@ describe("TraceabilityGraph - Extended Queries", () => {
       const impacted = graph.getImpactAnalysis("REQ-001");
       expect(impacted).to.not.include("REQ-001");
     });
+
+    it("should bound the walk with maxDepth", () => {
+      const graph = new TraceabilityGraph();
+      graph.addItem(createItem("REQ-001", "requirement"));
+      graph.addItem(createItem("DES-001", "design"));
+      graph.addItem(createItem("IMP-001", "implementation"));
+      graph.addRelationship(createRel("R1", "DES-001", "REQ-001", "addresses"));
+      graph.addRelationship(
+        createRel("R2", "IMP-001", "DES-001", "implements"),
+      );
+
+      expect(graph.getImpactAnalysis("REQ-001", undefined, undefined, 1)).to.deep.equal([
+        "DES-001",
+      ]);
+      expect(
+        graph.getImpactAnalysis("REQ-001", undefined, undefined, 2).sort(),
+      ).to.deep.equal(["DES-001", "IMP-001"]);
+    });
   });
 
   describe("getLinkedItems()", () => {

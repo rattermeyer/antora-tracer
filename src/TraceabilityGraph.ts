@@ -762,23 +762,26 @@ export class TraceabilityGraph {
   /**
    * Returns all item IDs reachable from the given ID in either direction (BFS)
    */
-  getImpactAnalysis(itemId: string, component?: string, version?: string): string[] {
+  getImpactAnalysis(itemId: string, component?: string, version?: string, maxDepth?: number): string[] {
     const item = this.getItem(itemId, component, version);
     if (!item) return [];
     const impacted = new Set<string>();
-    const queue = [itemIdentity(item)];
+    const queue: Array<{ identity: string; depth: number }> = [{ identity: itemIdentity(item), depth: 0 }];
     while (queue.length > 0) {
-      const identity = queue.shift()!;
+      const { identity, depth } = queue.shift()!;
+      // maxDepth bounds the walk to items within n hops; undefined means the
+      // whole connected component (existing behavior).
+      if (maxDepth !== undefined && depth >= maxDepth) continue;
       for (const relationships of this._relationshipIndex.get(identity)?.values() ?? []) {
         for (const rel of relationships) {
           const target = rel.targetIdentity ?? rel.targetId;
-          if (!impacted.has(target)) { impacted.add(target); queue.push(target); }
+          if (!impacted.has(target)) { impacted.add(target); queue.push({ identity: target, depth: depth + 1 }); }
         }
       }
       for (const relationships of this._reverseRelationshipIndex.get(identity)?.values() ?? []) {
         for (const rel of relationships) {
           const source = rel.fromIdentity ?? rel.fromId;
-          if (!impacted.has(source)) { impacted.add(source); queue.push(source); }
+          if (!impacted.has(source)) { impacted.add(source); queue.push({ identity: source, depth: depth + 1 }); }
         }
       }
     }
