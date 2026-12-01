@@ -421,6 +421,8 @@ Parses your `.adoc` source files and answers one structural question per invocat
 ----
 npx antora-tracer query reverse REQ-005
 npx antora-tracer query reverse REQ-005 -i docs/
+npx antora-tracer query outgoing DES-001
+npx antora-tracer query outgoing DES-001 -i docs/
 npx antora-tracer query impact REQ-005 --json
 npx antora-tracer query linked CHG-001 requirement -i docs/
 npx antora-tracer query linked CHG-001 requirement --snapshot graph.json --json
@@ -481,6 +483,9 @@ Subcommands:
 
 | `reverse <id>`
 | List every item that references `<id>` (inbound relationships)
+
+| `outgoing <id>`
+| List every item `<id>` references (outbound relationships)
 
 | `linked <id> <role>`
 | List distinct items matching `<role>` reachable through outgoing relationships at any distance

@@ -240,6 +240,42 @@ describe("Query Command", () => {
     });
   });
 
+  describe("query outgoing", () => {
+    it("lists items with outbound relationships as a table", () => {
+      const { stdout, status } = runQuery(["outgoing", "DES-001", ...input()]);
+      expect(status).to.equal(0);
+      expect(stdout).to.include("REQ-001");
+      expect(stdout).to.include("REQ-003");
+      expect(stdout).to.include("addresses");
+    });
+
+    it("returns an empty result for an item with no outbound relationships", () => {
+      const result = jsonOf(["outgoing", "REQ-999", "--json", ...input()]);
+      expect(result).to.deep.equal([]);
+    });
+
+    it("exits 1 with a warning for an unknown item ID", () => {
+      const { status, stderr } = runQuery([
+        "outgoing",
+        "UNKNOWN-001",
+        ...input(),
+      ]);
+      expect(status).to.equal(1);
+      expect(stderr).to.include("Item not found: UNKNOWN-001");
+    });
+
+    it("emits JSON containing full item and relationship objects", () => {
+      const result = jsonOf(["outgoing", "IMP-001", "--json", ...input()]);
+      expect(result).to.be.an("array").with.lengthOf(1);
+      const entry = (result as any[])[0];
+      expect(entry.item.id).to.equal("DES-001");
+      expect(entry.item.role).to.equal("design");
+      expect(entry.relationship.type).to.equal("implements");
+      expect(entry.relationship.fromId).to.equal("IMP-001");
+      expect(entry.relationship.targetId).to.equal("DES-001");
+    });
+  });
+
   describe("query linked", () => {
     it("returns forward reachable matching-role items at any distance", () => {
       const result = jsonOf([
