@@ -32,6 +32,33 @@ Add `--json` for machine-readable output:
 npx antora-tracer query reverse REQ-005 --json
 ----
 
+== Find what an item points at
+
+To see an item's direct outgoing edges — everything it references — use `outgoing`:
+
+[source,bash]
+----
+npx antora-tracer query outgoing DES-001
+----
+
+The output lists each referenced item with the relationship type and the source file and line where the relationship is authored:
+
+----
+ID       Role         Relation   File                  Line
+REQ-001  requirement  addresses  pages/architecture.adoc  40
+REQ-003  requirement  addresses  pages/architecture.adoc  41
+----
+
+Add `--json` for machine-readable output:
+
+[source,bash]
+----
+npx antora-tracer query outgoing DES-001 --json
+----
+
+`outgoing` lists direct edges only.
+To follow outgoing relationships any number of edges, use `linked`; to see every item transitively connected in either direction, use `impact`.
+
 == Find the impact of changing an item
 
 `impact` lists every item transitively connected to the given ID:

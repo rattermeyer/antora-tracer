@@ -1258,6 +1258,16 @@ Source: openspec/specs/cli-query/spec.md
 tracer:links[]
 --
 
+[#REQ-401, item, role=requirement, title="query outgoing — find all items a given ID points at"]
+--
+The CLI SHALL provide `query outgoing <id>` that returns all items the given item references through its relationship macros — its direct outgoing edges, the mirror of `query reverse <id>`.
+Output SHALL list, for each outgoing relationship, the target item's ID, its role, the relationship type, and the source file and line where the relationship is authored.
+
+Source: openspec/specs/cli-query/spec.md
+
+tracer:links[]
+--
+
 [#REQ-138, item, role=requirement, title="query impact — find all items connected to a given ID"]
 --
 The CLI SHALL provide `query impact <id>` that returns all items transitively connected to the given item (its connected component, excluding the item itself), following relationships in both directions.
