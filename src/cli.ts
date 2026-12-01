@@ -1407,7 +1407,11 @@ queryProgram
 queryProgram
   .command("impact <id>")
   .description("List all items transitively connected to the given ID")
-  .action(async (id: string, _options: any, cmd: any) => {
+  .option(
+    "--distance <n>",
+    "Limit to items within <n> hops (both directions); default: whole component",
+  )
+  .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
     const extension = await buildQueryGraph(cmd);
     const graph = extension.graph;
@@ -1415,7 +1419,16 @@ queryProgram
       console.error(chalk.red(`Item not found: ${id}`));
       process.exit(1);
     }
-    const ids = graph.getImpactAnalysis(id);
+    const distance =
+      options.distance !== undefined ? Number(options.distance) : undefined;
+    if (
+      distance !== undefined &&
+      (!Number.isInteger(distance) || distance < 1)
+    ) {
+      console.error(chalk.red("--distance must be a positive integer"));
+      process.exit(1);
+    }
+    const ids = graph.getImpactAnalysis(id, undefined, undefined, distance);
     const items = ids
       .map((iid) => graph.getItem(iid))
       .filter((i): i is NonNullable<typeof i> => i !== undefined);

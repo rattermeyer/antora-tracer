@@ -424,6 +424,7 @@ npx antora-tracer query reverse REQ-005 -i docs/
 npx antora-tracer query outgoing DES-001
 npx antora-tracer query outgoing DES-001 -i docs/
 npx antora-tracer query impact REQ-005 --json
+npx antora-tracer query impact REQ-005 --distance 1
 npx antora-tracer query linked CHG-001 requirement -i docs/
 npx antora-tracer query linked CHG-001 requirement --snapshot graph.json --json
 npx antora-tracer query isolated --role requirement
@@ -456,6 +457,10 @@ npx antora-tracer query by-role requirement --snapshot site-graph.json
 | `--snapshot <path>`
 | string
 | For `linked`, `siblings`, and `by-role`: read items and relationships from a canonical `site-graph` snapshot instead of scanning local AsciiDoc
+
+| `--distance <n>`
+| integer
+| For `impact`: limit results to items within `<n>` hops in either direction; `--distance 1` lists direct neighbors. Omit for the whole connected component.
 |===
 
 

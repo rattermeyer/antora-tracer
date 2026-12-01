@@ -407,8 +407,9 @@ export class RequirementsTraceabilityExtension {
     itemId: string,
     component?: string,
     version?: string,
+    maxDepth?: number,
   ): string[] {
-    return this.graph.getImpactAnalysis(itemId, component, version);
+    return this.graph.getImpactAnalysis(itemId, component, version, maxDepth);
   }
 
   /**

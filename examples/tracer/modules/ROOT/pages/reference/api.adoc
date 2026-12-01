@@ -59,7 +59,7 @@ Forwarded to `graph`:
 [width=100%, cols="35,65"]
 |===
 | `findPath(from, to, maxDepth?)` | BFS path between items
-| `getImpactAnalysis(id)` | All reachable items in both directions
+| `getImpactAnalysis(id, component?, version?, maxDepth?)` | All reachable items in both directions, optionally within `maxDepth` hops
 | `getRelationshipsByRoles(src, tgt)` | Relationships between two roles
 | `getNextId(prefix)` | Next available sequential ID for a given prefix
 |===
@@ -94,7 +94,7 @@ export class TraceabilityGraph {
 
   // Graph algorithms
   findPath(fromId: string, toId: string, maxDepth?: number, component?: string, version?: string): string[] | null;
-  getImpactAnalysis(itemId: string, component?: string, version?: string): string[];
+  getImpactAnalysis(itemId: string, component?: string, version?: string, maxDepth?: number): string[];
 
   // Validation
   validate(): ValidationResult;

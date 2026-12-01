@@ -61,12 +61,22 @@ To follow outgoing relationships any number of edges, use `linked`; to see every
 
 == Find the impact of changing an item
 
-`impact` lists every item transitively connected to the given ID:
+`impact` lists every item transitively connected to the given ID, following relationships in both directions:
 
 [source,bash]
 ----
 npx antora-tracer query impact REQ-005
 ----
+
+Limit the walk to items within a number of hops with `--distance`:
+
+[source,bash]
+----
+npx antora-tracer query impact REQ-005 --distance 1
+----
+
+`--distance 1` lists the item's direct neighbors — everything one relationship away in either direction — without the rest of the connected component.
+To see *how* each neighbor connects, use `outgoing` for the item's references and `reverse` for what references it; `impact` reports only which items are connected, not the relation types.
 
 
 == Find forward-linked items by role

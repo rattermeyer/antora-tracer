@@ -411,6 +411,47 @@ describe("Query Command", () => {
       const result = jsonOf(["impact", "REQ-999", "--json", ...input()]);
       expect(result).to.deep.equal([]);
     });
+
+    it("limits to direct neighbors with --distance 1", () => {
+      // Chain: TST-001 -tests-> IMP-001 -implements-> DES-001 -addresses->
+      // REQ-001, and DES-001 -addresses-> REQ-003. So REQ-001's only direct
+      // neighbor is DES-001; REQ-003 sits one hop past it.
+      const result = jsonOf([
+        "impact",
+        "REQ-001",
+        "--distance",
+        "1",
+        "--json",
+        ...input(),
+      ]);
+      const ids = (result as any[]).map((i) => i.id).sort();
+      expect(ids).to.deep.equal(["DES-001"]);
+    });
+
+    it("includes second-hop items with --distance 2", () => {
+      const result = jsonOf([
+        "impact",
+        "REQ-001",
+        "--distance",
+        "2",
+        "--json",
+        ...input(),
+      ]);
+      const ids = (result as any[]).map((i) => i.id).sort();
+      expect(ids).to.deep.equal(["DES-001", "IMP-001", "REQ-003"]);
+    });
+
+    it("rejects a non-positive --distance", () => {
+      const { status, stderr } = runQuery([
+        "impact",
+        "REQ-001",
+        "--distance",
+        "0",
+        ...input(),
+      ]);
+      expect(status).to.equal(1);
+      expect(stderr).to.include("--distance must be a positive integer");
+    });
   });
 
   describe("query isolated", () => {
