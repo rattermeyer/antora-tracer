@@ -9,6 +9,7 @@ Provide a `validate` command on the CLI that checks the traceability graph for e
 ### Requirement: CLI exposes a validate command
 The CLI SHALL provide a `validate` command that reads AsciiDoc source files (via `-i/--input`) and the traceability configuration (via `--config`) and reports validation errors.
 The command SHALL also report the parser warnings produced while reading those files.
+`validate` SHALL remain the command that fails on a dangling reference, invalid relation, duplicate ID, cycle, or unmet workflow requirement; it SHALL NOT report a legal but suspicious condition — that is `lint`'s job.
 No Antora build SHALL be required.
 
 #### Scenario: Valid input reports no errors
@@ -30,6 +31,10 @@ No Antora build SHALL be required.
 - **WHEN** a relationship references a target item that does not exist
 - **THEN** the command reports it as an error naming the file, line, and the missing target
 - **AND** exits with a non-zero code
+
+#### Scenario: An existing lowercase target is not reported dangling
+- **WHEN** a relationship targets a lowercase ID and that item exists in the graph
+- **THEN** no dangling-reference error SHALL be reported for it
 
 #### Scenario: Circular reference is reported
 - **WHEN** the graph contains a cycle, including a self-referencing relationship
