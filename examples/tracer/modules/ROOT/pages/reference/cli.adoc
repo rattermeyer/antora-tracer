@@ -466,6 +466,9 @@ npx antora-tracer query by-role design --document explanation/architecture --con
 npx antora-tracer query by-role requirement --snapshot site-graph.json
 npx antora-tracer query --playbook antora-playbook.yml reverse REQ-005
 npx antora-tracer query --playbook antora-playbook.yml by-role design --json
+npx antora-tracer query reverse REQ-005 --snapshot site-graph.json
+npx antora-tracer query outgoing DES-001 --snapshot site-graph.json
+npx antora-tracer query impact REQ-005 --snapshot site-graph.json --json
 ----
 
 [width=100%, cols="25,15,60"]
@@ -490,7 +493,7 @@ npx antora-tracer query --playbook antora-playbook.yml by-role design --json
 
 | `--snapshot <path>`
 | string
-| For `linked`, `siblings`, and `by-role`: read items and relationships from a canonical `site-graph` snapshot instead of scanning local AsciiDoc
+| Read items and relationships from a canonical `site-graph` snapshot instead of scanning local AsciiDoc or harvesting a playbook. Accepted by every subcommand.
 
 | `--distance <n>`
 | integer

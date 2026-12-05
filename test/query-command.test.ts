@@ -238,6 +238,52 @@ describe("Query Command", () => {
       expect(entry.relationship.type).to.equal("addresses");
       expect(entry.relationship.targetId).to.equal("REQ-001");
     });
+
+    it("queries inbound relationships from a snapshot", () => {
+      // UC-001 is the target of CHG-001 in MULTI_SOURCE_SNAPSHOT.
+      const result = jsonOf([
+        "reverse",
+        "UC-001",
+        "--snapshot",
+        SNAPSHOT_PATH,
+        "--json",
+      ]);
+      expect((result as any[]).map((e) => e.item.id)).to.deep.equal([
+        "CHG-001",
+      ]);
+    });
+
+    it("rejects a snapshot combined with explicit local input", () => {
+      const { status, stderr } = runQuery([
+        "reverse",
+        "UC-001",
+        "--snapshot",
+        SNAPSHOT_PATH,
+        "-i",
+        TEST_DIR,
+      ]);
+      expect(status).to.equal(1);
+      expect(stderr).to.include("Use either --input or --snapshot");
+    });
+
+    it("rejects a snapshot combined with a playbook", () => {
+      const { status, stderr } = runQuery([
+        "reverse",
+        "UC-001",
+        "--snapshot",
+        SNAPSHOT_PATH,
+        "--playbook",
+        "some-playbook.yml",
+      ]);
+      expect(status).to.equal(1);
+      expect(stderr).to.include("Use either --playbook or --snapshot");
+    });
+
+    it("lists --snapshot in its help", () => {
+      const { stdout, status } = runQuery(["reverse", "--help"]);
+      expect(status).to.equal(0);
+      expect(stdout).to.include("--snapshot");
+    });
   });
 
   describe("query outgoing", () => {
@@ -273,6 +319,27 @@ describe("Query Command", () => {
       expect(entry.relationship.type).to.equal("implements");
       expect(entry.relationship.fromId).to.equal("IMP-001");
       expect(entry.relationship.targetId).to.equal("DES-001");
+    });
+
+    it("queries outbound relationships from a snapshot", () => {
+      // UC-001 links REQ-101 and REQ-102 in MULTI_SOURCE_SNAPSHOT.
+      const result = jsonOf([
+        "outgoing",
+        "UC-001",
+        "--snapshot",
+        SNAPSHOT_PATH,
+        "--json",
+      ]);
+      expect((result as any[]).map((e) => e.item.id).sort()).to.deep.equal([
+        "REQ-101",
+        "REQ-102",
+      ]);
+    });
+
+    it("lists --snapshot in its help", () => {
+      const { stdout, status } = runQuery(["outgoing", "--help"]);
+      expect(status).to.equal(0);
+      expect(stdout).to.include("--snapshot");
     });
   });
 

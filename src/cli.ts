@@ -1124,6 +1124,15 @@ const queryProgram = program
   .option("--json", "Output machine-readable JSON");
 
 /**
+ * The `--snapshot` declaration every `query` subcommand shares, so the flag
+ * reads identically on all nine and has a single home.
+ */
+const SNAPSHOT_OPTION = [
+  "--snapshot <path>",
+  "Read a canonical site-graph snapshot",
+] as const;
+
+/**
  * Resolve the graph a `query` subcommand reads, from exactly one source:
  * a canonical `site-graph` snapshot, an Antora playbook harvest, or local
  * input. The three are mutually exclusive; combining them exits non-zero.
@@ -1180,9 +1189,10 @@ async function resolveQueryGraph(
 queryProgram
   .command("reverse <id>")
   .description("List all items that reference the given ID")
+  .option(...SNAPSHOT_OPTION)
   .action(async (id: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await resolveQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1220,9 +1230,10 @@ queryProgram
 queryProgram
   .command("outgoing <id>")
   .description("List all items the given ID references")
+  .option(...SNAPSHOT_OPTION)
   .action(async (id: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await resolveQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1266,7 +1277,7 @@ queryProgram
     "--relation <type>",
     "Restrict sibling discovery to one relation type",
   )
-  .option("--snapshot <path>", "Read a canonical site-graph snapshot")
+  .option(...SNAPSHOT_OPTION)
   .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
     const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
@@ -1326,7 +1337,7 @@ queryProgram
     "--context",
     "Include a skeleton (id, title, role, line) of other-role items in the matched documents",
   )
-  .option("--snapshot <path>", "Read a canonical site-graph snapshot")
+  .option(...SNAPSHOT_OPTION)
   .action(async (role: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
     const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
@@ -1391,7 +1402,7 @@ queryProgram
 queryProgram
   .command("linked <id> <role>")
   .description("List outgoing reachable items matching a role")
-  .option("--snapshot <path>", "Read a canonical site-graph snapshot")
+  .option(...SNAPSHOT_OPTION)
   .action(async (id: string, role: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
     const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
@@ -1416,9 +1427,10 @@ queryProgram
     "--distance <n>",
     "Limit to items within <n> hops (both directions); default: whole component",
   )
+  .option(...SNAPSHOT_OPTION)
   .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await resolveQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1449,9 +1461,10 @@ queryProgram
   .command("isolated")
   .description("List items with no relationships")
   .option("--role <role>", "Filter by role")
+  .option(...SNAPSHOT_OPTION)
   .action(async (options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await resolveQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     const orphans = graph
       .getAllItems()
@@ -1480,9 +1493,10 @@ queryProgram
   .command("orphaned")
   .description("List superseded items with no incoming functional links")
   .option("--role <role>", "Filter by role")
+  .option(...SNAPSHOT_OPTION)
   .action(async (options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await resolveQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     const orphaned = graph
       .getAllItems()
@@ -1512,9 +1526,10 @@ queryProgram
 queryProgram
   .command("path <from> <to>")
   .description("Find the shortest relationship path between two items")
+  .option(...SNAPSHOT_OPTION)
   .action(async (from: string, to: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await resolveQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(from)) {
       console.error(chalk.red(`Item not found: ${from}`));

@@ -95,7 +95,10 @@ For a complete graph spanning Antora components or repositories, generate a cano
 ----
 npx antora-tracer site-graph antora-playbook.yml --out graph.json
 npx antora-tracer query linked CHG-001 requirement --snapshot graph.json
+npx antora-tracer query reverse REQ-005 --snapshot graph.json
 ----
+
+`--snapshot` is accepted by every `query` subcommand — `reverse`, `outgoing`, `impact`, `linked`, `siblings`, `by-role`, `isolated`, `orphaned`, and `path` — so any structural question can be answered from one snapshot instead of the sources.
 
 When the playbook's sources are at hand, `--playbook` harvests the same graph in one step — no snapshot file to go stale:
 
