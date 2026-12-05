@@ -24,6 +24,10 @@ import {
   toConfigDot,
 } from "./config/TraceabilityConfig.js";
 import { findItemBlocks as sharedFindItemBlocks } from "./ItemBlockBounds.js";
+import {
+  createIncludeResolver,
+  type ResolvableFile,
+} from "./ItemBodyIncludes.js";
 import { RequirementsTraceabilityExtension } from "./index.js";
 import {
   linkDisplayPolicyKey,
@@ -1510,6 +1514,21 @@ export class AntoraTraceabilityExtension {
         allModules.add(file.src?.module || "ROOT");
       }
       if (allModules.size === 0) allModules.add("ROOT");
+
+      // An item body that is an `include::` directive resolves to the text it
+      // names. The catalog is the file set; partial and example families are
+      // both reachable this way.
+      const resolvable: ResolvableFile[] = [];
+      for (const file of [...adocFiles, ...adocPartials]) {
+        let content: string;
+        try {
+          content = file.contents?.toString("utf8") || "";
+        } catch {
+          continue;
+        }
+        resolvable.push({ path: file.src?.path || file.path || "", content });
+      }
+      this.traceability?.setIncludeResolver(createIncludeResolver(resolvable));
 
       // Group files by version so each version's graph is isolated while
       // items from different components at the same version can still

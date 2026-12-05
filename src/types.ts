@@ -37,6 +37,13 @@ export interface Item {
    * snapshots so a snapshot is not tied to a build machine's layout.
    */
   sourceRoot?: string;
+  /**
+   * File the item's `content` was included from, when the body resolved an
+   * `include::` directive. Absent when the body is the literal authored text.
+   * `sourceFile` and `sourceLine` still identify the declaring item; this only
+   * records where the content text came from.
+   */
+  contentOrigin?: string;
 }
 
 /** Stable graph identity. Unscoped local items retain their authored ID. */

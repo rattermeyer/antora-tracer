@@ -5,6 +5,11 @@
 import type { ConfigLoader } from "./config/TraceabilityConfig.js";
 import { itemBlockBoundsAtOffset } from "./ItemBlockBounds.js";
 import {
+  type IncludeResolver,
+  type IncludeSegment,
+  resolveIncludes,
+} from "./ItemBodyIncludes.js";
+import {
   type Item,
   type ItemRelationship,
   RENDERING_MACRO_LOOKAHEAD,
@@ -18,7 +23,8 @@ export interface ParserWarning {
     | "missing_role"
     | "unknown_role"
     | "invalid_attribute"
-    | "unmatched_fence";
+    | "unmatched_fence"
+    | "unresolved_include";
   message: string;
   file: string;
   line?: number;
@@ -46,6 +52,12 @@ export interface ParserOptions {
   component?: string;
   /** Antora module name. Absent for CLI usage. */
   module?: string;
+  /**
+   * Resolve an `include::` directive in an item body to the text it names.
+   * When absent, a directive stays in the item's content verbatim — the parser
+   * holds no filesystem access, so callers that have the file set inject this.
+   */
+  includeResolver?: IncludeResolver;
 }
 
 /**
@@ -77,10 +89,21 @@ export class DocumentParser {
   private version?: string;
   private pubUrl?: string;
   private sourceRoot?: string;
+  private includeResolver?: IncludeResolver;
 
   constructor(options: ParserOptions = {}) {
     this.currentFile = options.sourceFile || "";
     this.configLoader = options.configLoader;
+    this.includeResolver = options.includeResolver;
+  }
+
+  /**
+   * Set the resolver used for `include::` directives in item bodies. Callers
+   * that hold the file set (the CLI, the Antora extension) install one before
+   * parsing; a caller that does not leaves directives verbatim.
+   */
+  setIncludeResolver(resolver: IncludeResolver | undefined): void {
+    this.includeResolver = resolver;
   }
 
   /**
@@ -124,9 +147,11 @@ export class DocumentParser {
     // First definition of each ID in this file, so a duplicate can name both
     // locations. Cross-file duplicates are reported by the graph instead.
     const seen = new Map<string, number>();
-    // Absolute index of each item's trimmed body in the source document, so the
+    // Segment map of each item's body against the source document, so the
     // second pass can report relationship lines in the file's own numbering.
-    const bodyAbsoluteStarts = new Map<string, number>();
+    // Literal text maps to a file offset; included text maps to -1, because
+    // its offset is not in this file.
+    const bodySegments = new Map<string, IncludeSegment[]>();
 
     // First pass: Parse all [item] block macros
     this.parseItemMacros(
@@ -135,7 +160,7 @@ export class DocumentParser {
       seen,
       result,
       verbatimRanges,
-      bodyAbsoluteStarts,
+      bodySegments,
     );
 
     // Second pass: Parse inline relationship macros from item content
@@ -143,7 +168,7 @@ export class DocumentParser {
       content,
       sourceFile || this.currentFile,
       result,
-      bodyAbsoluteStarts,
+      bodySegments,
     );
 
     // Add accumulated warnings and errors to result
@@ -162,7 +187,7 @@ export class DocumentParser {
     seen: Map<string, number>,
     result: ParserResult,
     verbatimRanges: Array<{ start: number; end: number }>,
-    bodyAbsoluteStarts: Map<string, number>,
+    bodySegments: Map<string, IncludeSegment[]>,
   ): void {
     // Recognize both native ID headers and ID headers with a tracer role.
     // Only match at line start to avoid inline backtick references.
@@ -336,12 +361,30 @@ export class DocumentParser {
         delete itemAttributes[key];
       }
 
-      // Create the item
-      bodyAbsoluteStarts.set(id, bounds.bodyTextStart);
+      // Create the item. An `include::` body resolves to the text it names, so
+      // the graph holds what the rendered page shows. The resolved text's
+      // segment map replaces the single body offset, so a relation macro found
+      // in included text reports the item header's line rather than an offset
+      // that belongs to another file.
+      const resolution = resolveIncludes(
+        bounds.bodyText,
+        bounds.bodyTextStart,
+        sourceFile,
+        this.includeResolver,
+        (message) =>
+          this.warnings.push({
+            type: "unresolved_include",
+            message: `Item '${id}': ${message}`,
+            file: sourceFile,
+            line,
+            position: startPosition,
+          }),
+      );
+      bodySegments.set(id, resolution.segments);
       const item: Item = {
         id,
         title,
-        content: bounds.bodyText,
+        content: resolution.text,
         role,
         status,
         tags,
@@ -353,6 +396,7 @@ export class DocumentParser {
         version: this.version,
         pubUrl: this.pubUrl,
         sourceRoot: this.sourceRoot,
+        contentOrigin: resolution.origin,
       };
 
       result.items.push(item);
@@ -440,7 +484,7 @@ export class DocumentParser {
     content: string,
     sourceFile: string,
     result: ParserResult,
-    bodyAbsoluteStarts: Map<string, number>,
+    bodySegments: Map<string, IncludeSegment[]>,
   ): void {
     // Build a map of item IDs to their role for efficient lookup
     const itemRoleMap = new Map<string, string>();
@@ -470,12 +514,22 @@ export class DocumentParser {
         if (this.isInsideRange(match.index, backtickRanges)) continue;
 
         const macro = match[1];
-        // Derive the line from the macro's absolute offset in the document;
-        // itemContent is trimmed, so it is not a usable coordinate system.
-        const line = this.lineAt(
-          content,
-          (bodyAbsoluteStarts.get(item.id) ?? 0) + match.index,
+        // Map the macro's offset in the (possibly include-resolved) content back
+        // to a source line. Literal text maps to a file offset; text that came
+        // from an include has no offset in this file, so it reports the item
+        // header's line rather than pointing at an unrelated file.
+        const macroOffset = match.index;
+        const segments = bodySegments.get(item.id) ?? [];
+        const segment = segments.find(
+          (s) => macroOffset >= s.contentStart && macroOffset < s.contentEnd,
         );
+        const line =
+          !segment || segment.sourceStart < 0
+            ? (item.sourceLine ?? 0)
+            : this.lineAt(
+                content,
+                segment.sourceStart + (macroOffset - segment.contentStart),
+              );
 
         // Split macro into relation type and target ID
         const colonIndex = macro.indexOf(":");

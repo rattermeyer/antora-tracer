@@ -16,6 +16,10 @@ import {
   type ParserWarning,
 } from "./DocumentParser.js";
 import {
+  createIncludeResolver,
+  type IncludeResolver,
+} from "./ItemBodyIncludes.js";
+import {
   Neo4jExporter,
   type Neo4jExportOptions,
   type Neo4jExportResult,
@@ -71,6 +75,14 @@ export class RequirementsTraceabilityExtension {
     this.logger = logger ?? NOOP_LOGGER;
     this.graph = new TraceabilityGraph(configLoader);
     this.parser = new DocumentParser({ configLoader });
+  }
+
+  /**
+   * Set the resolver used for `include::` directives in item bodies, so a body
+   * that is a directive resolves to the text it names.
+   */
+  setIncludeResolver(resolver: IncludeResolver | undefined): void {
+    this.parser.setIncludeResolver(resolver);
   }
 
   /**
@@ -212,6 +224,10 @@ export class RequirementsTraceabilityExtension {
       warnings: ParserWarning[];
       errors: ParserError[];
     }[] = [];
+
+    // The whole file set is in hand here, so an item body that is an
+    // `include::` directive resolves to the text it names.
+    this.parser.setIncludeResolver(createIncludeResolver(files));
 
     for (const file of files) {
       this.logger.debug(`Processing file: ${file.path}`);
