@@ -191,13 +191,22 @@ Display role statistics for the current graph.
 [source,bash]
 ----
 npx antora-tracer stats -i docs/ --preset requirements-engineering
+npx antora-tracer stats antora-playbook.yml --config traceability.yml
 ----
 
 Output shows item counts per role and relationship counts.
 
+Either `-i` or a playbook is required, not both.
+The playbook form aggregates every component and repository the playbook declares, so each item is scoped by component and version and the same ID in two components counts as two items.
+It needs a git worktree with at least one commit, and the Antora modules must be installed.
+
 [width=100%, cols="25,15,60"]
 |===
 | Option | Type | Description
+
+| `[playbook]`
+| string
+| Antora playbook to harvest (all components/repos)
 
 | `-i, --input <path>`
 | string
