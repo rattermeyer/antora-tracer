@@ -332,6 +332,33 @@ addresses:REQ-001,REQ-002,REQ-003[]
       ]);
     });
 
+    it("should register a lowercase inline target and leave uppercase ones unchanged", () => {
+      // An item header accepts any ID, so a lowercase target is a real
+      // reference. The uppercase-only target class used to drop the edge
+      // silently — no relationship, no dangling error — while the macro was
+      // still stripped at render time, losing the reference from both sides.
+      const parser = new DocumentParser({});
+      const content = `
+[#DES-001, item, role=design]
+====
+Design 1
+
+addresses:req-7[]
+addresses:REQ-7[]
+addresses:req-7,REQ-8[]
+====
+`;
+      const result = parser.parse(content, "test.adoc");
+      expect(result.relationships.map((r) => r.targetId)).to.have.members([
+        "req-7",
+        "REQ-7",
+        "REQ-8",
+        "req-7",
+      ]);
+      // One target per authored occurrence: the mixed list yields two.
+      expect(result.relationships).to.have.lengthOf(4);
+    });
+
     it("should not parse rendering macros (traceability:/tracer:) as relationships", () => {
       const parser = new DocumentParser({});
       const content = `

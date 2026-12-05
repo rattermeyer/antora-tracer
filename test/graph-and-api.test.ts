@@ -564,6 +564,39 @@ describe("TraceabilityGraph - Extended Queries", () => {
     });
   });
 
+  describe("validate() suppresses a pending-target warning once the target appears", () => {
+    it("drops the warning for an existing lowercase ID", () => {
+      // A relationship is stored pending when its target is not yet in the
+      // graph. The stale-warning filter derived the ID from the message with
+      // an uppercase-only class, so a lowercase item that did exist kept a
+      // false "Target item not found" warning.
+      const graph = new TraceabilityGraph();
+      graph.addItem(createItem("des-1", "design", "Design"));
+      graph.addRelationship(createRel("R1", "des-1", "req-7", "addresses"));
+      graph.addItem(createItem("req-7", "requirement", "Lowercase target"));
+
+      const result = graph.validate();
+      expect(
+        result.warnings.filter((w) =>
+          w.message.includes("Target item not found: req-7"),
+        ),
+      ).to.have.lengthOf(0);
+    });
+
+    it("keeps the warning for a target that never appears", () => {
+      const graph = new TraceabilityGraph();
+      graph.addItem(createItem("des-1", "design", "Design"));
+      graph.addRelationship(createRel("R1", "des-1", "req-404", "addresses"));
+
+      const result = graph.validate();
+      expect(
+        result.warnings.some((w) =>
+          w.message.includes("Target item not found: req-404"),
+        ),
+      ).to.be.true;
+    });
+  });
+
   describe("validate() enforces validation.<role>.<status>.requiresRoles", () => {
     function loaderWithValidation(): ConfigLoader {
       const dir = mkdtempSync(join(tmpdir(), "wf-"));

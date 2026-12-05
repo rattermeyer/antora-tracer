@@ -11,6 +11,7 @@
 *** xref:how-to/supersede-items.adoc[Supersede an item]
 ** Maintain & verify
 *** xref:how-to/detect-duplicate-ids.adoc[Detect and resolve duplicate item IDs]
+*** xref:how-to/lint-authoring.adoc[Gate commits on a lint pass]
 *** xref:how-to/lint-prose-with-vale.adoc[Lint prose with Vale]
 ** Query & export
 *** xref:how-to/query-graph.adoc[Query the graph from the command line]

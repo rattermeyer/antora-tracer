@@ -1272,6 +1272,38 @@ export class ConfigLoader {
   }
 
   /**
+   * Every relation type the configuration declares, as authored and lowercase.
+   * Primary names and their `reverse` names both count, because either may be
+   * authored. A lint rule compares a configured reference (`coverageRelations`,
+   * `labels`) against this set instead of re-walking `relations`.
+   */
+  getDeclaredRelationTypes(): Set<string> {
+    const declared = new Set<string>();
+    for (const targets of Object.values(this.getConfig().relations || {})) {
+      for (const typeMap of Object.values(targets)) {
+        for (const [primary, def] of Object.entries(typeMap)) {
+          declared.add(primary);
+          declared.add(primary.toLowerCase());
+          if (def.reverse) {
+            declared.add(def.reverse);
+            declared.add(def.reverse.toLowerCase());
+          }
+        }
+      }
+    }
+    return declared;
+  }
+
+  /**
+   * The lifecycle states declared for a role, lowercased, or an empty set when
+   * the role declares no `workflow` entry.
+   */
+  getWorkflowStates(role: string): Set<string> {
+    const definition = this.getConfig().workflow?.[role.toLowerCase()];
+    return new Set((definition?.states ?? []).map((s) => s.toLowerCase()));
+  }
+
+  /**
    * Get matrix definitions from configuration
    */
   getMatrices(): MatrixDefinition[] {

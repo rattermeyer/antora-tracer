@@ -13,9 +13,10 @@ Two are latent correctness bugs rather than missing polish, and are in scope bec
 
 - A `lint` command (`--playbook`, `--input`, `--snapshot`, `--json`) that runs a check catalogue over the graph, the configuration, and the source-to-config agreements.
 - Three severities (error, warning, info) with a `--max-warnings` threshold; exit non-zero only above it. `validate` stays the hard gate and is not modified.
-- Checks that read the graph alone: ID shape vs configured `idPrefix`, ID padding drift, relation-type casing splits, status values outside `workflow.<role>.states`, status/supersession disagreement, isolated items, matrix `missing` coverage.
+- Checks that read the graph alone: ID padding drift, relation-type casing splits, status values outside `workflow.<role>.states`.
 - Checks that read the configuration alone: `coverageRelations` naming undeclared relations, `labels` keys naming undeclared relations, `roleGuidance.page` missing on disk, matrices whose row role has no items, `validation` rules naming a status the role's workflow never declares.
-- Checks that read both: authored role prefix contradicting the configured prefix; a superseded item whose `status` disagrees with its links.
+- Checks that read both: an authored ID prefix contradicting `roleGuidance.<role>.idPrefix`.
+- Three candidate rules were cut after running them on this repository's own site: per-row matrix coverage (reports what the matrix already renders), isolated items (byte-identical to `query isolated`), and supersession-status disagreement (contradicts ADR-0009, which derives superseded state from links).
 - Fixes the uppercase-only suppression in `TraceabilityGraph.validate` and extends the inline-target grammar to accept lowercase IDs, with the two false-negative scenarios covered by tests.
 - Optional `--fix` for the mechanical classes only: ID padding normalization, relation-type casing, reverse-direction canonicalization.
 

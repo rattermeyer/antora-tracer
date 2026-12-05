@@ -181,6 +181,105 @@ A same-file duplicate ID is a parser error rather than a warning, so it fails th
 
 Exits with non-zero code if errors are found.
 
+== lint
+
+Report conditions that are legal but probably unintended — an ID the allocator cannot advance past, a relation type whose casing splits one relation into two edges, a status the role's workflow never declares, a configuration that names something the project never uses.
+`lint` does not repeat `validate`: a dangling reference, invalid relation, duplicate ID, cycle, or unmet workflow gate is `validate`'s job and is not reported here.
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --config traceability.yml
+npx antora-tracer lint antora-playbook.yml
+npx antora-tracer lint --snapshot graph.json
+----
+
+Supply exactly one graph source — a playbook, `-i <path>`, or `--snapshot` — not more than one and not none.
+
+Findings carry a severity of `error`, `warning`, or `info`.
+The command exits non-zero on any error, or when the number of warnings exceeds `--max-warnings`.
+
+[width=100%, cols="25,15,60"]
+|===
+| Option | Type | Description
+
+| `[playbook]`
+| string
+| Antora playbook to harvest (all components/repos)
+
+| `-i, --input <path>`
+| string
+| Input file or directory to lint
+
+| `--snapshot <path>`
+| string
+| Read a canonical `site-graph` snapshot instead of sources
+
+| `--json`
+| flag
+| Emit each finding with its rule name, severity, message, file, and line
+
+| `--max-warnings <n>`
+| number
+| Exit non-zero when more warnings than this are reported
+
+| `--fix`
+| flag
+| Rewrite mechanical findings in the input files
+|===
+
+=== Checks
+
+[width=100%, cols="30,10,60"]
+|===
+| Rule | Severity | Reports
+
+| `id-padding-drift`
+| warning
+| One prefix written with two zero-padding widths, e.g. `REQ-7` beside `REQ-007`
+
+| `relation-type-casing`
+| warning
+| The same relation authored in two casings, which the graph treats as two edges
+
+| `status-outside-workflow`
+| warning
+| An item `status` absent from `workflow.<role>.states` for its role
+
+| `id-prefix-mismatch`
+| warning
+| An item whose ID prefix contradicts `roleGuidance.<role>.idPrefix`
+
+| `coverage-relation-undeclared`
+| error
+| A matrix `coverageRelations` entry naming a relation `relations` never declares
+
+| `label-undeclared-relation`
+| warning
+| A `labels` key naming a relation `relations` never declares
+
+| `role-guidance-page-missing`
+| error
+| A `roleGuidance.<role>.page` that is not on disk
+
+| `validation-status-unreachable`
+| warning
+| A `validation.<role>.<status>` rule gating a status the role's workflow never declares
+
+| `matrix-row-role-empty`
+| warning
+| A matrix whose row role has no items, so it renders empty
+|===
+
+Two conditions are deliberately not linted: an isolated item (`query isolated` already answers it) and a superseded item's status (ADR-0009 derives superseded state from the link, so an authored status would be a second source of truth).
+
+=== Fixing
+
+`--fix` rewrites only the two mechanical classes: ID zero-padding and relation-type casing.
+Every other finding is reported as not fixable.
+Rewrites apply inside item blocks and skip listing blocks and backtick spans, so an example stays as written.
+Because it writes source files, `--fix` requires `-i <path>`; it is rejected with a playbook or a snapshot.
+`--dry-run` reports which files it would rewrite without touching them.
+
 == export neo4j
 
 Export the graph to Neo4j-compatible formats.

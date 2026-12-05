@@ -503,8 +503,14 @@ export class DocumentParser {
       // Multiple targets per type are comma-separated: addresses:REQ-001,REQ-002[]
       // Exclude traceability: namespace — those are link/rendering macros, not relationships
       // Escape with backslash before the colon: relation\:TARGET[] is ignored
+      // The target class is case-insensitive on purpose: an item header accepts
+      // any ID, so a lowercase target is a real reference. Matching uppercase
+      // only both hid the edge and left the macro to be stripped at render time.
+      // The leading boundary is required for the same reason: without it a
+      // namespaced rendering macro matches mid-word (`y:outgoing[]` inside
+      // `traceability:outgoing[]`) once lowercase targets are allowed.
       const inlineMacroRegex = new RegExp(
-        `(?<!\\\\)${RENDERING_MACRO_LOOKAHEAD}([a-zA-Z][a-zA-Z0-9_-]*:[A-Z0-9_-]+(?:\\s*,\\s*[A-Z0-9_-]+)*)\\[`,
+        `(?<![A-Za-z0-9_-])(?<!\\\\)${RENDERING_MACRO_LOOKAHEAD}([a-zA-Z][a-zA-Z0-9_-]*:[A-Za-z0-9_-]+(?:\\s*,\\s*[A-Za-z0-9_-]+)*)\\[`,
         "g",
       );
       let match: RegExpExecArray | null;

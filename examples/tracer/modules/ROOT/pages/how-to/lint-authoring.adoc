@@ -1,0 +1,124 @@
+= How to Gate Commits on a Lint Pass
+:description: Run antora-tracer lint in a pre-commit hook or CI step to catch authoring drift that validate does not fail on
+:keywords: antora, traceability, lint, pre-commit, ci, quality, authoring
+:toc: macro
+
+toc::[]
+
+`validate` fails a build when the graph is illegal.
+It says nothing about an ID written `REQ-7` beside `REQ-007`, a relation type authored in two casings, a status the role's workflow never declares, or a `labels` entry naming a relation the configuration does not define.
+`lint` reports those, and this page wires it into a hook or a CI step.
+
+== Prerequisites
+
+A traceability configuration, and either a local documentation directory or an Antora playbook.
+See xref:reference/configuration.adoc[Configuration Reference] for the schema.
+
+== Run it once by hand
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --config traceability.yml
+----
+
+Read the output before gating on it: a first run on an existing project usually reports findings that are true but not worth changing.
+Each finding names its rule, so a rule that is noise for your project is visible as such.
+
+== Decide what fails the run
+
+Errors always fail.
+Warnings fail only above the threshold you set, so start loose and tighten once the output is clean:
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --config traceability.yml --max-warnings 0
+----
+
+A pre-commit hook that only warns during a transition:
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --config traceability.yml --max-warnings 1000
+----
+
+== Fix the mechanical findings
+
+Padding and relation-type casing have a single correct answer, so `--fix` rewrites them in place:
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --config traceability.yml --fix
+----
+
+It rewrites only inside item blocks and leaves listing blocks and backtick examples as written.
+Preview the rewritten files first with `--dry-run`.
+Every other finding needs a human decision and is reported as not fixable.
+
+`--fix` requires `-i <path>`.
+A playbook harvest or a snapshot has no local source file to rewrite, and is rejected.
+
+== Wire it into a pre-commit hook
+
+With the https://pre-commit.com[`pre-commit`] framework, add a hook that lints the staged documentation:
+
+[source,yaml]
+----
+repos:
+  - repo: local
+    hooks:
+      - id: antora-tracer-lint
+        name: lint traceability authoring
+        entry: npx antora-tracer lint -i docs/ --config traceability.yml --max-warnings 0
+        language: system
+        pass_filenames: false
+        files: \.adoc$
+----
+
+`pass_filenames: false` matters: `lint` reads the whole input path, because a duplicate ID or a padding drift spans files.
+
+== Run it in CI
+
+Lint reads no Antora build output, so a CI step runs it beside `validate`:
+
+[source,bash]
+----
+npx antora-tracer validate antora-playbook.yml
+npx antora-tracer lint antora-playbook.yml --max-warnings 10
+----
+
+The playbook form needs a git worktree with at least one commit, and the Antora modules installed, exactly as `validate` does.
+
+== Read the findings without the prose
+
+`--json` emits one object per finding:
+
+[source,json]
+----
+[
+  {
+    "rule": "id-padding-drift",
+    "severity": "warning",
+    "message": "ID prefix 'REQ' is written with inconsistent zero-padding: 1-digit (REQ-7); 3-digit (REQ-007)."
+  }
+]
+----
+
+Filter by severity in a CI step that keeps the raw output as an artifact:
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --json > lint.json
+jq -e '[.[] | select(.severity == "error")] | length == 0' lint.json
+----
+
+== Keep validate as the gate
+
+`lint` is not a replacement for `validate`.
+A dangling reference, an invalid relation, a duplicate ID, a cycle, or an unmet workflow requirement still fails `validate`, and `lint` does not report it.
+Run both: `validate` for correctness, `lint` for consistency.
+
+== Related
+
+- xref:reference/cli.adoc#lint[`lint` reference] — every rule, option, and exit code
+- xref:how-to/lint-prose-with-vale.adoc[How to lint prose with Vale] — the complementary prose pass
+- xref:explanation/adr/0009-supersede-not-mutate.adoc[ADR-0009] — why a superseded item's status is not linted

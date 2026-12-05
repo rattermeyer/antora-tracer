@@ -21,6 +21,8 @@ import { dump as yamlDump } from "js-yaml";
 
 import { resolveIdAllocationToken } from "./config/TraceabilityConfig.js";
 import { itemBlockBoundsAtLine } from "./ItemBlockBounds.js";
+import { applyLintFixes } from "./LintFix.js";
+import { lintGraph } from "./LintRules.js";
 import {
   BUILT_IN_PRESETS,
   ConfigLoader,
@@ -1647,6 +1649,186 @@ supersessionProgram
       }
     }
   });
+
+// ========================================================================
+// Lint command
+// ========================================================================
+
+const lintCommand = program
+  .command("lint")
+  .description(
+    "Report legal but suspicious authoring: identifiers, statuses, and configuration that disagree",
+  )
+  .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
+  .option("-i, --input <path>", "Input file or directory to lint")
+  .option(...SNAPSHOT_OPTION)
+  .option("--json", "Output machine-readable JSON")
+  .option(
+    "--max-warnings <n>",
+    "Exit non-zero when more warnings than this are reported",
+  )
+  .option(
+    "--fix",
+    "Rewrite mechanical findings (ID padding, relation-type casing) in the input files",
+  );
+
+lintCommand.action(async (playbook: string | undefined, options: any) => {
+  const explicitInput = lintCommand.getOptionValueSource("input") === "cli";
+  const sources = [
+    explicitInput ? "-i/--input" : undefined,
+    playbook ? "a playbook" : undefined,
+    options.snapshot ? "--snapshot" : undefined,
+  ].filter(Boolean);
+  if (sources.length > 1) {
+    console.error(
+      chalk.red(`Use only one graph source, not ${sources.join(" and ")}.`),
+    );
+    process.exit(1);
+  }
+  if (sources.length === 0) {
+    console.error(
+      chalk.red(
+        "Error: Provide a playbook, -i <dir>, or --snapshot <path>",
+      ),
+    );
+    process.exit(1);
+  }
+
+  if (options.fix && options.snapshot) {
+    console.error(
+      chalk.red("Error: --fix rewrites source files, so it needs -i <path>"),
+    );
+    process.exit(1);
+  }
+
+  const adocFiles = explicitInput
+    ? collectAdocFiles(options.input)
+    : undefined;
+  const extension = await createExtension(options);
+  try {
+    if (options.snapshot) {
+      const data = deserializeSnapshot(
+        readFileSync(resolve(process.cwd(), options.snapshot), "utf8"),
+      );
+      for (const item of data.items) extension.graph.addItem(item);
+      for (const relationship of data.relationships) {
+        extension.graph.addRelationship(relationship);
+      }
+    } else if (adocFiles) {
+      extension.processFiles(adocFiles);
+    } else {
+      await harvestIntoGraph(extension, playbook as string);
+    }
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error(chalk.red(`Error loading graph: ${message}`));
+    process.exit(1);
+  }
+
+  let findings = lintGraph({
+    graph: extension.graph,
+    configLoader: extension.configLoader,
+  });
+
+  if (options.fix) {
+    if (!adocFiles) {
+      console.error(
+        chalk.red("Error: --fix rewrites source files, so it needs -i <path>"),
+      );
+      process.exit(1);
+    }
+    const fix = applyLintFixes(adocFiles, findings, extension.configLoader);
+    const changed = fix.files.filter((file) => {
+      const original = adocFiles.find((f) => f.path === file.path);
+      return original !== undefined && original.content !== file.content;
+    });
+
+    if (isDryRun(options)) {
+      console.log(
+        chalk.yellow(
+          `[DRY RUN] Would rewrite ${changed.length} file(s): ${changed
+            .map((f) => f.path)
+            .join(", ") || "(none)"}`,
+        ),
+      );
+    } else {
+      for (const file of changed) {
+        // `collectAdocFiles` yields paths relative to the input directory, so
+        // resolving them against cwd would write beside the linted tree instead
+        // of into it.
+        const inputRoot = resolve(process.cwd(), options.input);
+        const target = statSync(inputRoot).isDirectory()
+          ? resolve(inputRoot, file.path)
+          : inputRoot;
+        writeFileSync(target, file.content, "utf8");
+        console.log(chalk.green(`Rewrote ${target}`));
+      }
+      if (fix.unapplied.length > 0) {
+        for (const finding of fix.unapplied) {
+          console.error(
+            chalk.yellow(
+              `Not fixable: [${finding.rule}] ${finding.message}`,
+            ),
+          );
+        }
+      }
+      // Report what remains, not what was just fixed: the corrected sources
+      // are the graph the reader cares about.
+      const rerun = await createExtension(options);
+      rerun.processFiles(fix.files);
+      findings = lintGraph({
+        graph: rerun.graph,
+        configLoader: rerun.configLoader,
+      });
+    }
+  }
+
+  if (options.json) {
+    console.log(JSON.stringify(findings, null, 2));
+  } else if (findings.length === 0) {
+    console.log(chalk.green("No lint findings"));
+  } else {
+    const bySeverity: Record<string, typeof findings> = {
+      error: [],
+      warning: [],
+      info: [],
+    };
+    for (const found of findings) bySeverity[found.severity].push(found);
+    for (const severity of ["error", "warning", "info"] as const) {
+      const group = bySeverity[severity];
+      if (group.length === 0) continue;
+      // `error` and `warning` carry equal weight in the group heading; the
+      // severity word itself is what tells a reader which is fail-worthy.
+      const paint =
+        severity === "error"
+          ? chalk.red
+          : severity === "warning"
+            ? chalk.yellow
+            : chalk.cyan;
+      console.log(paint(`${severity} (${group.length}):`));
+      for (const found of group) {
+        const loc = found.file
+          ? ` (${found.file}${found.line !== undefined ? `:${found.line}` : ""})`
+          : "";
+        console.log(paint(`  - [${found.rule}] ${found.message}${loc}`));
+      }
+    }
+  }
+
+  const errors = findings.filter((f) => f.severity === "error").length;
+  const warnings = findings.filter((f) => f.severity === "warning").length;
+  const maxWarnings =
+    options.maxWarnings === undefined ? undefined : Number(options.maxWarnings);
+  if (errors > 0) process.exit(1);
+  if (maxWarnings !== undefined && warnings > maxWarnings) {
+    console.error(
+      chalk.red(
+        `Error: ${warnings} warning(s) exceeds --max-warnings ${maxWarnings}.`,
+      ),
+    );
+    process.exit(1);
+  }
+});
 
 program
   .command("diff")

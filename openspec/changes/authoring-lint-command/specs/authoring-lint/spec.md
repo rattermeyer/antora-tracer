@@ -58,6 +58,7 @@ The command SHALL exit non-zero only when an error is reported, or when warnings
 ### Requirement: Graph-level checks
 
 The lint catalogue SHALL include checks that read the graph alone.
+A check whose result the graph or an existing query already renders SHALL NOT be a lint rule: `lint` reports conditions that have no other surface.
 
 #### Scenario: Identifier padding drift is reported
 
@@ -74,20 +75,15 @@ The lint catalogue SHALL include checks that read the graph alone.
 - **WHEN** an item's `status` is not among `workflow.<role>.states` for its role
 - **THEN** a warning SHALL name the item, its role, and the status
 
-#### Scenario: Status and supersession disagree
+#### Scenario: A state the workflow never declares is not reported
 
-- **WHEN** an item's status marks it superseded and it declares no `supersedes` link, or it declares `supersedes` without a superseded status
-- **THEN** a warning SHALL name the item and the disagreement
+- **WHEN** an item's role declares no `workflow` entry
+- **THEN** no status finding SHALL be reported for that item, because there is nothing to contradict
 
-#### Scenario: An isolated item is reported
+#### Scenario: Supersession status is not linted
 
-- **WHEN** an item has no relationship in either direction
-- **THEN** an info finding SHALL name the item
-
-#### Scenario: Missing matrix coverage is reported
-
-- **WHEN** a configured matrix row for an item has no covered column
-- **THEN** a warning SHALL name the item and the matrix
+- **WHEN** a predecessor is superseded by an incoming `supersedes` link and carries no `status` attribute
+- **THEN** no finding SHALL be reported, because the superseded state is derived by design (ADR-0009) and an authored status would be a second source of truth
 
 ### Requirement: Configuration-level checks
 
@@ -139,5 +135,5 @@ When `--fix` is supplied, the command SHALL rewrite only the mechanical classes 
 
 #### Scenario: Non-mechanical findings are untouched
 
-- **WHEN** `--fix` is run and the only findings are an isolated item and a missing guidance page
+- **WHEN** `--fix` is run and the only findings are a missing guidance page and a status outside the workflow
 - **THEN** no file SHALL be modified
