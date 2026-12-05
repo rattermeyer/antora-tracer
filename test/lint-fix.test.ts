@@ -161,6 +161,32 @@ describe("lint fixes", () => {
     });
   });
 
+  describe("reverse-authored relations", () => {
+    it("are left exactly as written", () => {
+      // Both a primary and its declared `reverse` are authorable; either stores
+      // the same canonical edge (reference/configuration.adoc). A fix that
+      // rewrote one to the other would overrule a legal authoring choice.
+      const content = [
+        '[#REQ-1, item, role=requirement, title="A"]',
+        "--",
+        "is_derived_from:UC-1[]",
+        "--",
+        "",
+      ].join("\n");
+
+      const result = applyLintFixes(files(content), [
+        {
+          rule: "relation-type-casing",
+          severity: "warning",
+          message:
+            "Relation type is authored with different casing: 'is_derived_from'.",
+        },
+      ]);
+
+      expect(result.files[0].content).to.equal(content);
+    });
+  });
+
   describe("unfixable findings", () => {
     it("reports findings it cannot act on and writes nothing", () => {
       const finding: Finding = {

@@ -126,7 +126,9 @@ The lint catalogue SHALL include checks that compare authored item data against 
 
 ### Requirement: Mechanical findings can be fixed
 
-When `--fix` is supplied, the command SHALL rewrite only the mechanical classes — ID padding, relation-type casing, and reverse-authored direction — and SHALL report every other finding unchanged.
+When `--fix` is supplied, the command SHALL rewrite the two mechanical classes — ID padding and relation-type casing — and SHALL report every other finding unchanged.
+
+Reverse-authored relations SHALL NOT be a fixable class. Both a primary type and its declared `reverse` are authorable by design, and either stores the same canonical edge, so rewriting one to the other would overrule a legal authoring choice.
 
 #### Scenario: Padding is normalized
 
@@ -134,7 +136,23 @@ When `--fix` is supplied, the command SHALL rewrite only the mechanical classes 
 - **THEN** the ID SHALL be rewritten to the established padding
 - **AND** every reference to it SHALL be rewritten in the same pass
 
+#### Scenario: Reverse-authored relation is left as written
+
+- **WHEN** an item authors a relation using its declared `reverse` name
+- **THEN** `--fix` SHALL NOT rewrite it to the primary direction
+
 #### Scenario: Non-mechanical findings are untouched
 
 - **WHEN** `--fix` is run and the only findings are a missing guidance page and a status outside the workflow
 - **THEN** no file SHALL be modified
+
+#### Scenario: Fixing requires local files
+
+- **WHEN** `--fix` is supplied with a playbook or `--snapshot`
+- **THEN** the command SHALL exit non-zero, because there is no local source file to rewrite
+
+#### Scenario: A dry run writes nothing
+
+- **WHEN** `--fix --dry-run` is supplied
+- **THEN** the files that would be rewritten SHALL be named
+- **AND** no file SHALL be modified
