@@ -48,12 +48,6 @@ antora:
         - documentation-style-guide.adoc
         - modules/requirements/pages/index.adoc
         - modules/requirements/partials/item-definition-and-parsing.adoc
-        # The tracer-spec source is a different repository whose prose is
-        # authored against its own style, and whose config declares its own
-        # roles (change, decision, architecture, design, adr, documentation).
-        # Linting it with this project's prose rules reports findings its
-        # authors do not own here, and the build fails on them.
-        - modules/specs/
 
 ui:
   bundle:

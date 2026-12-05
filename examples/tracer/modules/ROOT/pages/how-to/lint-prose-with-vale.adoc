@@ -60,8 +60,22 @@ BasedOnStyles = antora-tracer
 ----
 
 A starter style ships in the package at `node_modules/@antora-tracer/core/lib/src/vale/`.
-Copy its `.vale.ini` and `styles/antora-tracer/` into your project as a starting point, then add your own rules.
+Point `StylesPath` at it directly to share the rule set with the package you already depend on:
+
+[source,ini]
+----
+StylesPath = node_modules/@antora-tracer/core/lib/src/vale/styles
+
+[*.adoc]
+BasedOnStyles = antora-tracer, AsciiDoc
+----
+
+A rule change then reaches every project that shares the style, instead of each copy drifting.
+Copy the files into your own tree only when you need to diverge from the shipped rules.
 Vale rules are YAML files that extend checks such as `existence` and `substitution`.
+
+Vale's `tokens` are RE2, which has no negative lookahead, so an exemption for a phrase a rule would wrongly flag goes in `TokenIgnores` on the `[*.adoc]` section — that section is what makes the option legal.
+The shipped config exempts `just as` ("exactly as", not filler) that way.
 
 == Run the build
 
