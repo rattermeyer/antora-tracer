@@ -204,29 +204,48 @@ export class AntoraTraceabilityExtension {
     // Antora normalizes YAML extension config keys to lowercase, so merge
     // all sources first, then re-apply camelCase keys so DEFAULT_CONFIG
     // fields like configPath/outputDir are correctly overridden.
+    //
+    // Precedence for a field Antora lowercased: the authored lowercase key
+    // wins, because that is where the user's value arrives. The camelCase
+    // entry at this point is only the spread of DEFAULT_CONFIG, so testing it
+    // first would make the default win and silently discard the authored
+    // value — which is what happened to `excludeComponents`.
     const rawConfig = {
       ...DEFAULT_CONFIG,
       ...this.loadConfig(),
       ...antoraConfig?.config,
     };
     const rc = rawConfig as Record<string, any>;
+    // What the author actually wrote, before DEFAULT_CONFIG is spread in.
+    const authored: Record<string, unknown> = {
+      ...this.loadConfig(),
+      ...antoraConfig?.config,
+    };
+    const pick = <T>(camel: string, lower: string, fallback: T): T =>
+      (authored[lower] ?? authored[camel] ?? rc[lower] ?? rc[camel] ?? fallback) as T;
     this.config = {
       ...rawConfig,
-      configPath: rc.configpath || rc.configPath || "",
-      outputDir: rc.outputdir || rc.outputDir || "traceability",
-      generateMatrices: rc.generateMatrices ?? rc.generatematrices ?? true,
-      matrixFormats: rc.matrixFormats || rc.matrixformats || ["html", "csv"],
-      includeInNavigation:
-        rc.includeInNavigation ?? rc.includeinnavigation ?? true,
-      preset: rc.preset || "requirements-engineering",
-      krokiImageFormat: rc.krokiImageFormat || rc.krokiimageformat || "svg",
-      krokiServerUrl: rc.krokiServerUrl || rc.krokiserverurl || "",
-      allowDuplicateIds: rc.allowDuplicateIds ?? rc.allowduplicateids ?? false,
-      renderSuperseded: rc.renderSuperseded ?? rc.rendersuperseded ?? true,
-      generateOverview: rc.generateOverview ?? rc.generateoverview ?? true,
-      overviewTarget:
-        rc.overviewTarget || rc.overviewtarget || "traceability/overview.html",
-      excludeComponents: rc.excludeComponents ?? rc.excludecomponents ?? [],
+      configPath: pick("configPath", "configpath", ""),
+      outputDir: pick("outputDir", "outputdir", "traceability"),
+      generateMatrices: pick("generateMatrices", "generatematrices", true),
+      matrixFormats: pick("matrixFormats", "matrixformats", ["html", "csv"]),
+      includeInNavigation: pick(
+        "includeInNavigation",
+        "includeinnavigation",
+        true,
+      ),
+      preset: pick("preset", "preset", "requirements-engineering"),
+      krokiImageFormat: pick("krokiImageFormat", "krokiimageformat", "svg"),
+      krokiServerUrl: pick("krokiServerUrl", "krokiserverurl", ""),
+      allowDuplicateIds: pick("allowDuplicateIds", "allowduplicateids", false),
+      renderSuperseded: pick("renderSuperseded", "rendersuperseded", true),
+      generateOverview: pick("generateOverview", "generateoverview", true),
+      overviewTarget: pick(
+        "overviewTarget",
+        "overviewtarget",
+        "traceability/overview.html",
+      ),
+      excludeComponents: pick("excludeComponents", "excludecomponents", []),
     };
 
     // Fallback: if no configPath is set, try the example site config

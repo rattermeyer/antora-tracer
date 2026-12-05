@@ -565,6 +565,47 @@ satisfies:REQ-002[]
   // ========================================================================
 
   describe("Component exclusion", () => {
+    it("honors excludeComponents when Antora delivers the key lowercased", async () => {
+      // Antora lowercases YAML extension-config keys, so a playbook entry
+      // `excludeComponents: [blog]` arrives as `excludecomponents`. The merge
+      // tested the camelCase name first, which at that point held only
+      // DEFAULT_CONFIG's empty array, so the authored value was discarded and
+      // the option could never work from a playbook. The in-process tests below
+      // all pass the camelCase key directly, which is why this went unnoticed.
+      const ctx = createMockContext({
+        playbook: {
+          extensions: [
+            {
+              name: "antora-requirements-traceability",
+              config: { excludecomponents: ["blog"] },
+            },
+          ],
+        },
+      });
+      const ext = new AntoraTraceabilityExtension(ctx as any);
+      await waitForInit();
+
+      ctx.fireEvent(
+        "contentClassified",
+        createContentClassifiedEvent([
+          {
+            path: "modules/ROOT/pages/blog.adoc",
+            component: "blog",
+            content: `[#REQ-900, item, role=requirement, title="Blog Req"]\n====\nBlog-only.\n====\n`,
+          },
+          {
+            path: "modules/ROOT/pages/site.adoc",
+            component: "site",
+            content: `[#REQ-901, item, role=requirement, title="Site Req"]\n====\nSite content.\n====\n`,
+          },
+        ]),
+      );
+
+      const traceExt = ext.getTraceabilityExtension();
+      expect(traceExt.graph.getItem("REQ-900")).to.not.exist;
+      expect(traceExt.graph.getItem("REQ-901")).to.exist;
+    });
+
     it("excludes listed components from the traceability graph", async () => {
       const ctx = createMockContext({
         playbook: {
