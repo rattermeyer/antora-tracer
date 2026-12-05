@@ -140,6 +140,7 @@ npx antora-tracer validate antora-playbook.yml --config traceability.yml
 ----
 
 Supply either `-i <dir>` or a playbook path, not both.
+One of the two is required: with neither, the command exits non-zero rather than validating an empty graph.
 The playbook form validates the graph built from every component and repository the playbook declares, so each item is scoped by component and version and the same ID in two components stays distinct.
 It needs a git worktree with at least one commit, and the Antora modules must be installed.
 A playbook harvest that yields no items exits non-zero rather than reporting "No validation errors found".

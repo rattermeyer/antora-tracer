@@ -485,70 +485,63 @@ program
       );
       process.exit(1);
     }
+    if (!options.input && !playbook) {
+      console.error(chalk.red("Error: Provide -i <dir> or a playbook path"));
+      process.exit(1);
+    }
     const extension = await createExtension(options);
     try {
-      if (options.input || playbook) {
-        let parserErrors: string[];
-        if (options.input) {
-          const adocFiles = collectAdocFiles(options.input);
-          parserErrors = extension.processFiles(adocFiles).result.errors.map(
-            (e) => e.message,
-          );
-        } else {
-          await harvestIntoGraph(extension, playbook);
-          parserErrors = [];
-          // A playbook that resolves no reference yields an empty graph
-          // silently — INFO log, exit 0 — which would look like a pass.
-          // Harvesting is the command's whole input here, so no items is a
-          // failure of the command, not a clean graph.
-          if (extension.getAllItems().length === 0) {
-            console.error(
-              chalk.red(
-                `Error: No items harvested from playbook: ${playbook}. ` +
-                  "Check that its content sources resolve to a git repository with commits.",
-              ),
-            );
-            process.exit(1);
-          }
-        }
-        const validation = extension.graph.validate();
-        // Parser errors (duplicate IDs within one file) are diagnostics too;
-        // the graph reports cross-file duplicates, the parser reports
-        // same-file ones. Both are errors that fail the command.
-        const allErrors = [...parserErrors, ...validation.errors];
-        if (allErrors.length > 0) {
-          console.log(chalk.red(`Validation Errors (${allErrors.length}):`));
-          for (const error of allErrors) {
-            console.log(chalk.red(`  - ${error}`));
-          }
-          process.exit(1);
-        } else {
-          console.log(chalk.green("No validation errors found"));
-        }
-        if (validation.warnings.length > 0) {
-          console.log(
-            chalk.yellow(`Warnings (${validation.warnings.length}):`),
-          );
-          for (const warning of validation.warnings) {
-            const loc = warning.file
-              ? ` (${warning.file}${warning.line !== undefined ? `:${warning.line}` : ""})`
-              : "";
-            console.log(chalk.yellow(`  - ${warning.message}${loc}`));
-          }
-        }
-        console.log(
-          chalk.green(
-            `Summary: ${extension.getAllItems().length} items, ${extension.getAllRelationships().length} relationships`,
-          ),
+      let parserErrors: string[];
+      if (options.input) {
+        const adocFiles = collectAdocFiles(options.input);
+        parserErrors = extension.processFiles(adocFiles).result.errors.map(
+          (e) => e.message,
         );
       } else {
-        console.log(
-          chalk.yellow("No input specified, validating current graph..."),
-        );
-        console.log(
-          chalk.yellow("Note: Graph is empty without processing files first"),
-        );
+        await harvestIntoGraph(extension, playbook);
+        parserErrors = [];
+        // A playbook that resolves no reference yields an empty graph
+        // silently — INFO log, exit 0 — which would look like a pass.
+        // Harvesting is the command's whole input here, so no items is a
+        // failure of the command, not a clean graph.
+        if (extension.getAllItems().length === 0) {
+          console.error(
+            chalk.red(
+              `Error: No items harvested from playbook: ${playbook}. ` +
+                "Check that its content sources resolve to a git repository with commits.",
+            ),
+          );
+          process.exit(1);
+        }
       }
+      const validation = extension.graph.validate();
+      // Parser errors (duplicate IDs within one file) are diagnostics too;
+      // the graph reports cross-file duplicates, the parser reports
+      // same-file ones. Both are errors that fail the command.
+      const allErrors = [...parserErrors, ...validation.errors];
+      if (allErrors.length > 0) {
+        console.log(chalk.red(`Validation Errors (${allErrors.length}):`));
+        for (const error of allErrors) {
+          console.log(chalk.red(`  - ${error}`));
+        }
+        process.exit(1);
+      } else {
+        console.log(chalk.green("No validation errors found"));
+      }
+      if (validation.warnings.length > 0) {
+        console.log(chalk.yellow(`Warnings (${validation.warnings.length}):`));
+        for (const warning of validation.warnings) {
+          const loc = warning.file
+            ? ` (${warning.file}${warning.line !== undefined ? `:${warning.line}` : ""})`
+            : "";
+          console.log(chalk.yellow(`  - ${warning.message}${loc}`));
+        }
+      }
+      console.log(
+        chalk.green(
+          `Summary: ${extension.getAllItems().length} items, ${extension.getAllRelationships().length} relationships`,
+        ),
+      );
     } catch (error: any) {
       console.error(chalk.red("Validation error:", error.message));
       process.exit(1);

@@ -298,6 +298,61 @@ implements:DES-001[]
     });
   });
 
+  describe("Validate requires an input", () => {
+    const cliPath = path.join(__dirname, "..", "src", "cli.js");
+
+    it("exits non-zero with no input and names both accepted sources", () => {
+      const res = spawnSync("node", [cliPath, "validate"], {
+        encoding: "utf8",
+      });
+      const out = `${res.stdout}${res.stderr}`;
+      expect(res.status, out).to.equal(1);
+      expect(out).to.include("-i <dir>");
+      expect(out).to.include("playbook");
+      expect(out).to.not.include("No validation errors found");
+    });
+
+    it("exits non-zero the same way for stats and seed", () => {
+      for (const command of ["validate", "stats", "seed"]) {
+        const res = spawnSync("node", [cliPath, command], {
+          encoding: "utf8",
+        });
+        expect(res.status, command).to.equal(1);
+        expect(`${res.stdout}${res.stderr}`, command).to.include(
+          "Provide -i <dir> or a playbook path",
+        );
+      }
+    });
+
+    it("still validates an explicit item-less directory and exits 0", () => {
+      const tempDir = path.join(__dirname, "temp-validate-empty");
+      fs.mkdirSync(tempDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tempDir, "index.adoc"),
+        "= Nothing\n\nNo items.\n",
+      );
+      try {
+        const res = spawnSync(
+          "node",
+          [
+            cliPath,
+            "validate",
+            "-i",
+            tempDir,
+            "--preset",
+            "requirements-engineering",
+          ],
+          { encoding: "utf8" },
+        );
+        const out = `${res.stdout}${res.stderr}`;
+        expect(res.status, out).to.equal(0);
+        expect(out).to.include("0 items");
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    });
+  });
+
   describe("Validation Integration", () => {
     it("should validate graph with no errors", async () => {
       const filePath = createTempFile(sampleContent);
