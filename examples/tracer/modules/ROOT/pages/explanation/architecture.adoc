@@ -183,7 +183,7 @@ addresses:REQ-224[]
 tracer:links[]
 --
 
-[#ARC-028, item, role=design, title="Circular reference detection in graph validation", addresses="REQ-109"]
+[#ARC-028, item, role=design, title="Circular reference detection in graph validation", addresses="REQ-301"]
 --
 The `validate()` method calls `findCircularReferences()`, a DFS-based cycle
 detector that traverses all items and their outgoing relationships.

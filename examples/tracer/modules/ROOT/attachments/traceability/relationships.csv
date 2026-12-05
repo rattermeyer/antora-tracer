@@ -137,7 +137,7 @@ ARC-018-addresses-REQ-221,ARC-018,REQ-221,ARC-018,REQ-221,addresses,explanation/
 ARC-018-addresses-REQ-222,ARC-018,REQ-222,ARC-018,REQ-222,addresses,explanation/architecture.adoc,false
 ARC-018-is_driven_by-QS-003,QS-003,ARC-018,QS-003,ARC-018,drives,explanation/architecture.adoc,true
 ARC-018-is_driven_by-QS-004,QS-004,ARC-018,QS-004,ARC-018,drives,explanation/architecture.adoc,true
-ARC-028-addresses-REQ-109,ARC-028,REQ-109,ARC-028,REQ-109,addresses,explanation/architecture.adoc,false
+ARC-028-addresses-REQ-301,ARC-028,REQ-301,ARC-028,REQ-301,addresses,explanation/architecture.adoc,false
 ARC-015-is_driven_by-QS-005,QS-005,ARC-015,QS-005,ARC-015,drives,explanation/architecture.adoc,true
 ARC-035-addresses-REQ-219,ARC-035,REQ-219,ARC-035,REQ-219,addresses,explanation/architecture.adoc,false
 ARC-035-addresses-REQ-220,ARC-035,REQ-220,ARC-035,REQ-220,addresses,explanation/architecture.adoc,false
@@ -382,7 +382,7 @@ TST-004-verifies-REQ-177,TST-004,REQ-177,TST-004,REQ-177,verifies,self-traceabil
 TST-004-verifies-REQ-274,TST-004,REQ-274,TST-004,REQ-274,verifies,self-traceability/test-plan.adoc,false
 TST-005-verifies-REQ-053,TST-005,REQ-053,TST-005,REQ-053,verifies,self-traceability/test-plan.adoc,false
 TST-005-verifies-REQ-160,TST-005,REQ-160,TST-005,REQ-160,verifies,self-traceability/test-plan.adoc,false
-TST-005-verifies-REQ-109,TST-005,REQ-109,TST-005,REQ-109,verifies,self-traceability/test-plan.adoc,false
+TST-005-verifies-REQ-301,TST-005,REQ-301,TST-005,REQ-301,verifies,self-traceability/test-plan.adoc,false
 TST-005-verifies-REQ-219,TST-005,REQ-219,TST-005,REQ-219,verifies,self-traceability/test-plan.adoc,false
 TST-005-verifies-REQ-220,TST-005,REQ-220,TST-005,REQ-220,verifies,self-traceability/test-plan.adoc,false
 TST-005-verifies-REQ-176,TST-005,REQ-176,TST-005,REQ-176,verifies,self-traceability/test-plan.adoc,false
@@ -542,7 +542,7 @@ ARC-008-is_driven_by-QS-005,QS-005,ARC-008,QS-005,ARC-008,drives,ROOT/partials/0
 ARC-009-is_driven_by-QS-006,QS-006,ARC-009,QS-006,ARC-009,drives,ROOT/partials/04-solution-strategy.adoc,true
 ARC-010-is_driven_by-QS-008,QS-008,ARC-010,QS-008,ARC-010,drives,ROOT/partials/04-solution-strategy.adoc,true
 ARC-011-is_driven_by-QS-001,QS-001,ARC-011,QS-001,ARC-011,drives,ROOT/partials/04-solution-strategy.adoc,true
-UC-007-leads_to-REQ-109,UC-007,REQ-109,UC-007,REQ-109,leads_to,ROOT/partials/use-cases/validation-and-maintenance.adoc,false
+UC-007-leads_to-REQ-301,UC-007,REQ-301,UC-007,REQ-301,leads_to,ROOT/partials/use-cases/validation-and-maintenance.adoc,false
 UC-007-leads_to-REQ-111,UC-007,REQ-111,UC-007,REQ-111,leads_to,ROOT/partials/use-cases/validation-and-maintenance.adoc,false
 UC-007-leads_to-REQ-112,UC-007,REQ-112,UC-007,REQ-112,leads_to,ROOT/partials/use-cases/validation-and-maintenance.adoc,false
 UC-007-leads_to-REQ-150,UC-007,REQ-150,UC-007,REQ-150,leads_to,ROOT/partials/use-cases/validation-and-maintenance.adoc,false

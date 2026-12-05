@@ -2,8 +2,7 @@
 
 This is a second Antora component, living as a sibling to `examples/tracer`.
 
-This page demonstrates cross-component traceability.
-The requirement below was moved here from the `tracer` component.
-A use case, a design decision, and a test in `tracer` still reference it, so the relationship list below resolves each reference to a cross-component xref.
+It publishes a requirement of its own at the same version as `tracer`, so the site spans two components and the graph resolves both.
+The requirement is defined in a partial and included below.
 
 include::partial$requirements.adoc[]

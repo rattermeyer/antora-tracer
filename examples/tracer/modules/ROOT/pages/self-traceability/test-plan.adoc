@@ -164,7 +164,7 @@ Also tests `RequirementsTraceabilityExtension` API methods (processFiles, valida
 
 verifies:REQ-053[]
 verifies:REQ-160[]
-verifies:REQ-109[]
+verifies:REQ-301[]
 verifies:REQ-219[]
 verifies:REQ-220[]
 verifies:REQ-176[]
