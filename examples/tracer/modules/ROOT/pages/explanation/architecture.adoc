@@ -606,7 +606,7 @@ tracer:links[]
 --
 The CLI is built on https://www.npmjs.com/package/commander[Commander] with
 subcommands for processing (`process`), matrix generation (`matrix`)
-validation (`validate`), Neo4j export (`export neo4j`), statistics
+validation (`validate`), authoring lint (`lint`), Neo4j export (`export neo4j`), statistics
 (`stats`), preset management (`preset`), ID allocation (`next-id`),
 allocator seed export (`seed`),
 graph querying (`query`), supersession inspection (`supersession`),
@@ -636,6 +636,38 @@ The contract is stated in the CLI reference.
 
 The alternative — a `--quiet` flag — was rejected: it would leave the default
 output broken and add something to remember.
+
+tracer:links[]
+--
+
+[#ARC-052, item, role=design, title="Authoring lint catalogue and mechanical fixes"]
+--
+The `lint` command reads one graph — local input, a playbook, or a snapshot — and reports findings from a rule catalogue that spans three scopes: rules that read the graph alone, rules that read the configuration alone, and rules that compare authored items against the configuration.
+A rule whose result an existing surface already renders is deliberately excluded — `lint` reports only conditions with no other home, so matrix coverage and supersession status are not rules (ADR-0009 derives a predecessor's status rather than validating it).
+Each finding carries a severity of `error`, `warning`, or `info`; the command exits non-zero only on an error or when warnings exceed `--max-warnings`.
+`--fix` rewrites the two mechanical classes — ID zero-padding and relation-type casing — and reports every other finding unchanged, so a fixable formatting drift does not require a hand edit while a semantic finding is left to the author.
+
+addresses:REQ-426[]
+addresses:REQ-427[]
+addresses:REQ-428[]
+addresses:REQ-429[]
+addresses:REQ-430[]
+addresses:REQ-431[]
+
+tracer:links[]
+--
+
+[#ARC-053, item, role=design, title="One identifier shape shared by allocator, parser, and graph"]
+--
+An item ID is the single name shared by four readers — a person, the ID allocator, an inline relationship macro, and a matrix cell — so the project fixes one shape and makes every reader agree on it.
+An ID of the form `<PREFIX>-<digits>` is recognized by `next-id` and the allocator seed, so numbering continues from an existing item rather than restarting at `001`.
+An inline relationship macro registers its target whatever the authored casing, so a lowercase ID in the prose is a target rather than a parse miss.
+The graph's UI and change-detection code treat a lowercase token as an ID wherever the parser can produce one, so an existing lowercase item is never reported as missing.
+The three requirements share one test surface — the identifier-shape spec — because the failure mode is the same disagreement seen from three call sites.
+
+addresses:REQ-435[]
+addresses:REQ-436[]
+addresses:REQ-437[]
 
 tracer:links[]
 --

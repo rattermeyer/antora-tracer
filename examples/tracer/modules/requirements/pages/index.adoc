@@ -1587,6 +1587,88 @@ Source: openspec/specs/neo4j-export/spec.md
 traceability:links[]
 --
 
+[#REQ-426, item, role=requirement, title="The CLI exposes a lint command"]
+--
+The CLI SHALL provide a `lint` command that reads a graph from exactly one source — `-i/--input`, a playbook, or a snapshot — and reports findings with a severity of error, warning, or info.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-427, item, role=requirement, title="Findings use three severities and a configurable threshold"]
+--
+Every finding SHALL carry a severity of `error`, `warning`, or `info`. The command SHALL exit non-zero only when an error is reported, or when warnings exceed `--max-warnings`.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-428, item, role=requirement, title="Graph-level checks"]
+--
+The lint catalogue SHALL include checks that read the graph alone. A check whose result the graph or an existing query already renders SHALL NOT be a lint rule: `lint` reports conditions that have no other surface.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-429, item, role=requirement, title="Configuration-level checks"]
+--
+The lint catalogue SHALL include checks that read the configuration alone.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-430, item, role=requirement, title="Checks that read both the graph and the configuration"]
+--
+The lint catalogue SHALL include checks that compare authored item data against the configuration, so a disagreement between what the project declares and what its items do is reported.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-431, item, role=requirement, title="Mechanical findings can be fixed"]
+--
+When `--fix` is supplied, the command SHALL rewrite the two mechanical classes — ID padding and relation-type casing — and SHALL report every other finding unchanged.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-432, item, role=requirement, title="Parser warnings are surfaced to CLI validation"]
+--
+The `validate` command SHALL report every parser warning produced while reading the validated source, naming the warning's message, file, and line, alongside the graph warnings it already reports. A parser warning SHALL NOT change the command's exit code.
+
+Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]
+--
+
+[#REQ-433, item, role=requirement, title="A playbook harvest returns parser diagnostics"]
+--
+The harness that builds a graph from an Antora playbook SHALL return the parser warnings and errors accumulated while ingesting the harvested files, so the caller reports them exactly as it does for local input.
+
+Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]
+--
+
+[#REQ-434, item, role=requirement, title="The Antora build logs parser warnings"]
+--
+The extension SHALL log every parser warning produced during content processing, naming the file and line, and SHALL continue the build.
+
+Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]
+--
+
+
 === ID Allocation Server
 
 [#REQ-275, item, role=requirement, title="Allocator returns the next ID"]
@@ -1648,6 +1730,34 @@ depends_on:REQ-276[]
 
 tracer:links[]
 --
+
+[#REQ-435, item, role=requirement, title="IDs the allocator can manage are recognized"]
+--
+An item ID that follows `<PREFIX>-<digits>` SHALL be recognized by `next-id` and the allocator seed, so numbering continues from it.
+
+Source: openspec/specs/identifier-shape/spec.md
+
+tracer:links[]
+--
+
+[#REQ-436, item, role=requirement, title="Inline relationship targets accept any authored ID"]
+--
+An inline relationship macro SHALL register a target for an ID containing lowercase letters, not only uppercase ones.
+
+Source: openspec/specs/identifier-shape/spec.md
+
+tracer:links[]
+--
+
+[#REQ-437, item, role=requirement, title="The static ID token distinguishes reading from filtering"]
+--
+The graph's UI and change-detection code SHALL treat lowercase IDs as IDs wherever the parser can produce them, so an existing lowercase item is never reported as missing.
+
+Source: openspec/specs/identifier-shape/spec.md
+
+tracer:links[]
+--
+
 
 === ID Server Project Management
 

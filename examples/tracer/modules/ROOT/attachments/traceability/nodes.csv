@@ -1558,6 +1558,51 @@ REQ-378,REQ-378,,,REQ-378 — Neo4j exports preserve scoped item identity,requir
 Source: openspec/specs/neo4j-export/spec.md
 
 traceability:links[]"""
+REQ-426,REQ-426,,,REQ-426 — The CLI exposes a lint command,requirement,,requirements.adoc,"""The CLI SHALL provide a `lint` command that reads a graph from exactly one source — `-i/--input`, a playbook, or a snapshot — and reports findings with a severity of error, warning, or info.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-427,REQ-427,,,REQ-427 — Findings use three severities and a configurable threshold,requirement,,requirements.adoc,"""Every finding SHALL carry a severity of `error`, `warning`, or `info`. The command SHALL exit non-zero only when an error is reported, or when warnings exceed `--max-warnings`.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-428,REQ-428,,,REQ-428 — Graph-level checks,requirement,,requirements.adoc,"""The lint catalogue SHALL include checks that read the graph alone. A check whose result the graph or an existing query already renders SHALL NOT be a lint rule: `lint` reports conditions that have no other surface.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-429,REQ-429,,,REQ-429 — Configuration-level checks,requirement,,requirements.adoc,"""The lint catalogue SHALL include checks that read the configuration alone.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-430,REQ-430,,,REQ-430 — Checks that read both the graph and the configuration,requirement,,requirements.adoc,"""The lint catalogue SHALL include checks that compare authored item data against the configuration, so a disagreement between what the project declares and what its items do is reported.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-431,REQ-431,,,REQ-431 — Mechanical findings can be fixed,requirement,,requirements.adoc,"""When `--fix` is supplied, the command SHALL rewrite the two mechanical classes — ID padding and relation-type casing — and SHALL report every other finding unchanged.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-432,REQ-432,,,REQ-432 — Parser warnings are surfaced to CLI validation,requirement,,requirements.adoc,"""The `validate` command SHALL report every parser warning produced while reading the validated source, naming the warning's message, file, and line, alongside the graph warnings it already reports. A parser warning SHALL NOT change the command's exit code.
+
+Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]"""
+REQ-433,REQ-433,,,REQ-433 — A playbook harvest returns parser diagnostics,requirement,,requirements.adoc,"""The harness that builds a graph from an Antora playbook SHALL return the parser warnings and errors accumulated while ingesting the harvested files, so the caller reports them exactly as it does for local input.
+
+Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]"""
+REQ-434,REQ-434,,,REQ-434 — The Antora build logs parser warnings,requirement,,requirements.adoc,"""The extension SHALL log every parser warning produced during content processing, naming the file and line, and SHALL continue the build.
+
+Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]"""
 REQ-275,REQ-275,,,REQ-275 — Allocator returns the next ID,requirement,,requirements.adoc,"""The service SHALL respond to `GET /next-id?prefix=<prefix>` with `200` and a JSON body `{""""id"""": """"<prefix>-NNN""""}`, where `NNN` is the next sequential value for that prefix.
 
 Source: openspec/specs/id-allocation-server/spec.md
@@ -1592,6 +1637,21 @@ The local `max+1` scan is best-effort and cannot guarantee uniqueness under para
 Source: openspec/specs/id-allocation-server/spec.md
 
 depends_on:REQ-276[]
+
+tracer:links[]"""
+REQ-435,REQ-435,,,REQ-435 — IDs the allocator can manage are recognized,requirement,,requirements.adoc,"""An item ID that follows `<PREFIX>-<digits>` SHALL be recognized by `next-id` and the allocator seed, so numbering continues from it.
+
+Source: openspec/specs/identifier-shape/spec.md
+
+tracer:links[]"""
+REQ-436,REQ-436,,,REQ-436 — Inline relationship targets accept any authored ID,requirement,,requirements.adoc,"""An inline relationship macro SHALL register a target for an ID containing lowercase letters, not only uppercase ones.
+
+Source: openspec/specs/identifier-shape/spec.md
+
+tracer:links[]"""
+REQ-437,REQ-437,,,REQ-437 — The static ID token distinguishes reading from filtering,requirement,,requirements.adoc,"""The graph's UI and change-detection code SHALL treat lowercase IDs as IDs wherever the parser can produce them, so an existing lowercase item is never reported as missing.
+
+Source: openspec/specs/identifier-shape/spec.md
 
 tracer:links[]"""
 REQ-285,REQ-285,,,REQ-285 — Admin API is gated by an admin token,requirement,,requirements.adoc,"""The admin endpoints SHALL require a bearer token matching the configured `adminToken`.
@@ -3052,7 +3112,7 @@ no Neo4j runtime dependency.
 tracer:links[]"""
 ARC-023,ARC-023,,,ARC-023 — Commander-based CLI with subcommands,design,,explanation/architecture.adoc,"""The CLI is built on https://www.npmjs.com/package/commander[Commander] with
 subcommands for processing (`process`), matrix generation (`matrix`)
-validation (`validate`), Neo4j export (`export neo4j`), statistics
+validation (`validate`), authoring lint (`lint`), Neo4j export (`export neo4j`), statistics
 (`stats`), preset management (`preset`), ID allocation (`next-id`),
 allocator seed export (`seed`),
 graph querying (`query`), supersession inspection (`supersession`),
@@ -3078,6 +3138,30 @@ The contract is stated in the CLI reference.
 
 The alternative — a `--quiet` flag — was rejected: it would leave the default
 output broken and add something to remember.
+
+tracer:links[]"""
+ARC-052,ARC-052,,,ARC-052 — Authoring lint catalogue and mechanical fixes,design,,explanation/architecture.adoc,"""The `lint` command reads one graph — local input, a playbook, or a snapshot — and reports findings from a rule catalogue that spans three scopes: rules that read the graph alone, rules that read the configuration alone, and rules that compare authored items against the configuration.
+A rule whose result an existing surface already renders is deliberately excluded — `lint` reports only conditions with no other home, so matrix coverage and supersession status are not rules (ADR-0009 derives a predecessor's status rather than validating it).
+Each finding carries a severity of `error`, `warning`, or `info`; the command exits non-zero only on an error or when warnings exceed `--max-warnings`.
+`--fix` rewrites the two mechanical classes — ID zero-padding and relation-type casing — and reports every other finding unchanged, so a fixable formatting drift does not require a hand edit while a semantic finding is left to the author.
+
+addresses:REQ-426[]
+addresses:REQ-427[]
+addresses:REQ-428[]
+addresses:REQ-429[]
+addresses:REQ-430[]
+addresses:REQ-431[]
+
+tracer:links[]"""
+ARC-053,ARC-053,,,"""ARC-053 — One identifier shape shared by allocator, parser, and graph""",design,,explanation/architecture.adoc,"""An item ID is the single name shared by four readers — a person, the ID allocator, an inline relationship macro, and a matrix cell — so the project fixes one shape and makes every reader agree on it.
+An ID of the form `<PREFIX>-<digits>` is recognized by `next-id` and the allocator seed, so numbering continues from an existing item rather than restarting at `001`.
+An inline relationship macro registers its target whatever the authored casing, so a lowercase ID in the prose is a target rather than a parse miss.
+The graph's UI and change-detection code treat a lowercase token as an ID wherever the parser can produce one, so an existing lowercase item is never reported as missing.
+The three requirements share one test surface — the identifier-shape spec — because the failure mode is the same disagreement seen from three call sites.
+
+addresses:REQ-435[]
+addresses:REQ-436[]
+addresses:REQ-437[]
 
 tracer:links[]"""
 ARC-044,ARC-044,,,ARC-044 — Item lifecycle CLI: archive and remove,design,,explanation/architecture.adoc,"""The `archive` and `remove` commands are the first source-mutating CLI commands, enabled by block-extent detection that locates an item's full block (header through the closing delimiter) and refuses ambiguous edits.
@@ -3455,6 +3539,7 @@ verifies:REQ-296[]
 verifies:REQ-297[]
 verifies:REQ-299[]
 verifies:REQ-300[]
+verifies:REQ-434[]
 
 tracer:links[]"""
 TST-003,TST-003,,,TST-003 — CLI Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/cli.test.ts`
@@ -3471,6 +3556,7 @@ verifies:REQ-422[]
 verifies:REQ-423[]
 verifies:REQ-424[]
 verifies:REQ-425[]
+verifies:REQ-432[]
 
 tracer:links[]"""
 TST-004,TST-004,,,TST-004 — ConfigLoader Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/config-loader.test.ts`
@@ -3807,6 +3893,34 @@ verifies:REQ-405[]
 verifies:REQ-406[]
 verifies:REQ-407[]
 verifies:REQ-408[]
+verifies:REQ-432[]
+verifies:REQ-433[]
+
+tracer:links[]"""
+TST-033,TST-033,,,TST-033 — Authoring Lint Catalogue Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/lint.test.ts`
+
+Tests each lint rule against a fixture graph and configuration that makes it fire, plus the negative case that it stays quiet on a clean one: id-padding drift, relation-type casing, status outside the role's declared workflow states, an undeclared coverage relation, an undeclared relation behind a label, a role-guidance page that does not exist, an unreachable validation status, a matrix row whose role has no items, and an ID-prefix mismatch.
+Two rules were removed after running the catalogue on the project's own site — matrix coverage (already rendered by the matrix) and supersession status (contradicts ADR-0009, where a predecessor's status is derived).
+
+verifies:REQ-428[]
+verifies:REQ-429[]
+verifies:REQ-430[]
+
+tracer:links[]"""
+TST-034,TST-034,,,TST-034 — Lint Command Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/lint-cli.test.ts`
+
+Tests the `lint` command end to end by spawning the compiled CLI: the graph sources and `--fix` flag listed in `--help`, rejection of more than one graph source, the requirement that a graph source be given, exit 0 when only warnings are reported, failure when warnings exceed `--max-warnings`, failure on an error even with no threshold, one JSON object per finding, and that `--fix` rewrites the source and reports what remains.
+
+verifies:REQ-426[]
+verifies:REQ-427[]
+verifies:REQ-431[]
+
+tracer:links[]"""
+TST-035,TST-035,,,TST-035 — Lint Fix Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/lint-fix.test.ts`
+
+Tests the mechanical lint fixes: an off-width ID is rewritten together with every reference to it, an ID-like substring inside a longer token is refused, a listing block and a backtick span are left exactly as written, casing normalizes to the exact spelling the configuration declares, reverse-authored relations are left as authored, and a finding the fixer cannot act on is reported with nothing written.
+
+verifies:REQ-431[]
 
 tracer:links[]"""
 PRQ-001,PRQ-001,,,PRQ-001 — CI workflows trigger on push and PR,process_requirement,,self-traceability/delivery-process.adoc,"""The GitHub Actions CI workflow SHALL trigger on every push to `main` and every pull request.
