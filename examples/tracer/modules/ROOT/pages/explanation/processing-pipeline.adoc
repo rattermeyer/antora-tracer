@@ -27,6 +27,7 @@ The order matters — each pass depends on the result of earlier ones.
 `DocumentParser` scans every page and partial for `[item]` blocks and inline relationship macros.
 Block extents come from the shared `ItemBlockBounds` accessor, so the parser, the CLI's lifecycle commands, and the extension's macro expansion locate an item block by one grammar.
 Items and relationships are registered in the `TraceabilityGraph`.
+An item body that is an `include::` directive is resolved to the included text against the file set the caller holds (`ItemBodyIncludes`), so the graph holds the same text the page renders; nested includes resolve with a bounded depth and cycle detection, and an unresolvable directive stays literal with a warning.
 Both pages and partials are processed here.
 Files from components named by the `excludeComponents` extension option are filtered out before this pass, so excluded components never enter the graph and receive no macro expansion or generated attachments.
 

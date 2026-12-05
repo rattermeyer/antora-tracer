@@ -27,7 +27,11 @@ include::example$c4-component.puml[]
 
 | `DocumentParser`
 | Extracts traceable items and relationships from AsciiDoc.
-| `ConfigLoader` (optional role and relation validation)
+| `ConfigLoader` (optional role and relation validation), `ItemBodyIncludes`
+
+| `ItemBodyIncludes`
+| Resolves an `include::` directive in an item body against the caller's file set, so item content holds the included text.
+| None
 
 | `TraceabilityGraph`
 | In-memory graph with validation, relationship indexes, query, diff, and visualization support.

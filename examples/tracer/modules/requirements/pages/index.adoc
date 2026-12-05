@@ -1325,7 +1325,7 @@ Source: openspec/specs/cli-query/spec.md
 tracer:links[]
 --
 
-[#REQ-401, item, role=requirement, title="stats accepts a playbook"]
+[#REQ-420, item, role=requirement, title="stats accepts a playbook"]
 --
 The `stats` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL build its statistics from every component and repository the playbook aggregates.
 
@@ -1342,6 +1342,61 @@ Source: openspec/specs/stats-playbook-input/spec.md
 
 tracer:links[]
 --
+
+[#REQ-403, item, role=requirement, title="validate accepts a playbook"]
+--
+The `validate` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL validate the graph built from every component and repository the playbook aggregates.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-404, item, role=requirement, title="an empty harvest is not a pass"]
+--
+When a playbook harvest yields no items, the `validate` command SHALL exit with a non-zero code and SHALL state that the harvest produced no items, rather than reporting that validation found no errors.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-405, item, role=requirement, title="matrix accepts a playbook"]
+--
+The `matrix` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL generate the matrix from the graph built from every component and repository the playbook aggregates.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-406, item, role=requirement, title="query accepts a playbook"]
+--
+The `query` command group SHALL accept an Antora playbook via `--playbook <path>`, and SHALL answer each subcommand from the graph built from every component and repository the playbook aggregates.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-407, item, role=requirement, title="playbook and other graph sources are mutually exclusive"]
+--
+Each command SHALL reject a playbook combined with another graph source, exiting non-zero with an error naming the conflict.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-408, item, role=requirement, title="help documents both inputs"]
+--
+The `matrix` and `validate` help SHALL list the playbook argument alongside `-i/--input`, and the `query` help SHALL list `--playbook`.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]
+--
+
 
 [#REQ-150, item, role=requirement, title="CLI exposes a validate command"]
 --
@@ -2059,6 +2114,58 @@ Source: openspec/specs/content-source-roots/spec.md
 
 traceability:links[]
 --
+
+=== Item Body Include Resolution
+
+[#REQ-409, item, role=requirement, title="Item bodies resolve include directives"]
+--
+When the parser has access to the referenced files, an item body containing an `include::` directive SHALL store the included file's text as the item's content instead of the directive, so the graph holds the same text the rendered documentation shows.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-410, item, role=requirement, title="Include resolution handles nesting and cycles"]
+--
+The parser SHALL resolve includes found inside included files, SHALL limit nesting to a bounded depth, and SHALL detect a cycle rather than recursing indefinitely.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-411, item, role=requirement, title="Unresolvable includes are preserved and reported"]
+--
+An `include::` directive the parser cannot resolve SHALL remain in the item's content as literal text and SHALL be reported as a warning, so a missing or unavailable partial never silently empties an item.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-412, item, role=requirement, title="Source position survives include resolution"]
+--
+An item whose content came from an include SHALL keep its own source file and header line, and SHALL NOT report a position inside the included file.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-413, item, role=requirement, title="Relationship macros inside included text are parsed"]
+--
+Relationship macros present in included text SHALL be registered as relationships of the including item, with a source position that points at the item header, because the macro's line is not in the item's own file.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]
+--
+
 
 == Quality Requirements
 
@@ -2967,6 +3074,68 @@ tracer:links[]
 The unused matrix generation methods (`generateRequirementsMatrix`, `generateDesignMatrix`, `generateAllMatrices`) SHALL be removed, as they are not called by any code path.
 
 Source: openspec/specs/template-partials/spec.md
+
+tracer:links[]
+--
+
+
+=== Quality Traceability Track
+
+[#REQ-414, item, role=requirement, title="Quality attributes are registered as their own role"]
+--
+The example site SHALL register each quality attribute as an item with `role=quality_attribute`, so quality requirements are distinguishable from functional requirements in the graph and in generated matrices.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-415, item, role=requirement, title="Each quality scenario is a registered item"]
+--
+The example site SHALL register each arc42 quality-scenario page as an item with `role=quality_scenario`, so the scenario that makes a quality attribute measurable is part of the traceability graph.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-416, item, role=requirement, title="Quality scenario body is self-contained"]
+--
+A quality scenario item's body SHALL contain its own acceptance criteria as AsciiDoc prose, and SHALL NOT consist of an `include::` directive or contain section headings, because a delimited block does not create sections and a directive would leave the graph holding a reference instead of the content.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-417, item, role=requirement, title="Quality branch is traceable end to end"]
+--
+The example site SHALL express the quality branch as `quality_attribute --characterized_by--> quality_scenario --drives--> design`, with every edge validated against the example traceability configuration.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-418, item, role=requirement, title="Shared quality partials are removed"]
+--
+The example site SHALL NOT keep the eight `ROOT/partials/quality/qa-*.adoc` fragments once their content lives in the scenario items, so the acceptance criteria have a single home.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]
+--
+
+
+[#REQ-419, item, role=requirement, title="Quality branch renders in the documentation"]
+--
+The example site SHALL keep the quality documentation readable as user-facing Explanation pages after the scenario pages become items.
+
+Source: openspec/specs/quality-traceability-track/spec.md
 
 tracer:links[]
 --

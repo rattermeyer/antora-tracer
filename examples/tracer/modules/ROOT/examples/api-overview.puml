@@ -19,6 +19,11 @@ package "Core" #E3F2FD {
     + parse(content, sourceFile?, component?, module?): ParserResult
   }
 
+  class ItemBodyIncludes {
+    resolveIncludes(content, resolve, options?): IncludeResolution
+    createIncludeResolver(files): Resolver
+  }
+
   class RequirementsTraceabilityExtension {
     factory: {static} createWithPreset(name)
     processing: process(), processFiles()

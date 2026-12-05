@@ -51,6 +51,28 @@ partition "Step 3 — Extract inline relationships" #E3F2FD {
   :Build ItemRelationship objects\n(fromId, targetId, type, sourceFile);
 }
 
+partition "Step 4 — Resolve item-body includes" #F3E5F5 {
+  :For each item body;
+  if (Body contains include::?) then (yes)
+    :Resolve target against\nthe caller's file set;
+    if (Resolvable?) then (yes)
+      :Replace directive with\nthe included text;
+      :Recurse into nested includes\n(bounded depth, cycle detection);
+      :Record content origin file;
+    else (no)
+      :Keep directive as literal text;
+      :Warn: unresolved include;
+    endif
+  else (no)
+    :Body is literal — unchanged;
+  endif
+  note right
+    Item keeps its own sourceFile
+    and header line. A missing partial
+    never silently empties an item.
+  end note
+}
+
 partition "Output" #E8F5E9 {
   :Return ParserResult {\n  items: Item[],\n  relationships: ItemRelationship[]\n};
 }

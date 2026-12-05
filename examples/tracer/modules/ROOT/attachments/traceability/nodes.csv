@@ -941,6 +941,11 @@ Source: openspec/specs/cross-module-xref/spec.md
 
 tracer:links[]"""
 REQ-119,REQ-119,,,REQ-119 — Cross-module and cross-component xref resolution,requirement,,requirements.adoc,"""When an item in one module has relationships to items in other modules or components, the `tracer:outgoing[]` and `tracer:incoming[]` macros SHALL generate xrefs with the correct Antora prefix (`component:module:` or `module:`) so Antora can resolve them correctly.
+When a relationship target is defined in an Antora partial, the macros SHALL resolve the target to the Antora page that includes that partial and use the explicit item ID as its fragment.
+The target lookup SHALL recognize supported partial include directives with optional attributes and equivalent absolute or relative partial paths.
+The generated xref SHALL preserve component and module qualification.
+When the same page path and partial exist in more than one component version, the target lookup SHALL retain a distinct including-page target per component version, so a link resolves within the item's own version.
+If no including page is discoverable, the implementation SHALL retain the existing safe fallback rather than linking to the partial source file.
 
 Source: openspec/specs/traceability-links-macro/spec.md
 
@@ -1329,7 +1334,16 @@ REQ-137,REQ-137,,,REQ-137 — query reverse — find all items that point at a g
 Source: openspec/specs/cli-query/spec.md
 
 tracer:links[]"""
+REQ-401,REQ-401,,,REQ-401 — query outgoing — find all items a given ID points at,requirement,,requirements.adoc,"""The CLI SHALL provide `query outgoing <id>` that returns all items the given item references through its relationship macros — its direct outgoing edges, the mirror of `query reverse <id>`.
+Output SHALL list, for each outgoing relationship, the target item's ID, its role, the relationship type, and the source file and line where the relationship is authored.
+
+Source: openspec/specs/cli-query/spec.md
+
+tracer:links[]"""
 REQ-138,REQ-138,,,REQ-138 — query impact — find all items connected to a given ID,requirement,,requirements.adoc,"""The CLI SHALL provide `query impact <id>` that returns all items transitively connected to the given item (its connected component, excluding the item itself), following relationships in both directions.
+The command SHALL accept an optional `--distance <n>` that limits results to items within `n` hops of the given item, where `--distance 1` returns its direct neighbors in either direction.
+The command SHALL reject a `--distance` that is not a positive integer with a non-zero exit code.
+When `--distance` is omitted, the command SHALL return the whole connected component.
 
 Source: openspec/specs/cli-query/spec.md
 
@@ -1359,7 +1373,7 @@ REQ-400,REQ-400,,,"""REQ-400 — Structured output goes to stdout, progress to s
 Source: openspec/specs/cli-query/spec.md
 
 tracer:links[]"""
-REQ-401,REQ-401,,,REQ-401 — stats accepts a playbook,requirement,,requirements.adoc,"""The `stats` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL build its statistics from every component and repository the playbook aggregates.
+REQ-420,REQ-420,,,REQ-420 — stats accepts a playbook,requirement,,requirements.adoc,"""The `stats` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL build its statistics from every component and repository the playbook aggregates.
 
 Source: openspec/specs/stats-playbook-input/spec.md
 
@@ -1367,6 +1381,36 @@ tracer:links[]"""
 REQ-402,REQ-402,,,REQ-402 — stats help documents both inputs,requirement,,requirements.adoc,"""The `stats` command's help SHALL list the playbook argument alongside `-i/--input`.
 
 Source: openspec/specs/stats-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-403,REQ-403,,,REQ-403 — validate accepts a playbook,requirement,,requirements.adoc,"""The `validate` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL validate the graph built from every component and repository the playbook aggregates.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-404,REQ-404,,,REQ-404 — an empty harvest is not a pass,requirement,,requirements.adoc,"""When a playbook harvest yields no items, the `validate` command SHALL exit with a non-zero code and SHALL state that the harvest produced no items, rather than reporting that validation found no errors.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-405,REQ-405,,,REQ-405 — matrix accepts a playbook,requirement,,requirements.adoc,"""The `matrix` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL generate the matrix from the graph built from every component and repository the playbook aggregates.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-406,REQ-406,,,REQ-406 — query accepts a playbook,requirement,,requirements.adoc,"""The `query` command group SHALL accept an Antora playbook via `--playbook <path>`, and SHALL answer each subcommand from the graph built from every component and repository the playbook aggregates.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-407,REQ-407,,,REQ-407 — playbook and other graph sources are mutually exclusive,requirement,,requirements.adoc,"""Each command SHALL reject a playbook combined with another graph source, exiting non-zero with an error naming the conflict.
+
+Source: openspec/specs/cli-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-408,REQ-408,,,REQ-408 — help documents both inputs,requirement,,requirements.adoc,"""The `matrix` and `validate` help SHALL list the playbook argument alongside `-i/--input`, and the `query` help SHALL list `--playbook`.
+
+Source: openspec/specs/cli-playbook-input/spec.md
 
 tracer:links[]"""
 REQ-150,REQ-150,,,REQ-150 — CLI exposes a validate command,requirement,,requirements.adoc,"""The CLI SHALL provide a `validate` command that reads AsciiDoc source files and reports validation errors — invalid relation types, dangling references, duplicate item IDs, circular references, and unmet configured workflow requirements — with diagnostics naming the source and target item IDs with roles, the invalid relation type, and the allowed alternatives.
@@ -1763,6 +1807,31 @@ REQ-366,REQ-366,,,REQ-366 — Local resolution prefers the recorded root,require
 Source: openspec/specs/content-source-roots/spec.md
 
 traceability:links[]"""
+REQ-409,REQ-409,,,REQ-409 — Item bodies resolve include directives,requirement,,requirements.adoc,"""When the parser has access to the referenced files, an item body containing an `include::` directive SHALL store the included file's text as the item's content instead of the directive, so the graph holds the same text the rendered documentation shows.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]"""
+REQ-410,REQ-410,,,REQ-410 — Include resolution handles nesting and cycles,requirement,,requirements.adoc,"""The parser SHALL resolve includes found inside included files, SHALL limit nesting to a bounded depth, and SHALL detect a cycle rather than recursing indefinitely.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]"""
+REQ-411,REQ-411,,,REQ-411 — Unresolvable includes are preserved and reported,requirement,,requirements.adoc,"""An `include::` directive the parser cannot resolve SHALL remain in the item's content as literal text and SHALL be reported as a warning, so a missing or unavailable partial never silently empties an item.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]"""
+REQ-412,REQ-412,,,REQ-412 — Source position survives include resolution,requirement,,requirements.adoc,"""An item whose content came from an include SHALL keep its own source file and header line, and SHALL NOT report a position inside the included file.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]"""
+REQ-413,REQ-413,,,REQ-413 — Relationship macros inside included text are parsed,requirement,,requirements.adoc,"""Relationship macros present in included text SHALL be registered as relationships of the including item, with a source position that points at the item header, because the macro's line is not in the item's own file.
+
+Source: openspec/specs/item-body-include-resolution/spec.md
+
+tracer:links[]"""
 QA-057,QA-057,,,QA-057 — Fail-fast with clear diagnostics,quality_attribute,,requirements.adoc,"""The extension SHALL validate every relationship against the configured role-relation rules, and report an invalid one with its file, line, item IDs, and the allowed alternatives, rather than accepting it silently.
 
 characterized_by:QS-004[]"""
@@ -2244,6 +2313,36 @@ REQ-115,REQ-115,,,REQ-115 — Dead MatrixGenerator methods are removed,requireme
 Source: openspec/specs/template-partials/spec.md
 
 tracer:links[]"""
+REQ-414,REQ-414,,,REQ-414 — Quality attributes are registered as their own role,requirement,,requirements.adoc,"""The example site SHALL register each quality attribute as an item with `role=quality_attribute`, so quality requirements are distinguishable from functional requirements in the graph and in generated matrices.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]"""
+REQ-415,REQ-415,,,REQ-415 — Each quality scenario is a registered item,requirement,,requirements.adoc,"""The example site SHALL register each arc42 quality-scenario page as an item with `role=quality_scenario`, so the scenario that makes a quality attribute measurable is part of the traceability graph.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]"""
+REQ-416,REQ-416,,,REQ-416 — Quality scenario body is self-contained,requirement,,requirements.adoc,"""A quality scenario item's body SHALL contain its own acceptance criteria as AsciiDoc prose, and SHALL NOT consist of an `include::` directive or contain section headings, because a delimited block does not create sections and a directive would leave the graph holding a reference instead of the content.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]"""
+REQ-417,REQ-417,,,REQ-417 — Quality branch is traceable end to end,requirement,,requirements.adoc,"""The example site SHALL express the quality branch as `quality_attribute --characterized_by--> quality_scenario --drives--> design`, with every edge validated against the example traceability configuration.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]"""
+REQ-418,REQ-418,,,REQ-418 — Shared quality partials are removed,requirement,,requirements.adoc,"""The example site SHALL NOT keep the eight `ROOT/partials/quality/qa-*.adoc` fragments once their content lives in the scenario items, so the acceptance criteria have a single home.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]"""
+REQ-419,REQ-419,,,REQ-419 — Quality branch renders in the documentation,requirement,,requirements.adoc,"""The example site SHALL keep the quality documentation readable as user-facing Explanation pages after the scenario pages become items.
+
+Source: openspec/specs/quality-traceability-track/spec.md
+
+tracer:links[]"""
 REQ-356,REQ-356,,,REQ-356 — Select one or more harnesses interactively,requirement,,requirements.adoc,"""The CLI SHALL provide `antora-tracer skills install` and, when no harness arguments are given in an interactive terminal, SHALL present a multi-select list of supported harnesses and allow the user to confirm one or more selections before installation.
 
 Source: openspec/specs/agent-skill-installation/spec.md
@@ -2331,6 +2430,8 @@ Source: openspec/specs/circular-reference-detection/spec.md
 tracer:links[]"""
 REQ-319,REQ-319,,,REQ-319 — Matrix links resolve partial-defined items to rendered pages,requirement,,requirements.adoc,"""The HTML matrix SHALL link an item defined in an Antora partial to the page that includes the partial.
 The link SHALL use the including page's published URL and the item's explicit ID fragment.
+The target lookup SHALL accept partial includes with optional attributes and normalize equivalent absolute and relative partial paths.
+The target lookup SHALL retain a distinct including-page target per component version when the same page and partial paths recur across versions, so a link resolves within the item's own version.
 The partial source SHALL remain available for source metadata and tooltips but SHALL NOT be emitted as a navigable file URL.
 
 Source: openspec/specs/matrix-item-linking/spec.md
@@ -2467,7 +2568,11 @@ include::example$c4-component.puml[]
 
 | `DocumentParser`
 | Extracts traceable items and relationships from AsciiDoc.
-| `ConfigLoader` (optional role and relation validation)
+| `ConfigLoader` (optional role and relation validation), `ItemBodyIncludes`
+
+| `ItemBodyIncludes`
+| Resolves an `include::` directive in an item body against the caller's file set, so item content holds the included text.
+| None
 
 | `TraceabilityGraph`
 | In-memory graph with validation, relationship indexes, query, diff, and visualization support.
@@ -2813,6 +2918,19 @@ include::example$parser-flow.puml[]
 ----
 
 tracer:links[]"""
+ARC-051,ARC-051,,,ARC-051 — Item-body include resolution,design,,explanation/architecture.adoc,"""An item whose body is an `include::` directive would otherwise store the directive as its content, so the graph and the rendered page would disagree: every consumer of item content — queries, snapshots, exports, the abstraction-level review — would read a directive where the requirement text should be.
+The `ItemBodyIncludes` module resolves an `include::` directive found in an item body against the file set the caller already holds, replacing it with the referenced text.
+Nesting is resolved with a bounded depth and cycle detection; an unresolvable directive is kept as literal text and reported as a warning, so a missing partial never silently empties an item.
+The item keeps its own `sourceFile` and header line, and the origin file of the included content is recorded separately.
+Relationship macros found in included text register against the including item (see xref:explanation/adr/0002-regex-parser-over-ast.adoc[ADR-002]).
+
+addresses:REQ-409[]
+addresses:REQ-410[]
+addresses:REQ-411[]
+addresses:REQ-412[]
+addresses:REQ-413[]
+
+tracer:links[]"""
 ARC-019,ARC-019,,,ARC-019 — Config-driven matrix generation with coverage calculations,design,,explanation/architecture.adoc,"""The `MatrixGenerator` reads matrix definitions from configuration, queries the
 graph for items by role, and computes per-cell coverage based on
 `coverageRelations`.
@@ -3072,7 +3190,7 @@ include::example$pass-pipeline.puml[]
 | Pass | What happens | Scope | Why ordering matters
 
 | Pass 1
-| `processAsciiDocFile()` — DocumentParser extracts items + relationships, populates TraceabilityGraph. Both pages and partials are processed.
+| `processAsciiDocFile()` — DocumentParser extracts items + relationships, populates TraceabilityGraph. Both pages and partials are processed. An item body that is an `include::` directive is resolved to the included text against the file set, so the graph holds the same text the page renders.
 | Pages + partials
 | Graph must be complete before Pass 3 can resolve cross-file `addresses:TARGET[]` references. Both pages and partials are processed in all three passes — partial content is inlined into pages and reaches the browser.
 
@@ -3209,7 +3327,7 @@ Tests `tracer:graph[]`, `tracer:graph-coverage[]`, and `tracer:config-graph[]` m
 Tests automatic matrix registration in the content catalog during `contentClassified`.
 Tests the per-version `graph.json` snapshot registration: snapshot content (items and relationships with scope, no `pubUrl`), gating by `generateMatrices`, empty-graph versions, and in-place refresh of a committed copy.
 Tests role guidance page registration in the content catalog: resolved pages render to `traceability/guidance/<role>.html`, and a config without `roleGuidance` registers none.
-Tests partial file processing including item registration from partials, source reference derivation (the `http(s)` view URL for hosted content sources, the repository-relative path for local `file://` sources), macro expansion in Pass 2, and resolution of partial-defined item links to their including pages.
+Tests partial file processing including item registration from partials, source reference derivation (the `http(s)` view URL for hosted content sources, the repository-relative path for local `file://` sources), macro expansion in Pass 2, and resolution of partial-defined item links to their including pages, including multiple component versions that include the same partial.
 Tests cross-module and cross-component xref prefix generation and generated matrix links for partial items.
 Tests `git_describe` injection into `site.keys` and `asciidoc.attributes`, including the non-git fallback and absent-section handling.
 Tests `excludeComponents` scoping — excluded components contribute no items, references into excluded components stay pending-target without stubs, unlisted components are processed in full, and matching is exact (no substring).
@@ -3360,11 +3478,12 @@ Covers same-page xref generation, cross-page xref generation with basename path 
 
 tracer:links[]"""
 TST-009,TST-009,,,TST-009 — Query Command Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/query-command.test.ts`
-Tests the `query` CLI subcommand end-to-end — reverse (inbound relationships, empty results, unknown ID), impact (connected items, disconnected items), isolated (relationship-less items, role filter), orphaned (superseded items without functional links at either endpoint), path (chain output, no path, unknown ID), siblings (table and JSON output with shared neighbors and supersession status, relation-type filter, cross-source snapshot loading, snapshot/input mutual exclusion, empty results, unknown ID), and the `--json` flag (valid JSON, empty array).
+Tests the `query` CLI subcommand end-to-end — reverse (inbound relationships, empty results, unknown ID), outgoing (outbound relationships, empty results, unknown ID, JSON shape), impact (connected items, disconnected items, `--distance` depth bound and validation), isolated (relationship-less items, role filter), orphaned (superseded items without functional links at either endpoint), path (chain output, no path, unknown ID), siblings (table and JSON output with shared neighbors and supersession status, relation-type filter, cross-source snapshot loading, snapshot/input mutual exclusion, empty results, unknown ID), and the `--json` flag (valid JSON, empty array).
 Spawns the compiled CLI binary against a temporary fixture directory.
 
 verifies:REQ-136[]
 verifies:REQ-137[]
+verifies:REQ-401[]
 verifies:REQ-138[]
 verifies:REQ-139[]
 verifies:REQ-140[]
@@ -3586,7 +3705,7 @@ TST-030,TST-030,,,TST-030 — Stats Playbook Tests,test,,self-traceability/test-
 
 Tests the `stats` command's playbook input: summary of a playbook's complete graph, the same ID in two components counted as two items, mutual exclusion of a playbook with `-i`, the local `-i` regression, the missing-playbook error, and that `--help` lists both inputs.
 
-verifies:REQ-401[]
+verifies:REQ-420[]
 verifies:REQ-402[]
 
 tracer:links[]"""
@@ -3594,6 +3713,30 @@ TST-029,TST-029,,,TST-029 — Requirements Grader Tests,test,,self-traceability/
 
 Tests the requirement-grading helper used by the skill evals: it parses an item block and scores it against the EARS, atomicity, and testability rules.
 
+
+tracer:links[]"""
+TST-031,TST-031,,,TST-031 — Item-Body Include Resolution Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/item-body-includes.test.ts`
+
+Tests resolution of `include::` directives inside item bodies: a single-include body and surrounding prose, nested includes, a qualified `component:family$path` target, cycle termination, the depth limit, an unresolvable directive kept as literal text with a warning, and the no-resolver case that leaves content byte-identical.
+Also covers position fidelity — the item keeps its header line, included text maps to origin offset `-1`, the content-origin file is recorded, and a relationship macro found in included text registers against the including item at its header line.
+
+verifies:REQ-409[]
+verifies:REQ-410[]
+verifies:REQ-411[]
+verifies:REQ-412[]
+verifies:REQ-413[]
+
+tracer:links[]"""
+TST-032,TST-032,,,TST-032 — Playbook Input Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/playbook-input.test.ts`
+
+Tests playbook input on the `matrix`, `validate`, and `query` commands: the `[playbook]` argument and `--playbook` option listed in help, mutual exclusion of a playbook with `-i` (and `--snapshot` for `query`), matrix generation with a cross-component link, playbook validation of a clean graph, the same ID in two components staying distinct, an empty harvest failing instead of reporting a pass, and the local `-i` regression for each command.
+
+verifies:REQ-403[]
+verifies:REQ-404[]
+verifies:REQ-405[]
+verifies:REQ-406[]
+verifies:REQ-407[]
+verifies:REQ-408[]
 
 tracer:links[]"""
 PRQ-001,PRQ-001,,,PRQ-001 — CI workflows trigger on push and PR,process_requirement,,self-traceability/delivery-process.adoc,"""The GitHub Actions CI workflow SHALL trigger on every push to `main` and every pull request.

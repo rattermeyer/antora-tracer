@@ -527,7 +527,7 @@ Test file: `test/stats-playbook.test.ts`
 
 Tests the `stats` command's playbook input: summary of a playbook's complete graph, the same ID in two components counted as two items, mutual exclusion of a playbook with `-i`, the local `-i` regression, the missing-playbook error, and that `--help` lists both inputs.
 
-verifies:REQ-401[]
+verifies:REQ-420[]
 verifies:REQ-402[]
 
 tracer:links[]
@@ -539,6 +539,38 @@ Test file: `test/requirements-grader.test.ts`
 
 Tests the requirement-grading helper used by the skill evals: it parses an item block and scores it against the EARS, atomicity, and testability rules.
 
+
+tracer:links[]
+--
+
+[#TST-031, item, role=test, title="Item-Body Include Resolution Tests"]
+--
+Test file: `test/item-body-includes.test.ts`
+
+Tests resolution of `include::` directives inside item bodies: a single-include body and surrounding prose, nested includes, a qualified `component:family$path` target, cycle termination, the depth limit, an unresolvable directive kept as literal text with a warning, and the no-resolver case that leaves content byte-identical.
+Also covers position fidelity — the item keeps its header line, included text maps to origin offset `-1`, the content-origin file is recorded, and a relationship macro found in included text registers against the including item at its header line.
+
+verifies:REQ-409[]
+verifies:REQ-410[]
+verifies:REQ-411[]
+verifies:REQ-412[]
+verifies:REQ-413[]
+
+tracer:links[]
+--
+
+[#TST-032, item, role=test, title="Playbook Input Tests"]
+--
+Test file: `test/playbook-input.test.ts`
+
+Tests playbook input on the `matrix`, `validate`, and `query` commands: the `[playbook]` argument and `--playbook` option listed in help, mutual exclusion of a playbook with `-i` (and `--snapshot` for `query`), matrix generation with a cross-component link, playbook validation of a clean graph, the same ID in two components staying distinct, an empty harvest failing instead of reporting a pass, and the local `-i` regression for each command.
+
+verifies:REQ-403[]
+verifies:REQ-404[]
+verifies:REQ-405[]
+verifies:REQ-406[]
+verifies:REQ-407[]
+verifies:REQ-408[]
 
 tracer:links[]
 --

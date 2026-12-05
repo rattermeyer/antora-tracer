@@ -501,6 +501,23 @@ include::example$parser-flow.puml[]
 tracer:links[]
 --
 
+[#ARC-051, item, role=design, title="Item-body include resolution"]
+--
+An item whose body is an `include::` directive would otherwise store the directive as its content, so the graph and the rendered page would disagree: every consumer of item content — queries, snapshots, exports, the abstraction-level review — would read a directive where the requirement text should be.
+The `ItemBodyIncludes` module resolves an `include::` directive found in an item body against the file set the caller already holds, replacing it with the referenced text.
+Nesting is resolved with a bounded depth and cycle detection; an unresolvable directive is kept as literal text and reported as a warning, so a missing partial never silently empties an item.
+The item keeps its own `sourceFile` and header line, and the origin file of the included content is recorded separately.
+Relationship macros found in included text register against the including item (see xref:explanation/adr/0002-regex-parser-over-ast.adoc[ADR-002]).
+
+addresses:REQ-409[]
+addresses:REQ-410[]
+addresses:REQ-411[]
+addresses:REQ-412[]
+addresses:REQ-413[]
+
+tracer:links[]
+--
+
 === MatrixGenerator
 
 [#ARC-019, item, role=design, title="Config-driven matrix generation with coverage calculations"]
@@ -585,7 +602,7 @@ tracer:links[]
 
 === CLI Tool
 
-[#ARC-023, item, role=design, title="Commander-based CLI with subcommands", addresses="REQ-056, REQ-280, REQ-401, REQ-402"]
+[#ARC-023, item, role=design, title="Commander-based CLI with subcommands", addresses="REQ-056, REQ-280, REQ-420, REQ-402"]
 --
 The CLI is built on https://www.npmjs.com/package/commander[Commander] with
 subcommands for processing (`process`), matrix generation (`matrix`)
@@ -836,7 +853,7 @@ include::example$pass-pipeline.puml[]
 | Pass | What happens | Scope | Why ordering matters
 
 | Pass 1
-| `processAsciiDocFile()` — DocumentParser extracts items + relationships, populates TraceabilityGraph. Both pages and partials are processed.
+| `processAsciiDocFile()` — DocumentParser extracts items + relationships, populates TraceabilityGraph. Both pages and partials are processed. An item body that is an `include::` directive is resolved to the included text against the file set, so the graph holds the same text the page renders.
 | Pages + partials
 | Graph must be complete before Pass 3 can resolve cross-file `addresses:TARGET[]` references. Both pages and partials are processed in all three passes — partial content is inlined into pages and reaches the browser.
 

@@ -33,6 +33,13 @@ A heading outside the block renders normally, but its text is not part of the gr
 Keep item prose and relationship macros inside the block so they belong to the item.
 Keep display macros such as `tracer:links[]` inside the block; the extension expands them only there.
 
+If an item body is an `include::` directive, the parser resolves it to the included text when it has the referenced files (the CLI reads the pages and partials it collects; the Antora extension reads the content catalog).
+The item's content is then the included text, not the directive, so the graph matches what the page renders.
+Nested includes resolve up to a bounded depth with cycle detection.
+An `include::` the parser cannot resolve stays in the content as literal text and is reported as a warning, so a missing partial never silently empties an item.
+The item keeps its own source file and header line; relationship macros in the included text register against the including item.
+Prefer self-contained item bodies where the text must stay with the item — a quality scenario, for example, carries its own acceptance criteria rather than including a shared fragment.
+
 To add a CSS class to the rendered item block, prefix the ID with the `.tracer` role:
 
 [source,asciidoc]
