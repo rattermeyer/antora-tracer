@@ -103,6 +103,17 @@ UC-023-leads_to-REQ-279,UC-023,REQ-279,UC-023,REQ-279,leads_to,self-traceability
 UC-025-leads_to-REQ-296,UC-025,REQ-296,UC-025,REQ-296,leads_to,self-traceability/use-cases.adoc,false
 UC-026-leads_to-REQ-253,UC-026,REQ-253,UC-026,REQ-253,leads_to,self-traceability/use-cases.adoc,false
 UC-026-leads_to-REQ-254,UC-026,REQ-254,UC-026,REQ-254,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-136,UC-027,REQ-136,UC-027,REQ-136,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-137,UC-027,REQ-137,UC-027,REQ-137,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-401,UC-027,REQ-401,UC-027,REQ-401,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-138,UC-027,REQ-138,UC-027,REQ-138,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-354,UC-027,REQ-354,UC-027,REQ-354,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-353,UC-027,REQ-353,UC-027,REQ-353,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-362,UC-027,REQ-362,UC-027,REQ-362,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-139,UC-027,REQ-139,UC-027,REQ-139,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-227,UC-027,REQ-227,UC-027,REQ-227,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-140,UC-027,REQ-140,UC-027,REQ-140,leads_to,self-traceability/use-cases.adoc,false
+UC-027-leads_to-REQ-406,UC-027,REQ-406,UC-027,REQ-406,leads_to,self-traceability/use-cases.adoc,false
 REQ-222-supersedes-REQ-071,REQ-222,REQ-071,REQ-222,REQ-071,supersedes,requirements.adoc,false
 REQ-219-supersedes-REQ-129,REQ-219,REQ-129,REQ-219,REQ-129,supersedes,requirements.adoc,false
 REQ-220-supersedes-REQ-129,REQ-220,REQ-129,REQ-220,REQ-129,supersedes,requirements.adoc,false

@@ -766,3 +766,47 @@ leads_to:REQ-254[]
 
 tracer:links[]
 --
+
+[#UC-027, item, role=use_case, title="Developer interrogates the graph before changing an item"]
+--
+[width=100%, cols="25h,75a"]
+|===
+| ID | UC-027
+| Title | Developer interrogates the graph before changing an item
+| Goal | Developer answers a structural question about the graph — what references an item, what it points at, what connects to it, or what is unreachable — before editing, so a change to one item does not silently break its dependents
+| Primary Actor | Developer or requirements engineer working in the repository
+| Preconditions | AsciiDoc sources are present And the `antora-tracer` CLI is installed And the graph resolves without a build
+| Trigger | Developer is about to change, move, or delete an item and needs its inbound and outbound context
+| Basic Flow |
+. Developer runs `antora-tracer query reverse <id>` to list everything that references the item
+. Developer runs `antora-tracer query outgoing <id>` to list the item's own references
+. Developer runs `antora-tracer query impact <id>` (optionally `--distance N`) to see every item transitively connected
+. Developer runs `antora-tracer query linked <id> <role>` or `siblings <id>` to follow a role-specific chain or find items sharing a neighbor
+. Developer runs `antora-tracer query isolated` or `orphaned` to find items with no relationships or superseded items safe to retire
+. Developer runs `antora-tracer query path <from> <to>` to trace the shortest chain between two items
+. Developer edits the item And the listed dependents with the retrieved context in hand
+| Alternate Flows |
+. *Complete cross-source graph:* Developer passes `--playbook <file>` so the query spans every component and repository the playbook aggregates, or queries a `site-graph` snapshot with `--snapshot`.
+. *Machine-readable consumption:* Developer adds `--json` and pipes the result into another tool.
+. *Abstraction-level review:* Developer runs `by-role <role> --document <path> --context` to extract a document-ordered slice for review.
+. *Unknown item ID:* The CLI reports the item was not found And exits non-zero, so a typo is not mistaken for an empty result.
+| Postconditions | Developer has the item's inbound and outbound context And has made the change with its dependents accounted for
+| Priority | High
+| Frequency | Per change to an item that others may reference
+| Notes | No Antora build is required. The command scans AsciiDoc sources directly (`-i <path>`, default `.`); `--playbook`, `--snapshot`, and `--input` are mutually exclusive.
+|===
+
+leads_to:REQ-136[]
+leads_to:REQ-137[]
+leads_to:REQ-401[]
+leads_to:REQ-138[]
+leads_to:REQ-354[]
+leads_to:REQ-353[]
+leads_to:REQ-362[]
+leads_to:REQ-139[]
+leads_to:REQ-227[]
+leads_to:REQ-140[]
+leads_to:REQ-406[]
+
+tracer:links[]
+--
