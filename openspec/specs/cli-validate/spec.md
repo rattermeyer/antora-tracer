@@ -8,12 +8,18 @@ Provide a `validate` command on the CLI that checks the traceability graph for e
 
 ### Requirement: CLI exposes a validate command
 The CLI SHALL provide a `validate` command that reads AsciiDoc source files (via `-i/--input`) and the traceability configuration (via `--config`) and reports validation errors.
+The command SHALL also report the parser warnings produced while reading those files.
 No Antora build SHALL be required.
 
 #### Scenario: Valid input reports no errors
 - **WHEN** user runs `antora-tracer validate -i docs/ --config traceability.yml` on a site with no invalid relationships
 - **THEN** the command reports no validation errors
 - **AND** exits with code 0
+
+#### Scenario: Parser warnings are reported alongside graph warnings
+- **WHEN** the validated files produce parser warnings
+- **THEN** the command reports each warning with its file and line
+- **AND** exits with code 0 when no errors were found
 
 #### Scenario: Invalid relation type is reported
 - **WHEN** a relationship uses a relation type that is not configured for the source-target role pair
