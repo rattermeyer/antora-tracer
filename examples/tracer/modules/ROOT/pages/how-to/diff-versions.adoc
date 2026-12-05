@@ -30,6 +30,9 @@ modified REQ-042  requirement  content
 
 Add `--json` for machine-readable output.
 
+Both `--from` and `--to` are required.
+A bare `antora-tracer diff` exits non-zero naming the missing option, so a forgotten path is an error rather than a comparison of the current directory against itself.
+
 == How the diff works
 
 - Items are matched by stable ID, so it works with any role or relation vocabulary.

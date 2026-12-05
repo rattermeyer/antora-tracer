@@ -656,17 +656,20 @@ npx antora-tracer diff --from docs-v1 --to docs-v2
 npx antora-tracer diff --from docs-v1 --to docs-v2 --json
 ----
 
+Both paths are required.
+With either missing — or neither — the command exits non-zero naming the missing option, rather than diffing the current directory against itself.
+
 [width=100%, cols="25,15,60"]
 |===
 | Option | Type | Description
 
 | `--from <path>`
-| string
-| Baseline input file or directory (default: `.`)
+| string (required)
+| Baseline input file or directory
 
 | `--to <path>`
-| string
-| Changed input file or directory (default: `.`)
+| string (required)
+| Changed input file or directory
 
 | `--json`
 | flag

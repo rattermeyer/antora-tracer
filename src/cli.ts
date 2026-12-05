@@ -1642,8 +1642,8 @@ supersessionProgram
 program
   .command("diff")
   .description("Diff two sets of AsciiDoc sources into a traceability delta")
-  .option("--from <path>", "Baseline input file or directory", ".")
-  .option("--to <path>", "Changed input file or directory", ".")
+  .requiredOption("--from <path>", "Baseline input file or directory")
+  .requiredOption("--to <path>", "Changed input file or directory")
   .option("--json", "Output machine-readable JSON")
   .action(async (options: any) => {
     const fromExtension = await createExtension({});

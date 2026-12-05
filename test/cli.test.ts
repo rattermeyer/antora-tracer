@@ -1369,6 +1369,51 @@ Content.
     });
   });
 
+  describe("diff requires paths", () => {
+    const cliPath = path.join(__dirname, "..", "src", "cli.js");
+
+    function runDiff(args: string[]): {
+      stdout: string;
+      stderr: string;
+      status: number;
+    } {
+      const res = spawnSync("node", [cliPath, "diff", ...args], {
+        encoding: "utf8",
+      });
+      return {
+        stdout: res.stdout ?? "",
+        stderr: res.stderr ?? "",
+        status: res.status ?? -1,
+      };
+    }
+
+    it("exits non-zero with neither path, naming --from", () => {
+      const res = runDiff([]);
+      const out = `${res.stdout}${res.stderr}`;
+      expect(res.status, out).to.equal(1);
+      expect(out).to.include("--from");
+    });
+
+    it("exits non-zero with only --from, naming --to", () => {
+      const res = runDiff(["--from", "."]);
+      const out = `${res.stdout}${res.stderr}`;
+      expect(res.status, out).to.equal(1);
+      expect(out).to.include("--to");
+    });
+
+    it("exits non-zero with only --to, naming --from", () => {
+      const res = runDiff(["--to", "."]);
+      const out = `${res.stdout}${res.stderr}`;
+      expect(res.status, out).to.equal(1);
+      expect(out).to.include("--from");
+    });
+
+    it("accepts an explicit self-comparison", () => {
+      const res = runDiff(["--from", ".", "--to", "."]);
+      expect(res.status, `${res.stdout}${res.stderr}`).to.equal(0);
+    });
+  });
+
   describe("--json flag", () => {
     const cliPath = path.join(__dirname, "..", "src", "cli.js");
 
