@@ -18,7 +18,9 @@
 
 - [x] 4.1 Add `lint` with mutually exclusive `-i` / playbook / `--snapshot`, reusing the graph resolution `query` already has, verified by a test asserting a conflict exits non-zero
 - [x] 4.2 Print human findings grouped by severity, and `--json` as machine output; verify exit 0 with warnings alone and non-zero when `--max-warnings` is exceeded
-- [x] 4.3 Implement `--fix` for the three mechanical classes only, verified by a test that a padding fix rewrites the ID and every reference, and a test that a non-mechanical-only run writes nothing
+- [x] 4.3 Implement `--fix` for the mechanical classes only, verified by a test that a padding fix rewrites the ID and every reference, and a test that a non-mechanical-only run writes nothing
+
+  _Correction (2026-12-06): this said "three mechanical classes". Only two were implemented; the third, reverse-authored direction, was correctly dropped because a reverse name is a legal authoring form. See `openspec/specs/authoring-lint/spec.md`._
 
 ## 5. Documentation
 

@@ -125,7 +125,11 @@ The lint catalogue SHALL include checks that compare authored item data against 
 
 ### Requirement: Mechanical findings can be fixed
 
-When `--fix` is supplied, the command SHALL rewrite only the mechanical classes — ID padding, relation-type casing, and reverse-authored direction — and SHALL report every other finding unchanged.
+When `--fix` is supplied, the command SHALL rewrite only the mechanical classes — ID padding and relation-type casing — and SHALL report every other finding unchanged.
+
+_Correction (2026-12-06): this delta originally listed a third class, reverse-authored direction._
+It was wrong: a reverse name is a legal authoring form, canonicalized to the same edge as the primary, so rewriting it would overrule the author.
+This delta was superseded at archive time by `openspec/specs/authoring-lint/spec.md`, which carries the corrected requirement and a scenario pinning the exclusion.
 
 #### Scenario: Padding is normalized
 

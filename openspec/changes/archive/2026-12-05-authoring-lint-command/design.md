@@ -35,8 +35,10 @@ Each rule is `{ name, severity, scope: "graph" | "config" | "both", check(contex
 **Severity is per rule, overridable by a policy file later.**
 The proposal fixes three levels and `--max-warnings`. Per-rule overrides are deliberately out: the follow-up that needs them is a policy file, not more CLI flags. This keeps the first version's surface small.
 
-**`--fix` is restricted to three mechanical classes, and refuses the rest.**
-Padding normalization, relation-type casing, and reverse-direction canonicalization are text-preserving-identity rewrites with a single correct answer. Everything else needs human judgement and MUST NOT be touched. Fixes rewrite the authored source via the same block locator the lifecycle commands use (`ItemBlockBounds`), so a fix cannot corrupt an unrelated block.
+**`--fix` is restricted to two mechanical classes, and refuses the rest.**
+Padding normalization and relation-type casing are text-preserving-identity rewrites with a single correct answer. Everything else needs human judgement and MUST NOT be touched. Fixes rewrite the authored source via the same block locator the lifecycle commands use (`ItemBlockBounds`), so a fix cannot corrupt an unrelated block.
+
+_Correction (2026-12-06): this named a third class, reverse-direction canonicalization. That was misclassified — "one unambiguous rewrite" was confused with "the current text is wrong". Both a primary type and its declared `reverse` are authorable, and the graph canonicalizes either into the same edge, so the authored form is not a defect. The durable requirement is in `openspec/specs/authoring-lint/spec.md`._
 
 **Configuration accessors, not a parser for the config.**
 Rules needing declared relation types call a new read-only accessor on `ConfigLoader` (a set of primary and reverse names, already computed during validation) instead of re-walking `relations`. Same for workflow states. This keeps rule code declarative and avoids a second interpretation of the same YAML.
@@ -48,7 +50,7 @@ Rules needing declared relation types call a new read-only accessor on `ConfigLo
 
 [Noisy on a legacy repo] → severities plus `--max-warnings` make the first run informational; `--json` filters in CI.
 
-[Fix rewrites source files, unlike every other command] → restricted to three classes, run behind the existing block locator, and never enabled implicitly. A `--dry-run` global already exists and applies.
+[Fix rewrites source files, unlike every other command] → restricted to the two classes above, run behind the existing block locator, and never enabled implicitly. A `--dry-run` global already exists and applies.
 
 [Rules reading config state couple lint to config internals] → bounded to two read-only accessors; no rule mutates config or graph.
 
