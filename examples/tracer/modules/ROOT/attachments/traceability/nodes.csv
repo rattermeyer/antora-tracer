@@ -1453,6 +1453,31 @@ REQ-408,REQ-408,,,REQ-408 — help documents both inputs,requirement,,requiremen
 Source: openspec/specs/cli-playbook-input/spec.md
 
 tracer:links[]"""
+REQ-421,REQ-421,,,REQ-421 — every query subcommand accepts a snapshot,requirement,,requirements.adoc,"""Every `query` subcommand SHALL accept `--snapshot <path>` as an alternative to local input and to `--playbook`, and SHALL answer from the snapshot's items and relationships.
+
+Source: openspec/specs/query-snapshot-input/spec.md
+
+tracer:links[]"""
+REQ-422,REQ-422,,,REQ-422 — validate requires an input,requirement,,requirements.adoc,"""The `validate` command SHALL require exactly one graph source — `-i/--input <path>` or a playbook — and SHALL exit non-zero naming both when neither is given.
+
+Source: openspec/specs/validate-requires-input/spec.md
+
+tracer:links[]"""
+REQ-423,REQ-423,,,REQ-423 — --json is the uniform machine-readable flag,requirement,,requirements.adoc,"""Every command that can emit machine-readable JSON SHALL accept `--json`, and `matrix` and `process` SHALL accept it as an alias for `-f json`.
+
+Source: openspec/specs/cli-json-flag/spec.md
+
+tracer:links[]"""
+REQ-424,REQ-424,,,REQ-424 — diff requires both paths,requirement,,requirements.adoc,"""The `diff` command SHALL require both `--from` and `--to`, and SHALL exit non-zero naming the missing option rather than defaulting either side to the current directory.
+
+Source: openspec/specs/diff-requires-paths/spec.md
+
+tracer:links[]"""
+REQ-425,REQ-425,,,REQ-425 — file-writing commands spell the output flag the same,requirement,,requirements.adoc,"""A command that writes to a file SHALL use `-o, --output`, and `site-graph` SHALL accept `-o, --output` rather than `-o, --out`.
+
+Source: openspec/specs/cli-output-flag/spec.md
+
+tracer:links[]"""
 REQ-150,REQ-150,,,REQ-150 — CLI exposes a validate command,requirement,,requirements.adoc,"""The CLI SHALL provide a `validate` command that reads AsciiDoc source files and reports validation errors — invalid relation types, dangling references, duplicate item IDs, circular references, and unmet configured workflow requirements — with diagnostics naming the source and target item IDs with roles, the invalid relation type, and the allowed alternatives.
 No Antora build SHALL be required.
 The command SHALL exit with a non-zero code when errors are found and code 0 when the input is valid.
@@ -3434,7 +3459,7 @@ verifies:REQ-300[]
 tracer:links[]"""
 TST-003,TST-003,,,TST-003 — CLI Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/cli.test.ts`
 
-Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout.
+Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state, no-input fail-closed, an item-less directory passing), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout. Also covers the `--json` alias on `matrix` and `process`, `diff` requiring both `--from` and `--to`, and `site-graph` spelling its output flag `--output`.
 
 verifies:REQ-056[]
 verifies:REQ-150[]
@@ -3442,6 +3467,10 @@ verifies:REQ-271[]
 verifies:REQ-272[]
 verifies:REQ-273[]
 verifies:REQ-400[]
+verifies:REQ-422[]
+verifies:REQ-423[]
+verifies:REQ-424[]
+verifies:REQ-425[]
 
 tracer:links[]"""
 TST-004,TST-004,,,TST-004 — ConfigLoader Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/config-loader.test.ts`
@@ -3518,7 +3547,7 @@ Covers same-page xref generation, cross-page xref generation with basename path 
 
 tracer:links[]"""
 TST-009,TST-009,,,TST-009 — Query Command Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/query-command.test.ts`
-Tests the `query` CLI subcommand end-to-end — reverse (inbound relationships, empty results, unknown ID), outgoing (outbound relationships, empty results, unknown ID, JSON shape), impact (connected items, disconnected items, `--distance` depth bound and validation), isolated (relationship-less items, role filter), orphaned (superseded items without functional links at either endpoint), path (chain output, no path, unknown ID), siblings (table and JSON output with shared neighbors and supersession status, relation-type filter, cross-source snapshot loading, snapshot/input mutual exclusion, empty results, unknown ID), and the `--json` flag (valid JSON, empty array).
+Tests the `query` CLI subcommand end-to-end — reverse (inbound relationships, empty results, unknown ID), outgoing (outbound relationships, empty results, unknown ID, JSON shape), impact (connected items, disconnected items, `--distance` depth bound and validation), isolated (relationship-less items, role filter), orphaned (superseded items without functional links at either endpoint), path (chain output, no path, unknown ID), siblings (table and JSON output with shared neighbors and supersession status, relation-type filter, cross-source snapshot loading, snapshot/input mutual exclusion, empty results, unknown ID), and the `--json` flag (valid JSON, empty array). Covers `--snapshot` on every subcommand, including reverse and outgoing reading a snapshot and both conflict guards.
 Spawns the compiled CLI binary against a temporary fixture directory.
 
 verifies:REQ-136[]
@@ -3532,6 +3561,7 @@ verifies:REQ-227[]
 verifies:REQ-354[]
 verifies:REQ-353[]
 verifies:REQ-352[]
+verifies:REQ-421[]
 
 tracer:links[]"""
 TST-010,TST-010,,,TST-010 — Vale Extension Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/antora-vale-extension.test.ts`

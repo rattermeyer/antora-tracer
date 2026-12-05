@@ -64,4 +64,4 @@ To regenerate after changing content, rebuild the site:
 npx antora antora-playbook.yml
 ----
 
-This produces 112 items, 118 relationships, and 0 validation errors across the content files.
+This produces 487 items, 586 relationships, and 0 validation errors across the content files.

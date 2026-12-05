@@ -1397,6 +1397,51 @@ Source: openspec/specs/cli-playbook-input/spec.md
 tracer:links[]
 --
 
+[#REQ-421, item, role=requirement, title="every query subcommand accepts a snapshot"]
+--
+Every `query` subcommand SHALL accept `--snapshot <path>` as an alternative to local input and to `--playbook`, and SHALL answer from the snapshot's items and relationships.
+
+Source: openspec/specs/query-snapshot-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-422, item, role=requirement, title="validate requires an input"]
+--
+The `validate` command SHALL require exactly one graph source — `-i/--input <path>` or a playbook — and SHALL exit non-zero naming both when neither is given.
+
+Source: openspec/specs/validate-requires-input/spec.md
+
+tracer:links[]
+--
+
+[#REQ-423, item, role=requirement, title="--json is the uniform machine-readable flag"]
+--
+Every command that can emit machine-readable JSON SHALL accept `--json`, and `matrix` and `process` SHALL accept it as an alias for `-f json`.
+
+Source: openspec/specs/cli-json-flag/spec.md
+
+tracer:links[]
+--
+
+[#REQ-424, item, role=requirement, title="diff requires both paths"]
+--
+The `diff` command SHALL require both `--from` and `--to`, and SHALL exit non-zero naming the missing option rather than defaulting either side to the current directory.
+
+Source: openspec/specs/diff-requires-paths/spec.md
+
+tracer:links[]
+--
+
+[#REQ-425, item, role=requirement, title="file-writing commands spell the output flag the same"]
+--
+A command that writes to a file SHALL use `-o, --output`, and `site-graph` SHALL accept `-o, --output` rather than `-o, --out`.
+
+Source: openspec/specs/cli-output-flag/spec.md
+
+tracer:links[]
+--
+
 
 [#REQ-150, item, role=requirement, title="CLI exposes a validate command"]
 --

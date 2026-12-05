@@ -112,7 +112,7 @@ tracer:links[]
 --
 Test file: `test/cli.test.ts`
 
-Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout.
+Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state, no-input fail-closed, an item-less directory passing), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout. Also covers the `--json` alias on `matrix` and `process`, `diff` requiring both `--from` and `--to`, and `site-graph` spelling its output flag `--output`.
 
 verifies:REQ-056[]
 verifies:REQ-150[]
@@ -120,6 +120,10 @@ verifies:REQ-271[]
 verifies:REQ-272[]
 verifies:REQ-273[]
 verifies:REQ-400[]
+verifies:REQ-422[]
+verifies:REQ-423[]
+verifies:REQ-424[]
+verifies:REQ-425[]
 
 tracer:links[]
 --
@@ -220,7 +224,7 @@ tracer:links[]
 [#TST-009, item, role=test, title="Query Command Tests"]
 --
 Test file: `test/query-command.test.ts`
-Tests the `query` CLI subcommand end-to-end — reverse (inbound relationships, empty results, unknown ID), outgoing (outbound relationships, empty results, unknown ID, JSON shape), impact (connected items, disconnected items, `--distance` depth bound and validation), isolated (relationship-less items, role filter), orphaned (superseded items without functional links at either endpoint), path (chain output, no path, unknown ID), siblings (table and JSON output with shared neighbors and supersession status, relation-type filter, cross-source snapshot loading, snapshot/input mutual exclusion, empty results, unknown ID), and the `--json` flag (valid JSON, empty array).
+Tests the `query` CLI subcommand end-to-end — reverse (inbound relationships, empty results, unknown ID), outgoing (outbound relationships, empty results, unknown ID, JSON shape), impact (connected items, disconnected items, `--distance` depth bound and validation), isolated (relationship-less items, role filter), orphaned (superseded items without functional links at either endpoint), path (chain output, no path, unknown ID), siblings (table and JSON output with shared neighbors and supersession status, relation-type filter, cross-source snapshot loading, snapshot/input mutual exclusion, empty results, unknown ID), and the `--json` flag (valid JSON, empty array). Covers `--snapshot` on every subcommand, including reverse and outgoing reading a snapshot and both conflict guards.
 Spawns the compiled CLI binary against a temporary fixture directory.
 
 verifies:REQ-136[]
@@ -234,6 +238,7 @@ verifies:REQ-227[]
 verifies:REQ-354[]
 verifies:REQ-353[]
 verifies:REQ-352[]
+verifies:REQ-421[]
 
 tracer:links[]
 --
