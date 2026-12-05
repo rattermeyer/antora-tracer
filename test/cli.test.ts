@@ -351,6 +351,44 @@ implements:DES-001[]
         fs.rmSync(tempDir, { recursive: true, force: true });
       }
     });
+
+    it("reports a parser warning from a local directory without failing", () => {
+      const tempDir = path.join(__dirname, "temp-validate-warning");
+      fs.mkdirSync(tempDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(tempDir, "index.adoc"),
+        [
+          // A header with no closing ']' never becomes an item. The graph
+          // cannot report it; only the parser knows the content was lost.
+          '[#REQ-001, item, role=requirement, title="Unclosed',
+          "--",
+          "Body.",
+          "--",
+          "",
+        ].join("\n"),
+      );
+      try {
+        const res = spawnSync(
+          "node",
+          [
+            cliPath,
+            "validate",
+            "-i",
+            tempDir,
+            "--preset",
+            "requirements-engineering",
+          ],
+          { encoding: "utf8" },
+        );
+        const out = `${res.stdout}${res.stderr}`;
+        expect(res.status, out).to.equal(0);
+        expect(out).to.include("Warnings (");
+        expect(out).to.include("has no closing ']'");
+        expect(out).to.match(/index\.adoc:1/);
+      } finally {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      }
+    });
   });
 
   describe("Validation Integration", () => {

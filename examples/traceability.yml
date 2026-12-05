@@ -8,6 +8,7 @@ roles:
   - process_requirement
   - quality_attribute
   - quality_scenario
+  - constraint
 
 relations:
   use_case:

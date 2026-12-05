@@ -1316,6 +1316,55 @@ traceability:outgoing[]
   // ========================================================================
 
   describe("Error Handling", () => {
+    it("logs a parser warning with its file and line and continues", async () => {
+      const ctx = createMockContext({
+        playbook: { output: { dir: tempDir }, extensions: [] },
+      });
+      new AntoraTraceabilityExtension(ctx as any);
+      await waitForInit();
+
+      // An item with no role never fails the build, but the parser knows the
+      // role was defaulted; the build must surface that fact.
+      ctx.fireEvent(
+        "contentClassified",
+        createContentClassifiedEvent([
+          {
+            path: "norole.adoc",
+            content: `[#REQ-001, item, title="No role"]\n--\nBody.\n--\n`,
+          },
+        ]),
+      );
+
+      const warn = ctx.logs.filter(
+        (l) => l.level === "warn" && l.message.includes("norole"),
+      );
+      expect(warn, "expected one parser warning naming the file").to.have
+        .lengthOf(1);
+      expect(warn[0].message).to.include("norole:1");
+      expect(warn[0].message).to.include("has no role attribute");
+    });
+
+    it("logs no parser warning for a clean file", async () => {
+      const ctx = createMockContext({
+        playbook: { output: { dir: tempDir }, extensions: [] },
+      });
+      new AntoraTraceabilityExtension(ctx as any);
+      await waitForInit();
+
+      ctx.fireEvent(
+        "contentClassified",
+        createContentClassifiedEvent([
+          { path: "clean.adoc", content: createSampleContent() },
+        ]),
+      );
+
+      expect(
+        ctx.logs.filter(
+          (l) => l.level === "warn" && l.message.includes("clean.adoc"),
+        ),
+      ).to.have.lengthOf(0);
+    });
+
     it("should log error and continue on processing failure", async () => {
       const ctx = createMockContext({
         playbook: { output: { dir: tempDir }, extensions: [] },

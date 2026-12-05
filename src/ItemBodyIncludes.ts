@@ -159,6 +159,16 @@ export function resolveIncludes(
         continue;
       }
 
+      // Only AsciiDoc text is item content: a diagram, image, or data-file
+      // include is authored as a rendering directive, not requirement prose.
+      // Leave it literal and stay silent — warning on it would fire for every
+      // `[plantuml] ---- include::example$*.puml[] ----` figure in a body.
+      const extension = /\.([A-Za-z0-9]+)$/.exec(normalizeTarget(target))?.[1];
+      if (extension && extension.toLowerCase() !== "adoc") {
+        push(match[0], sourceOffset < 0 ? -1 : sourceOffset + match.index);
+        continue;
+      }
+
       const resolved = resolver(target, file);
       if (!resolved) {
         onWarning(

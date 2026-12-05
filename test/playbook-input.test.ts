@@ -231,6 +231,51 @@ describe("validate playbook input", () => {
     }
   });
 
+  it("fails a same-file duplicate ID, matching the local form", () => {
+    const { root, playbook } = makePlaybookFixture({
+      alpha: `${REQ("REQ-001", "First")}\n${REQ("REQ-001", "Second")}`,
+    });
+    try {
+      const { status, stdout, stderr } = run([
+        "validate",
+        playbook,
+        "--preset",
+        "requirements-engineering",
+      ]);
+      const output = stdout + stderr;
+      expect(status, output).to.equal(1);
+      expect(output).to.include("Duplicate item ID");
+      expect(output).to.include("REQ-001");
+      expect(output).to.match(/index\.adoc:1/);
+      expect(output).to.match(/index\.adoc:6/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a harvested parser warning with its file and line", () => {
+    // No role attribute: the parser defaults it and warns, and the item still
+    // enters the graph — a warning, not a failure.
+    const { root, playbook } = makePlaybookFixture({
+      alpha: `[#REQ-001, item, title="No role"]\n====\nBody.\n====\n`,
+    });
+    try {
+      const { status, stdout, stderr } = run([
+        "validate",
+        playbook,
+        "--preset",
+        "requirements-engineering",
+      ]);
+      const output = stdout + stderr;
+      expect(status, output).to.equal(0);
+      expect(output).to.include("Warnings (");
+      expect(output).to.include("has no role attribute");
+      expect(output).to.match(/index\.adoc:1/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("still passes a local directory with no items", () => {
     const dir = mkdtempSync(join(tmpdir(), "temp-validate-empty-"));
     try {

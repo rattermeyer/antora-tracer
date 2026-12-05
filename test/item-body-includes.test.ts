@@ -123,6 +123,20 @@ describe("item body include resolution", () => {
       expect(warnings).to.have.length(0);
     });
 
+    it("leaves a non-AsciiDoc include literal and silent", () => {
+      // A diagram include is a rendering directive, not requirement prose. It
+      // must not resolve (that would inline PlantUML source into item text),
+      // and it must not warn — every `[plantuml] ---- include::... ----`
+      // figure in a body would otherwise flood the build.
+      const { text, warnings } = resolve(
+        "[plantuml]\n----\ninclude::example$diagram.puml[]\n----",
+        [],
+        "doc.adoc",
+      );
+      expect(text).to.include("include::example$diagram.puml[]");
+      expect(warnings).to.have.length(0);
+    });
+
     it("maps literal text back to its file offset and included text to -1", () => {
       const files: ResolvableFile[] = [
         { path: "modules/ROOT/partials/x.adoc", content: "INC" },

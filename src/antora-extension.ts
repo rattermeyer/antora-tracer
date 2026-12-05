@@ -1925,6 +1925,17 @@ export class AntoraTraceabilityExtension {
           this.duplicateIdMessages.push(error.message);
         }
       }
+      // A parser warning names a defect the graph cannot represent — a header
+      // that never became an item, a fence that swallowed the rest of a file.
+      // Log it with its location so an author sees it; the build continues,
+      // because losing an item is the parser's report, not a fatal state.
+      for (const warning of parsed.warnings) {
+        const loc =
+          warning.line !== undefined
+            ? `${warning.file}:${warning.line}`
+            : warning.file;
+        this.logger.warn(`${loc}: ${warning.message}`);
+      }
     } catch (error: any) {
       this.logger.warn(`Error processing ${file.src?.path}: ${error.message}`);
     }

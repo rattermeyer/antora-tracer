@@ -139,7 +139,7 @@ It needs a git worktree with at least one commit, and the Antora modules must be
 
 == validate
 
-Validate the traceability graph for dangling references (missing targets), invalid relations, duplicate item IDs, and circular references.
+Validate the traceability graph for dangling references (missing targets), invalid relations, duplicate item IDs, and circular references, and report the parser warnings raised while reading the sources.
 
 [source,bash]
 ----
@@ -152,6 +152,11 @@ One of the two is required: with neither, the command exits non-zero rather than
 The playbook form validates the graph built from every component and repository the playbook declares, so each item is scoped by component and version and the same ID in two components stays distinct.
 It needs a git worktree with at least one commit, and the Antora modules must be installed.
 A playbook harvest that yields no items exits non-zero rather than reporting "No validation errors found".
+
+Both forms report the parser's own diagnostics, not only the graph's.
+A parser warning names a defect the graph can no longer see — a header with no closing `]`, an item with no delimited body, a missing `role`, an unmatched verbatim fence, an unresolvable `include::` — and is printed with its file and line.
+Parser warnings are advisory: they do not change the exit code.
+A same-file duplicate ID is a parser error rather than a warning, so it fails the command in both forms.
 
 [width=100%, cols="25,15,60"]
 |===

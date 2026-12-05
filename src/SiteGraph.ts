@@ -10,6 +10,7 @@
  */
 
 import { join } from "node:path";
+import type { ParserError, ParserWarning } from "./DocumentParser.js";
 
 /** A harvested AsciiDoc file with its Antora scope metadata. */
 export interface HarvestedFile {
@@ -49,8 +50,14 @@ export interface HarvestTarget {
       pubUrl?: string;
       sourceRoot?: string;
     },
-  ): unknown;
+  ): HarvestDiagnostics | undefined;
   graph: { canonicalizeRelationships(): void };
+}
+
+/** Parser diagnostics accumulated across a harvest. */
+export interface HarvestDiagnostics {
+  warnings: ParserWarning[];
+  errors: ParserError[];
 }
 
 /**
@@ -65,10 +72,11 @@ export interface HarvestTarget {
 export async function harvestIntoGraph(
   target: HarvestTarget,
   playbookPath: string,
-): Promise<void> {
+): Promise<HarvestDiagnostics> {
   const files = await harvestSiteFiles(playbookPath);
+  const diagnostics: HarvestDiagnostics = { warnings: [], errors: [] };
   for (const file of files) {
-    target.process(file.content, {
+    const parsed = target.process(file.content, {
       sourceFile: file.path,
       component: file.component,
       module: file.module,
@@ -76,8 +84,12 @@ export async function harvestIntoGraph(
       pubUrl: file.pubUrl,
       sourceRoot: file.sourceRoot,
     });
+    if (!parsed) continue;
+    diagnostics.warnings.push(...parsed.warnings);
+    diagnostics.errors.push(...parsed.errors);
   }
   target.graph.canonicalizeRelationships();
+  return diagnostics;
 }
 
 /**

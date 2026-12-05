@@ -689,6 +689,7 @@ export {
 } from "./Neo4jExporter.js";
 // Site-graph harvest
 export {
+  type HarvestDiagnostics,
   type HarvestedFile,
   type HarvestTarget,
   harvestIntoGraph,
