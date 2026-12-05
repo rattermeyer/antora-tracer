@@ -1,27 +1,21 @@
 = Configurable Without Code Changes
 :keywords: quality, configuration, domain model, roles, relations, custom
 
-include::partial$quality/qa-configurable-without-code.adoc[]
+[#QS-003, item, role=quality_scenario, title="Custom domain model defined without code changes"]
+--
 
-== Context
-
-A user needs to define a custom traceability domain model — roles, allowed relations between roles, and matrices — for a project with unique requirements (e.g., aerospace with ARP4754A).
+Context:: A user needs to define a custom traceability domain model — roles, allowed relations between roles, and matrices — for a project with unique requirements (e.g., aerospace with ARP4754A).
 The extension ships with built-in presets, but the user's domain differs from all of them.
 
-== Trigger
+Trigger:: The user creates a `traceability.yml` file defining their custom roles, relations, and matrices, and references it in the Antora playbook via `configPath` (or initializes it from a preset via `antora-tracer preset init`).
 
-The user creates a `traceability.yml` file defining their custom roles, relations, and matrices, and references it in the Antora playbook via `configPath` (or initializes it from a preset via `antora-tracer preset init`).
+YAML-only configuration:: Roles, relations, and matrices are defined entirely in YAML — no TypeScript or JavaScript code required; source: configuration documentation review; horizon: every release.
 
-== Acceptance Criteria
+Preset extensibility:: Built-in presets can be overridden by user configuration via the `extends` mechanism; source: `ConfigLoader.merge()` unit tests; horizon: every release.
 
-YAML-only configuration::
-  Roles, relations, and matrices are defined entirely in YAML — no TypeScript or JavaScript code required; source: configuration documentation review; horizon: every release.
+Unknown role tolerance:: Items with roles not (yet) listed in the configuration generate warnings, not errors — enabling incremental role adoption; source: validation output log; horizon: every validation run.
 
-Preset extensibility::
-  Built-in presets can be overridden by user configuration via the `extends` mechanism; source: `ConfigLoader.merge()` unit tests; horizon: every release.
+Matrix coverage configuration:: Each matrix row-column pair's coverage is defined by which relation types count as "covered" (`coverageRelations` key); source: matrix generation output; horizon: every matrix generation.
 
-Unknown role tolerance::
-  Items with roles not (yet) listed in the configuration generate warnings, not errors — enabling incremental role adoption; source: validation output log; horizon: every validation run.
-
-Matrix coverage configuration::
-  Each matrix row-column pair's coverage is defined by which relation types count as "covered" (`coverageRelations` key); source: matrix generation output; horizon: every matrix generation.
+tracer:links[]
+--

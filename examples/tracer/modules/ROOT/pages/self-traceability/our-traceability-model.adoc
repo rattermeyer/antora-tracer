@@ -71,7 +71,9 @@ It follows the pattern <WHO> <WHAT> <WHY>
 |===
 ====
 
-This project tracks eight roles.
+== Roles
+
+This project tracks seven roles.
 
 *requirement*::
 A functional requirement the extension must fulfill (`REQ-xxx`).
@@ -84,27 +86,31 @@ Use cases lead to requirements.
 *process_requirement*::
 A requirement on the delivery process itself — how the team builds and ships (`PRQ-xxx`).
 
-*constraint*::
-A condition the system must not violate (`CON-xxx`), such as runtime or output-format limits.
-This role currently has no relations declared, so it renders as an isolated node until the model is completed.
+*quality_attribute*::
+A quality characteristic the system is expected to exhibit (`QA-xxx`), grouped by ISO 25010 characteristic.
+Its measurable form is a quality scenario.
+
+*quality_scenario*::
+The concrete, testable form of a quality attribute (`QS-xxx`) — context, trigger, and acceptance criteria, following the https://quality.arc42.org/[arc42 Quality Model].
 
 *design*::
-An architectural or design element that addresses requirements (`ARC-xxx`, `DES-xxx`).
-
-*implementation*::
-A code artifact that implements a design (`IMP-xxx`).
+An architectural or design element that addresses requirements and drives quality scenarios (`ARC-xxx`, `DES-xxx`).
 
 *test*::
 A verification or validation procedure (`TST-xxx`, `TEST-xxx`).
 
-*document*::
-An external specification or standard the project references.
-This role is inherited from the preset and not yet populated by this project's artifacts.
+*constraint*::
+A condition the system must not violate (`CON-xxx`), such as runtime or output-format limits.
+This role has no relations declared, so it renders as an isolated node.
+It is a known gap: the items exist but the model entry does not yet.
+
+The `implementation` and `document` roles mentioned in earlier revisions of this page are not part of this project's configuration.
 
 == Relations
 
 Relations are directional and typed: each states one fact per item, reading source → target.
 The sections below follow the source role, mirroring how the configuration declares them.
+The configuration is `examples/traceability.yml`, extending `requirements-engineering`.
 
 
 [cols="1,1,1,3"]
@@ -114,83 +120,25 @@ The sections below follow the source role, mirroring how the configuration decla
 |Requirement | refines | Requirement | The requirement narrows a broader requirement.
 |Requirement | depends on | Requirement | The requirement can only be satisfied after another requirement.
 |Requirement | conflicts with | Requirement | Two requirements cannot both be satisfied as stated.
+|Requirement | supersedes | Requirement | The requirement replaces an earlier one while keeping its history.
+|Design | depends on | Design | The design depends on another design element.
+|Design | refines | Design | The design narrows a broader design element.
 |===
-
 
 === design → requirement
 
 `addresses`::
 The design responds to the requirement.
 
-`satisfies`::
-The design fulfills the requirement.
+=== quality_attribute → quality_scenario
 
-=== design → design
+`characterized_by`::
+The quality attribute is made measurable by the scenario.
 
-`depends_on`::
-The design depends on another design element.
+=== quality_scenario → design
 
-`composed_of`::
-The design is composed of smaller design elements.
-
-`refined_by`::
-The design is refined by a more detailed design.
-
-=== design → implementation, test, document
-
-`realized_by`::
-The design is realized by an implementation.
-
-`validated_by`::
-The design is validated by a test.
-
-`documented_by`::
-The design is documented by a document.
-
-=== implementation → requirement, design
-
-`satisfies`::
-The implementation fulfills the requirement.
-
-`implements`::
-The implementation implements the design.
-
-=== implementation → implementation
-
-`depends_on`::
-The implementation depends on another implementation.
-
-`uses`::
-The implementation reuses another implementation.
-
-=== implementation → test
-
-`tested_by`::
-The implementation is tested by a test.
-
-=== test → requirement
-
-`covers`::
-The test covers the requirement.
-
-`verifies`::
-The test verifies the requirement.
-
-=== test → design, implementation
-
-`validates`::
-The test validates the design.
-
-`tests`::
-The test tests the implementation.
-
-=== document → requirement, design
-
-`contains`::
-The document contains the requirement.
-
-`describes`::
-The document describes the design.
+`drives`::
+The scenario motivates the design that satisfies it.
 
 === use_case ↔ requirement
 
@@ -210,9 +158,34 @@ The process requirement validates that a product requirement is met by the deliv
 `considered_by`::
 The process requirement is considered by a design or architectural decision.
 
+=== test → requirement, quality_scenario
+
+`verifies`::
+The test verifies that a requirement or a quality scenario is met.
+
+=== design → test
+
+`validated_by`::
+The design is validated by a test.
+
+== The quality track
+
+Quality is modeled as its own chain, separate from the functional one:
+
+[source]
+----
+quality_attribute --characterized_by--> quality_scenario --drives--> design
+----
+
+A quality attribute is the characteristic; its scenario states the context, the trigger, and the acceptance criteria that make it testable; the design that satisfies it is reached with `drives`.
+A test reaches a scenario with `verifies`.
+
+This means a requirement is never the target of a quality link.
+A quality attribute is not a functional requirement, so the `addresses` relation does not apply to it — see xref:explanation/adr/0018-per-kind-traceability-ladder.adoc[ADR-018].
+
 == Reading the diagram
 
-Three self-loops appear: `requirement`, `design`, and `implementation` each declare relations back to their own role.
+Two self-loops appear: `requirement` and `design` each declare relations back to their own role.
 These are intentional — intra-role refinement and dependency are part of the model.
 
 The `constraint` role renders as an isolated node.

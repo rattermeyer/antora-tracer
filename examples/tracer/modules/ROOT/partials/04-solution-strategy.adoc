@@ -12,7 +12,7 @@ no external services, and a minimal dependency tree
 (xref:explanation/adr/0004-zero-framework.adoc[ADR-004]).
 Optional features like Neo4j export degrade gracefully without warnings.
 
-addresses:QA-055[]
+is_driven_by:QS-002[]
 tracer:links[]
 --
 
@@ -25,7 +25,7 @@ Built-in presets can be extended or overridden.
 Items with unknown roles generate warnings, not errors — enabling
 incremental domain model adoption.
 
-addresses:QA-056[]
+is_driven_by:QS-003[]
 tracer:links[]
 --
 
@@ -37,7 +37,7 @@ and post-hoc re-validation for cross-file references.
 Error messages
 include file, line, item IDs with roles, and allowed alternatives.
 
-addresses:QA-057[]
+is_driven_by:QS-004[]
 tracer:links[]
 --
 
@@ -49,7 +49,7 @@ buffers.
 Source `.adoc` files are never written to.
 Processing is idempotent.
 
-addresses:QA-058[]
+is_driven_by:QS-005[]
 tracer:links[]
 --
 
@@ -61,7 +61,7 @@ isolated test files per module, and graph state exposed for test access.
 The regex-based parser (xref:explanation/adr/0002-regex-parser-over-ast.adoc[ADR-002])
 is decoupled from Asciidoctor's API.
 
-addresses:QA-059[]
+is_driven_by:QS-006[]
 tracer:links[]
 
 --
@@ -73,7 +73,7 @@ Future-proofness is achieved through ESM with `"type": "module"`
 and a Node.js 20+ baseline (xref:explanation/adr/0005-typescript-strict-node20.adoc[ADR-005]).
 The zero-framework policy avoids dependency on libraries with short upgrade cycles.
 
-addresses:QA-061[]
+is_driven_by:QS-008[]
 tracer:links[]
 --
 
@@ -83,7 +83,7 @@ Performance is achieved through forward, reverse, and inverse
 relationship indexes (O(1) lookup), result caching with invalidation
 on mutation, and BFS path finding with configurable `maxDepth`.
 
-addresses:QA-062[]
+is_driven_by:QS-001[]
 tracer:links[]
 --
 

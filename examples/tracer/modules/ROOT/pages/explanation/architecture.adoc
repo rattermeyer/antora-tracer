@@ -153,7 +153,7 @@ include::example$config-resolution.puml[]
 | `DocumentParser` uses roles only. `TraceabilityGraph` uses roles + relations for `addRelationship()` validation. `MatrixGenerator` reads matrix definitions. `Neo4jExporter` reads named Cypher queries. Each consumer queries independently through `ConfigLoader` — no shared mutable state.
 |===
 
-[#ARC-018, item, role=design, title="Config-driven validation", addresses="REQ-221, REQ-222, QA-056, QA-057"]
+[#ARC-018, item, role=design, title="Config-driven validation", addresses="REQ-221, REQ-222", is_driven_by="QS-003, QS-004"]
 --
 Relation validation is driven by the YAML configuration rather than hardcoded
 rules. `ConfigLoader.isRelationAllowed()` checks source role, target role
@@ -227,7 +227,7 @@ tracer:links[]
 
 === TraceabilityGraph
 
-[#ARC-015, item, role=design, title="In-memory processing with no side effects", addresses="QA-058"]
+[#ARC-015, item, role=design, title="In-memory processing with no side effects", is_driven_by="QS-005"]
 --
 All content transformations — parsing, macro expansion, link substitution
 title injection — operate on in-memory buffers.
@@ -351,7 +351,7 @@ tracer:links[]
 
 === AntoraTraceabilityExtension
 
-[#ARC-016, item, role=design, title="Event-driven Antora integration", addresses="REQ-249, QA-055"]
+[#ARC-016, item, role=design, title="Event-driven Antora integration", addresses="REQ-249", is_driven_by="QS-002"]
 --
 The extension hooks into Antora's event pipeline via `register()`:
 `contentClassified` triggers parsing, macro expansion, and matrix
@@ -397,7 +397,7 @@ addresses:REQ-239[]
 tracer:links[]
 --
 
-[#ARC-024, item, role=design, title="tracer:links[] and tracer:incoming[] link rendering", addresses="REQ-044, REQ-045, REQ-047, REQ-048, REQ-055, REQ-064, REQ-065, REQ-066, REQ-067, REQ-070, REQ-100, REQ-102, REQ-104, QA-060"]
+[#ARC-024, item, role=design, title="tracer:links[] and tracer:incoming[] link rendering", addresses="REQ-044, REQ-045, REQ-047, REQ-048, REQ-055, REQ-064, REQ-065, REQ-066, REQ-067, REQ-070, REQ-100, REQ-102, REQ-104", is_driven_by="QS-007"]
 --
 The `expandRelationMacros()` method in the Antora extension (not the
 DocumentParser) replaces `tracer:links[]` and
@@ -879,7 +879,7 @@ tracer:links[]
 
 == Concepts — Cross-cutting Concerns
 
-[#ARC-013, item, role=design, title="ESM module system", addresses="QA-055"]
+[#ARC-013, item, role=design, title="ESM module system", is_driven_by="QS-002"]
 --
 ESM (`"type": "module"` in package.json) is used throughout the project.
 This
@@ -903,7 +903,7 @@ This makes every
 component independently testable without mocking frameworks (see
 xref:explanation/adr/0004-zero-framework.adoc[ADR-004]).
 
-addresses:QA-059[]
+is_driven_by:QS-006[]
 tracer:links[]
 --
 

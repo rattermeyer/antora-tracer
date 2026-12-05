@@ -2069,16 +2069,20 @@ The ISO 25010 characteristic is noted for each group.
 === Reliability
 _ISO 25010: Reliability — degree to which a system performs specified functions under specified conditions._
 
-[#QA-057, item, role=requirement, title="Fail-fast with clear diagnostics"]
+[#QA-057, item, role=quality_attribute, title="Fail-fast with clear diagnostics"]
 --
-include::ROOT:partial$quality/qa-fail-fast-diagnostics.adoc[]
+The extension SHALL validate every relationship against the configured role-relation rules, and report an invalid one with its file, line, item IDs, and the allowed alternatives, rather than accepting it silently.
+
+characterized_by:QS-004[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/fail-fast-diagnostics.adoc[Fail-Fast with Clear Diagnostics]
 
-[#QA-058, item, role=requirement, title="No side effects on source files"]
+[#QA-058, item, role=quality_attribute, title="No side effects on source files"]
 --
-include::ROOT:partial$quality/qa-no-side-effects.adoc[]
+All content transformations SHALL operate on in-memory buffers, so no source `.adoc` file is written to during a build.
+
+characterized_by:QS-005[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/no-side-effects.adoc[No Side Effects on Source Files]
@@ -2086,9 +2090,11 @@ See full scenario: xref:ROOT:explanation/quality/no-side-effects.adoc[No Side Ef
 === Performance Efficiency
 _ISO 25010: Performance Efficiency — performance relative to the amount of resources used._
 
-[#QA-062, item, role=requirement, title="Query and indexing performance"]
+[#QA-062, item, role=quality_attribute, title="Query and indexing performance"]
 --
-include::ROOT:partial$quality/qa-performance.adoc[]
+The traceability graph SHALL answer item and relationship lookups in constant time, so a build over hundreds of items stays fast.
+
+characterized_by:QS-001[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/performance.adoc[Query and Indexing Performance]
@@ -2096,9 +2102,11 @@ See full scenario: xref:ROOT:explanation/quality/performance.adoc[Query and Inde
 === Maintainability
 _ISO 25010: Maintainability — degree of effectiveness with which a product can be modified._
 
-[#QA-059, item, role=requirement, title="Testability by design"]
+[#QA-059, item, role=quality_attribute, title="Testability by design"]
 --
-include::ROOT:partial$quality/qa-testability-by-design.adoc[]
+Each module SHALL accept its dependencies via constructor parameters and be testable in isolation, without a full Antora build pipeline.
+
+characterized_by:QS-006[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/testability-by-design.adoc[Testability by Design]
@@ -2106,16 +2114,20 @@ See full scenario: xref:ROOT:explanation/quality/testability-by-design.adoc[Test
 === Portability
 _ISO 25010: Portability — degree of effectiveness with which a system can be transferred to a different environment._
 
-[#QA-060, item, role=requirement, title="PDF compatibility of generated output"]
+[#QA-060, item, role=quality_attribute, title="PDF compatibility of generated output"]
 --
-include::ROOT:partial$quality/qa-pdf-compatibility.adoc[]
+Generated output from the link macros SHALL be standard AsciiDoc constructs — not raw HTML — so it renders identically in the HTML and PDF backends.
+
+characterized_by:QS-007[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/pdf-compatibility.adoc[PDF Compatibility of Generated Output]
 
-[#QA-061, item, role=requirement, title="Platform stability and longevity"]
+[#QA-061, item, role=quality_attribute, title="Platform stability and longevity"]
 --
-include::ROOT:partial$quality/qa-platform-stability.adoc[]
+The extension SHALL use ESM, TypeScript strict mode, and a Node.js 20+ baseline, with no framework dependency that forces migrations.
+
+characterized_by:QS-008[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/platform-stability.adoc[Platform Stability and Longevity]
@@ -2123,16 +2135,20 @@ See full scenario: xref:ROOT:explanation/quality/platform-stability.adoc[Platfor
 === Operability
 _ISO 25010: Usability (Operability) — degree to which users can operate and control a system._
 
-[#QA-055, item, role=requirement, title="Zero operational overhead"]
+[#QA-055, item, role=quality_attribute, title="Zero operational overhead"]
 --
-include::ROOT:partial$quality/qa-zero-operational-overhead.adoc[]
+The extension SHALL operate without external services, databases, or runtime dependencies beyond Node.js and a minimal package set.
+
+characterized_by:QS-002[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/zero-operational-overhead.adoc[Zero Operational Overhead]
 
-[#QA-056, item, role=requirement, title="Configurable without code changes"]
+[#QA-056, item, role=quality_attribute, title="Configurable without code changes"]
 --
-include::ROOT:partial$quality/qa-configurable-without-code.adoc[]
+The extension SHALL allow users to define roles, relations, and matrices entirely in YAML configuration.
+
+characterized_by:QS-003[]
 --
 
 See full scenario: xref:ROOT:explanation/quality/configurable-without-code.adoc[Configurable Without Code Changes]

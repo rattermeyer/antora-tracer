@@ -6,6 +6,8 @@ extends: requirements-engineering
 roles:
   - use_case
   - process_requirement
+  - quality_attribute
+  - quality_scenario
 
 relations:
   use_case:
@@ -19,6 +21,18 @@ relations:
     design:
       considered_by:
         reverse: considers
+  quality_attribute:
+    quality_scenario:
+      characterized_by:
+        reverse: characterizes
+  quality_scenario:
+    design:
+      drives:
+        reverse: is_driven_by
+  test:
+    quality_scenario:
+      verifies:
+        reverse: verified_by
 
 matrices:
   - name: usecases-to-requirements

@@ -1,27 +1,21 @@
 = Zero Operational Overhead
 :keywords: quality, operational overhead, minimal, setup, zero
 
-include::partial$quality/qa-zero-operational-overhead.adoc[]
+[#QS-002, item, role=quality_scenario, title="Zero operational overhead during an Antora build"]
+--
 
-== Context
-
-A documentation engineer adds the extension to their Antora playbook.
+Context:: A documentation engineer adds the extension to their Antora playbook.
 The extension must parse AsciiDoc files, validate traceability relationships, and generate matrices — without requiring any external services, database installations, or configuration beyond the traceability YAML file already in their project.
 
-== Trigger
+Trigger:: `npx antora antora-playbook.yml` is executed with the extension registered in the playbook's `antora.extensions` list.
 
-`npx antora antora-playbook.yml` is executed with the extension registered in the playbook's `antora.extensions` list.
+Startup latency:: Extension initialization (config loading, preset resolution, event handler registration) completes in <= 200 ms; source: `performance.now()` instrumentation; horizon: every build.
 
-== Acceptance Criteria
+No external services:: The extension operates without requiring any running services (database, message queue, HTTP server); source: architecture review — all data flows are in-process; horizon: every release.
 
-Startup latency::
-  Extension initialization (config loading, preset resolution, event handler registration) completes in <= 200 ms; source: `performance.now()` instrumentation; horizon: every build.
+Degraded mode:: If the optional Neo4j export is not configured, the extension runs normally with no warnings or errors related to missing Neo4j; source: build log analysis; horizon: every build with `generateMatrices: true`.
 
-No external services::
-  The extension operates without requiring any running services (database, message queue, HTTP server); source: architecture review — all data flows are in-process; horizon: every release.
+Dependency ceiling:: The production dependency tree (excluding dev dependencies) contains <= 5 packages; source: `npm ls --production`; horizon: every release.
 
-Degraded mode::
-  If the optional Neo4j export is not configured, the extension runs normally with no warnings or errors related to missing Neo4j; source: build log analysis; horizon: every build with `generateMatrices: true`.
-
-Dependency ceiling::
-  The production dependency tree (excluding dev dependencies) contains <= 5 packages; source: `npm ls --production`; horizon: every release.
+tracer:links[]
+--

@@ -1763,14 +1763,30 @@ REQ-366,REQ-366,,,REQ-366 — Local resolution prefers the recorded root,require
 Source: openspec/specs/content-source-roots/spec.md
 
 traceability:links[]"""
-QA-057,QA-057,,,QA-057 — Fail-fast with clear diagnostics,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-fail-fast-diagnostics.adoc[]
-QA-058,QA-058,,,QA-058 — No side effects on source files,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-no-side-effects.adoc[]
-QA-062,QA-062,,,QA-062 — Query and indexing performance,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-performance.adoc[]
-QA-059,QA-059,,,QA-059 — Testability by design,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-testability-by-design.adoc[]
-QA-060,QA-060,,,QA-060 — PDF compatibility of generated output,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-pdf-compatibility.adoc[]
-QA-061,QA-061,,,QA-061 — Platform stability and longevity,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-platform-stability.adoc[]
-QA-055,QA-055,,,QA-055 — Zero operational overhead,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-zero-operational-overhead.adoc[]
-QA-056,QA-056,,,QA-056 — Configurable without code changes,requirement,,requirements.adoc,include::ROOT:partial$quality/qa-configurable-without-code.adoc[]
+QA-057,QA-057,,,QA-057 — Fail-fast with clear diagnostics,quality_attribute,,requirements.adoc,"""The extension SHALL validate every relationship against the configured role-relation rules, and report an invalid one with its file, line, item IDs, and the allowed alternatives, rather than accepting it silently.
+
+characterized_by:QS-004[]"""
+QA-058,QA-058,,,QA-058 — No side effects on source files,quality_attribute,,requirements.adoc,"""All content transformations SHALL operate on in-memory buffers, so no source `.adoc` file is written to during a build.
+
+characterized_by:QS-005[]"""
+QA-062,QA-062,,,QA-062 — Query and indexing performance,quality_attribute,,requirements.adoc,"""The traceability graph SHALL answer item and relationship lookups in constant time, so a build over hundreds of items stays fast.
+
+characterized_by:QS-001[]"""
+QA-059,QA-059,,,QA-059 — Testability by design,quality_attribute,,requirements.adoc,"""Each module SHALL accept its dependencies via constructor parameters and be testable in isolation, without a full Antora build pipeline.
+
+characterized_by:QS-006[]"""
+QA-060,QA-060,,,QA-060 — PDF compatibility of generated output,quality_attribute,,requirements.adoc,"""Generated output from the link macros SHALL be standard AsciiDoc constructs — not raw HTML — so it renders identically in the HTML and PDF backends.
+
+characterized_by:QS-007[]"""
+QA-061,QA-061,,,QA-061 — Platform stability and longevity,quality_attribute,,requirements.adoc,"""The extension SHALL use ESM, TypeScript strict mode, and a Node.js 20+ baseline, with no framework dependency that forces migrations.
+
+characterized_by:QS-008[]"""
+QA-055,QA-055,,,QA-055 — Zero operational overhead,quality_attribute,,requirements.adoc,"""The extension SHALL operate without external services, databases, or runtime dependencies beyond Node.js and a minimal package set.
+
+characterized_by:QS-002[]"""
+QA-056,QA-056,,,QA-056 — Configurable without code changes,quality_attribute,,requirements.adoc,"""The extension SHALL allow users to define roles, relations, and matrices entirely in YAML configuration.
+
+characterized_by:QS-003[]"""
 REQ-093,REQ-093,,,REQ-093 — Devbox provides Ruby and Node.js for PDF builds,requirement,,requirements.adoc,"""The devbox.json configuration SHALL include `ruby`, `bundler`, and `nodejs` packages so that `devbox shell` provides a complete PDF build environment.
 The init hook SHALL run `npm install` and `bundle install` automatically.
 
@@ -2422,7 +2438,57 @@ Architectural goals:
 tracer:links[]
 
 tracer:graph[]"""
-ARC-002,ARC-002,,,ARC-002 — Component-level architecture,design,,explanation/architecture.adoc,"""include::partial$05-bb-overview.adoc[]
+ARC-002,ARC-002,,,ARC-002 — Component-level architecture,design,,explanation/architecture.adoc,"""This C4 Component view expands the core package into its internal components.
+
+[plantuml]
+----
+include::example$c4-component.puml[]
+----
+
+[width=100%, cols=""""25,40,35"""", options=""""header""""]
+|===
+| Component | Responsibility | Key dependencies
+
+| CLI
+| Standalone command-line entry point for processing, matrices, validation, export, and ID allocation.
+| `RequirementsTraceabilityExtension`, `ConfigLoader`
+
+| `AntoraTraceabilityExtension`
+| Antora entry point. Hooks site-generation events, loads configuration, and orchestrates the core API against the content catalog.
+| `RequirementsTraceabilityExtension`, Antora APIs
+
+| `RequirementsTraceabilityExtension`
+| Public core API. Owns the graph and delegates parsing, matrix generation, and export.
+| `DocumentParser`, `TraceabilityGraph`, `MatrixGenerator`, `Neo4jExporter`, `ConfigLoader`
+
+| `ConfigLoader`
+| Loads and validates built-in presets and user YAML configuration.
+| Preset YAML files and user configuration
+
+| `DocumentParser`
+| Extracts traceable items and relationships from AsciiDoc.
+| `ConfigLoader` (optional role and relation validation)
+
+| `TraceabilityGraph`
+| In-memory graph with validation, relationship indexes, query, diff, and visualization support.
+| `ConfigLoader` (optional relation rules)
+
+| `MatrixGenerator`
+| Generates configured matrices in HTML, CSV, or JSON formats.
+| `TraceabilityGraph`, `ConfigLoader`, `TemplateRenderer`, `LinkResolver`
+
+| `TemplateRenderer`
+| Renders HTML matrices from Mustache templates.
+| Built-in or user templates
+
+| `LinkResolver`
+| Resolves links from matrix cells to item source pages.
+| None
+
+| `Neo4jExporter`
+| Exports graph data to Neo4j CSV and Cypher files.
+| `TraceabilityGraph`, `ConfigLoader`
+|===
 
 The existing class diagram uses standard PlantUML for class-level API details.
 
@@ -3062,7 +3128,7 @@ This makes every
 component independently testable without mocking frameworks (see
 xref:explanation/adr/0004-zero-framework.adoc[ADR-004]).
 
-addresses:QA-059[]
+is_driven_by:QS-006[]
 tracer:links[]"""
 ARC-004,ARC-004,,,ARC-004 — Key architectural decisions and their rationale,design,,explanation/architecture.adoc,"""This section captures the design decisions from `openspec/changes/unified-item-architecture/design.md`.
 
@@ -3191,8 +3257,8 @@ verifies:REQ-330[]
 verifies:REQ-144[]
 verifies:REQ-145[]
 verifies:REQ-146[]
-verifies:QA-058[]
-verifies:QA-060[]
+verifies:QS-005[]
+verifies:QS-007[]
 verifies:REQ-163[]
 verifies:REQ-164[]
 verifies:REQ-165[]
@@ -3560,3 +3626,332 @@ PRQ-006,PRQ-006,,,PRQ-006 — PDF artifacts are generated alongside HTML,process
 PDFs SHALL be placed alongside HTML output in the deployed site.
 
 The PDF pipeline is provisioned by `devbox.json` (Node.js + Ruby) and `Gemfile` (asciidoctor-pdf), ensuring reproducible builds across environments."""
+QS-002,QS-002,,,QS-002 — Zero operational overhead during an Antora build,quality_scenario,,explanation/quality/zero-operational-overhead.adoc,"""Context:: A documentation engineer adds the extension to their Antora playbook.
+The extension must parse AsciiDoc files, validate traceability relationships, and generate matrices — without requiring any external services, database installations, or configuration beyond the traceability YAML file already in their project.
+
+Trigger:: `npx antora antora-playbook.yml` is executed with the extension registered in the playbook's `antora.extensions` list.
+
+Startup latency:: Extension initialization (config loading, preset resolution, event handler registration) completes in <= 200 ms; source: `performance.now()` instrumentation; horizon: every build.
+
+No external services:: The extension operates without requiring any running services (database, message queue, HTTP server); source: architecture review — all data flows are in-process; horizon: every release.
+
+Degraded mode:: If the optional Neo4j export is not configured, the extension runs normally with no warnings or errors related to missing Neo4j; source: build log analysis; horizon: every build with `generateMatrices: true`.
+
+Dependency ceiling:: The production dependency tree (excluding dev dependencies) contains <= 5 packages; source: `npm ls --production`; horizon: every release.
+
+tracer:links[]"""
+QS-003,QS-003,,,QS-003 — Custom domain model defined without code changes,quality_scenario,,explanation/quality/configurable-without-code.adoc,"""Context:: A user needs to define a custom traceability domain model — roles, allowed relations between roles, and matrices — for a project with unique requirements (e.g., aerospace with ARP4754A).
+The extension ships with built-in presets, but the user's domain differs from all of them.
+
+Trigger:: The user creates a `traceability.yml` file defining their custom roles, relations, and matrices, and references it in the Antora playbook via `configPath` (or initializes it from a preset via `antora-tracer preset init`).
+
+YAML-only configuration:: Roles, relations, and matrices are defined entirely in YAML — no TypeScript or JavaScript code required; source: configuration documentation review; horizon: every release.
+
+Preset extensibility:: Built-in presets can be overridden by user configuration via the `extends` mechanism; source: `ConfigLoader.merge()` unit tests; horizon: every release.
+
+Unknown role tolerance:: Items with roles not (yet) listed in the configuration generate warnings, not errors — enabling incremental role adoption; source: validation output log; horizon: every validation run.
+
+Matrix coverage configuration:: Each matrix row-column pair's coverage is defined by which relation types count as """"covered"""" (`coverageRelations` key); source: matrix generation output; horizon: every matrix generation.
+
+tracer:links[]"""
+QS-004,QS-004,,,QS-004 — Fail-fast with clear diagnostics on an invalid relationship,quality_scenario,,explanation/quality/fail-fast-diagnostics.adoc,"""Context:: A user writes a relationship `` (typo: missing second 's') from a design item to a requirement.
+The config allows `addresses` from design to requirement, but not `adresses`.
+Without clear diagnostics, the user would not discover the typo and the relationship would be silently accepted, corrupting traceability data.
+
+Trigger:: The Antora build processes the file containing the invalid relationship, or the CLI `validate` command runs against processed files.
+
+Invalid relation detection:: Every relationship type is validated against the configured `relations` for the source-target role pair; source: `TraceabilityGraph.validate()` output; horizon: every build.
+
+Cross-file validation:: Relationships referencing items in other files (not yet processed at parse time) are re-validated after all files are loaded; source: `validate()` includes a post-hoc relation type check; horizon: every build.
+
+Diagnostic quality:: Error messages include file path, line number, source item ID (with role), target item ID (with role), the invalid relation type, and the list of allowed relation types for that role pair; source: error message inspection; horizon: every error.
+
+Typo-friendly:: A relation type not found in any config entry for the given role pair generates an error listing the allowed alternatives — making typos immediately obvious; source: error message content; horizon: every validation error.
+
+tracer:links[]"""
+QS-005,QS-005,,,QS-005 — No side effects on the project's source files,quality_scenario,,explanation/quality/no-side-effects.adoc,"""Context:: The extension processes `.adoc` files during the Antora build — parsing items, expanding macros, and substituting inline relationship links.
+The user's source files are under version control and must never be modified by the build process.
+
+Trigger:: The Antora `contentClassified` event fires, triggering the extension's content processing pipeline.
+
+In-memory only:: All content transformations (macro expansion, link substitution, title injection) occur on the in-memory content buffer — no `.adoc` file on disk is written to; source: filesystem audit during build; horizon: every build.
+
+Idempotent re-processing:: Processing the same file twice produces the same in-memory result and does not modify the graph state (warns on duplicate IDs but does not crash); source: `process()` called twice on same content; horizon: every build.
+
+Read-only file safety:: The build succeeds even if `.adoc` files are read-only on the filesystem; source: integration test with read-only permissions; horizon: every release.
+
+tracer:links[]"""
+QS-006,QS-006,,,QS-006 — Modules testable in isolation,quality_scenario,,explanation/quality/testability-by-design.adoc,"""Context:: The extension is composed of several modules with distinct responsibilities (parsing, graph storage, validation, matrix generation, export, rendering, configuration, CLI).
+Each module needs to be testable in isolation without requiring a full Antora build pipeline.
+
+Trigger:: A developer runs `npm test` to execute the test suite.
+
+Dependency injection:: Every module accepts its dependencies via constructor parameters (e.g., `TraceabilityGraph` receives `ConfigLoader`, `MatrixGenerator` receives `TraceabilityGraph` and `ConfigLoader`); source: module API signatures; horizon: every code review.
+
+Isolated test files:: Each module has a dedicated test file (`test/<module-name>.test.ts`) with no cross-module test dependencies; source: test file listing; horizon: every test run.
+
+Graph introspection:: The `TraceabilityGraph` exposes internal state (`_items`, `_relationships`, `_warnings`) for test access without requiring public API surface for every query; source: `_items.delete()` pattern in dangling-reference tests; horizon: every test run.
+
+Fast feedback:: The full test suite completes in seconds on a developer machine; source: Mocha test runner timing output; horizon: every `npm test` execution.
+
+tracer:links[]"""
+QS-007,QS-007,,,QS-007 — Generated output renders in both HTML and PDF backends,quality_scenario,,explanation/quality/pdf-compatibility.adoc,"""Context:: The `tracer:outgoing[]` and `tracer:incoming[]` macros expand to relationship lists.
+If the macros generate raw HTML (for example `<div>` or `<span>` tags), the output works in the HTML site but breaks in the PDF build — asciidoctor-pdf cannot render raw HTML in AsciiDoc documents.
+The output must use standard AsciiDoc constructs that work identically across backends.
+
+Trigger:: An Antora build is executed with `:traceability-links: true` enabled, and `tracer:outgoing[]` or `tracer:incoming[]` macros are expanded.
+The same source is also built via `antora-playbook-pdf.yml` for PDF output.
+
+Standard AsciiDoc only:: Generated output from link macros contains only standard AsciiDoc constructs (lists, tables, inline xrefs) — no raw HTML; source: inspection of the generated HTML and the assembly `.adoc` files in the PDF build; horizon: every build.
+
+No backend-specific branching:: The macro expansion code uses the same AsciiDoc-generating path for both HTML and PDF builds — there is no `if (pdf) { ... } else { ... }` logic; source: `antora-extension.ts` code review; horizon: every release.
+
+PDF rendering parity:: Relationships rendered in the PDF match those in the HTML site — same items, same grouping, same order; source: manual PDF-to-HTML comparison or automated screenshot diff; horizon: every major release.
+
+tracer:links[]"""
+QS-008,QS-008,,,QS-008 — Remains buildable across Node.js LTS cycles,quality_scenario,,explanation/quality/platform-stability.adoc,"""Context:: A documentation-as-code tool may be used in projects with multi-year maintenance windows.
+The extension must remain buildable and runnable across Node.js LTS cycles without requiring breaking dependency upgrades.
+
+Trigger:: A new Node.js LTS version is released, or a transitive dependency introduces a breaking change.
+The extension is rebuilt and tested against the new version.
+
+ESM throughout:: The extension uses ECMAScript modules exclusively (`""""type"""": """"module""""` in `package.json`); source: `package.json` and `tsconfig.json`; horizon: every release.
+
+TypeScript strict mode:: All source code compiles with TypeScript `strict: true`; source: `tsconfig.json`; horizon: every CI build.
+
+Node.js 20+ baseline:: The extension's `engines` field specifies `node >= 20` and no APIs newer than Node.js 20 are used without detection; source: `package.json`; horizon: every release.
+
+Zero-framework policy:: No runtime framework (Express, Fastify, etc.) is used. Dependencies are limited to the Node.js standard library plus Mustache (template rendering) and Commander (CLI); source: `package.json` dependencies; horizon: every release.
+
+tracer:links[]"""
+QS-001,QS-001,,,QS-001 — Query and indexing performance during an Antora build,quality_scenario,,explanation/quality/performance.adoc,"""Context:: During an Antora build, the traceability graph is queried repeatedly — for link substitution, macro expansion, matrix generation, and validation.
+For large projects with hundreds of items and thousands of relationships, O(n) lookup per query would make the build unacceptably slow.
+
+Trigger:: An Antora build processes a project with hundreds of items.
+The extension's graph query methods are invoked thousands of times during macro expansion and matrix generation.
+
+O(1) item and relationship lookup:: Items and relationships are stored in Maps keyed by ID, providing constant-time lookup by ID; source: `TraceabilityGraph` implementation; horizon: every release.
+
+Reverse relationship index:: An inverse index maps target IDs to their incoming relationships for constant-time reverse lookup; source: `getReverseRelationships()` method; horizon: every release.
+
+Configurable BFS depth:: Path finding via `findPath()` accepts an optional `maxDepth` parameter to limit traversal; source: `findPath()` method; horizon: every release.
+
+Caching with invalidation:: Computed results (e.g., role index) are cached until the graph is mutated, at which point the cache is invalidated; source: `TraceabilityGraph` implementation; horizon: every release.
+
+tracer:links[]"""
+ARC-005,ARC-005,,,ARC-005 — Zero operational overhead,design,,ROOT/partials/04-solution-strategy.adoc,"""xref:explanation/quality/zero-operational-overhead.adoc[Zero operational overhead] is
+achieved through an in-memory graph (xref:explanation/adr/0003-in-memory-graph.adoc[ADR-003])
+no external services, and a minimal dependency tree
+(xref:explanation/adr/0004-zero-framework.adoc[ADR-004]).
+Optional features like Neo4j export degrade gracefully without warnings.
+
+is_driven_by:QS-002[]
+tracer:links[]"""
+ARC-006,ARC-006,,,ARC-006 — Configurable without code changes,design,,ROOT/partials/04-solution-strategy.adoc,"""xref:explanation/quality/configurable-without-code.adoc[Configurable without code changes]
+is achieved through YAML-based roles, relations, and matrices via
+`ConfigLoader`.
+Built-in presets can be extended or overridden.
+Items with unknown roles generate warnings, not errors — enabling
+incremental domain model adoption.
+
+is_driven_by:QS-003[]
+tracer:links[]"""
+ARC-007,ARC-007,,,ARC-007 — Fail-fast with clear diagnostics,design,,ROOT/partials/04-solution-strategy.adoc,"""xref:explanation/quality/fail-fast-diagnostics.adoc[Fail-fast with clear diagnostics]
+is achieved through role-based relation validation at processing time
+and post-hoc re-validation for cross-file references.
+Error messages
+include file, line, item IDs with roles, and allowed alternatives.
+
+is_driven_by:QS-004[]
+tracer:links[]"""
+ARC-008,ARC-008,,,ARC-008 — No side effects on source files,design,,ROOT/partials/04-solution-strategy.adoc,"""xref:explanation/quality/no-side-effects.adoc[No side effects on source files]
+is achieved by performing all content transformations on in-memory
+buffers.
+Source `.adoc` files are never written to.
+Processing is idempotent.
+
+is_driven_by:QS-005[]
+tracer:links[]"""
+ARC-009,ARC-009,,,ARC-009 — Testability by design,design,,ROOT/partials/04-solution-strategy.adoc,"""xref:explanation/quality/testability-by-design.adoc[Testability by design]
+is achieved through constructor-based dependency injection
+isolated test files per module, and graph state exposed for test access.
+The regex-based parser (xref:explanation/adr/0002-regex-parser-over-ast.adoc[ADR-002])
+is decoupled from Asciidoctor's API.
+
+is_driven_by:QS-006[]
+tracer:links[]"""
+ARC-010,ARC-010,,,ARC-010 — Future-proofness,design,,ROOT/partials/04-solution-strategy.adoc,"""Future-proofness is achieved through ESM with `""""type"""": """"module""""`
+(xref:explanation/adr/0001-esm-over-cjs.adoc[ADR-001]), TypeScript strict mode
+and a Node.js 20+ baseline (xref:explanation/adr/0005-typescript-strict-node20.adoc[ADR-005]).
+The zero-framework policy avoids dependency on libraries with short upgrade cycles.
+
+is_driven_by:QS-008[]
+tracer:links[]"""
+ARC-011,ARC-011,,,ARC-011 — Performance through indexing,design,,ROOT/partials/04-solution-strategy.adoc,"""Performance is achieved through forward, reverse, and inverse
+relationship indexes (O(1) lookup), result caching with invalidation
+on mutation, and BFS path finding with configurable `maxDepth`.
+
+is_driven_by:QS-001[]
+tracer:links[]"""
+UC-007,UC-007,,,UC-007 — Developer validates traceability in CI pipeline,use_case,,ROOT/partials/use-cases/validation-and-maintenance.adoc,"""[width=100%, cols=""""25h,75a""""]
+|===
+| ID | UC-007
+| Title | Developer validates traceability in CI pipeline
+| Goal | Developer runs traceability validation in CI so that invalid relationships, circular references, and configuration errors are caught before they reach the published site
+| Primary Actor | Developer or DevOps Engineer
+| Preconditions | The Antora Tracer CLI is installed in the CI environment And the project's `.adoc` source files are checked out And a `traceability.yml` config is present And the CI pipeline has a step for traceability validation
+| Trigger | A pull request is opened or a commit is pushed — the CI pipeline triggers a traceability validation job
+| Basic Flow |
+. CI pipeline checks out the repository
+. CI pipeline runs `antora-tracer process -i <pages-dir> --config traceability.yml` to parse all items
+. CI pipeline runs `antora-tracer validate -i <pages-dir> --config traceability.yml` to check graph integrity
+. The validator reports errors (circular references, invalid relations) and warnings (unknown roles, missing targets)
+. If errors are found, the CI pipeline fails the build and the developer reviews the output
+. Developer fixes the issues — removes circular references, corrects relation types, or adds missing targets
+. Developer pushes the fix And CI re-runs validation
+. When validation passes (0 errors), the pipeline proceeds to build and deploy the Antora site
+| Alternate Flows |
+. *Validation finds only warnings (no errors):* The build continues. Warnings are logged for review but do not block deployment.
+. *Circular reference detected (e.g., A → B → A):* The validator reports the full cycle path. Developer must break the cycle by removing one of the relationships.
+. *Config file is missing or invalid:* The validator exits with an error describing the config problem. Developer fixes `traceability.yml`.
+. *No items found in the input directory:* The validator reports 0 items. This may be intentional (new project) or indicate a path misconfiguration.
+. *Developer wants to run validation locally before pushing:* Same commands work outside CI — `process` then `validate`.
+| Postconditions | The traceability graph is free of structural errors (0 circular references, 0 invalid relations) And the CI pipeline has verified the config is valid And the build can proceed to site generation
+| Priority | High
+| Frequency | On every push or pull request — continuous integration
+| Notes | The `process` step must run before `validate` — validation operates on the in-memory graph populated by processing. In the example site, matrices are generated by the extension at build time; the CLI's `matrix` and `export neo4j` commands remain available for standalone or CI artifact generation.
+|===
+
+leads_to:REQ-109[]
+leads_to:REQ-111[]
+leads_to:REQ-112[]
+leads_to:REQ-150[]
+leads_to:REQ-219[]
+leads_to:REQ-220[]
+
+tracer:links[]"""
+UC-010,UC-010,,,UC-010 — Developer assesses impact before changing a traceable item,use_case,,ROOT/partials/use-cases/validation-and-maintenance.adoc,"""[width=100%, cols=""""25h,75a""""]
+|===
+| ID | UC-010
+| Title | Developer assesses impact before changing a traceable item
+| Goal | Developer queries the traceability graph so they can identify every item that references a target before changing or removing it, avoiding dangling references and broken coverage
+| Primary Actor | Developer or Requirements Engineer
+| Preconditions | The project's `.adoc` source files contain traceable items with IDs And the Antora Tracer CLI is available And the developer has read access to the source files
+| Trigger | Developer plans to change, rename, or remove a traceable item and needs to know what references it
+| Basic Flow |
+. Developer identifies the ID of the item they intend to change or remove
+. Developer runs `antora-tracer query reverse <ID>` to list every item that references the target, with relationship type and source file and line
+. Developer runs `antora-tracer query impact <ID>` to list all items transitively connected to the target
+. Developer reviews the results to determine the full set of items affected by the change
+. Developer updates each referencing item — or confirms none exist — before making the change
+. Developer commits the change with all affected items accounted for
+| Alternate Flows |
+. *No item references the target:* `reverse` returns an empty result and exits 0. The change is safe from a traceability perspective.
+. *The target ID does not exist:* The command exits 1 with an """"Item not found"""" warning. Developer verifies the ID spelling or confirms the item was already removed.
+. *Developer needs machine-readable output:* Developer adds `--json` for structured output consumable by scripts or AI coding agents.
+. *Developer needs the chain between two specific items:* Developer runs `query path <from> <to>`. The shortest relationship path prints, or the command exits 1 with """"No path found"""".
+. *Developer wants to find items with no relationships:* Developer runs `query isolated`, optionally filtered with `--role`.
+. *Developer wants to limit the search:* Developer passes `-i <path>` to scan a specific directory or file instead of the current directory.
+| Postconditions | The developer has identified every item that references the target And no Antora build was required And no source files were modified (query is read-only) And the change can proceed with all referencing items accounted for
+| Priority | Medium
+| Frequency | Before each refactor, rename, or removal of a traceable item
+| Notes | The `query` command parses `.adoc` files directly — it reuses the same parser and graph as the build, so no Antora build or running Neo4j database is required. This is the lightweight in-repo counterpart to UC-008 (Neo4j exploration): `query` answers simple structural questions without infrastructure, while Neo4j supports deeper ad-hoc graph analysis. ⚠ Actor """"Developer or Requirements Engineer"""" is a compound role without a persona definition.
+|===
+
+leads_to:REQ-136[]
+leads_to:REQ-137[]
+leads_to:REQ-138[]
+leads_to:REQ-139[]
+leads_to:REQ-140[]
+leads_to:REQ-141[]
+leads_to:REQ-227[]
+
+tracer:links[]"""
+UC-013,UC-013,,,UC-013 — Requirements Engineer retires an obsolete traceable item,use_case,,ROOT/partials/use-cases/validation-and-maintenance.adoc,"""[width=100%, cols=""""25h,75a""""]
+|===
+| ID | UC-013
+| Title | Requirements Engineer retires an obsolete traceable item
+| Goal | Requirements Engineer marks an obsolete item as superseded And cleans it out of the active set so that current-state views reflect the successor while the item's history is preserved
+| Primary Actor | Requirements Engineer, Developer, or Tech Lead
+| Preconditions | An obsolete traceable item exists in the graph And (a replacement successor has been authored Or the item is isolated with no relationships) And the Antora Tracer CLI is available And the Requirements Engineer has write access to the source `.adoc` files
+| Trigger | Requirements Engineer determines that an existing item is obsolete and must be replaced or removed
+| Basic Flow |
+. Requirements Engineer marks the successor as replacing the obsolete predecessor
+. Requirements Engineer runs the supersession check for the predecessor to list direct successors And functional relationships requiring review, whether the predecessor is the link's source or its target
+. Requirements Engineer runs validation to confirm the supersession structure is valid — no self-reference, duplicate, or cycle — And to review stale functional-link warnings
+. The build renders the superseded item with a marker linking to every direct successor And current-state matrices omit the superseded item
+. Requirements Engineer reviews functional relationships that still target the obsolete item And updates them to the successor
+. When cleanup is due, Requirements Engineer archives the superseded item out of the active pages or removes an orphaned or isolated item after confirmation
+| Alternate Flows |
+. *Supersession structure is invalid (self-reference, duplicate, or cycle):* Validation reports an error And the Requirements Engineer fixes the relationship.
+. *A functional link still targets the superseded item:* The link is retained And flagged as requiring review, naming every direct successor; validation warns without failing.
+. *A dangling link of type `supersedes` or `superseded_by`:* Reported as an advisory worklist item, not a validation error.
+. *Hide superseded items from rendered output:* The Requirements Engineer disables rendering of superseded items; the graph And matrices are unaffected.
+. *Item is not superseded:* The archive command refuses to move it.
+. *Item is isolated (no relationships at all):* Removal requires typing the item ID verbatim as a stronger confirmation.
+| Postconditions | The successor is registered as replacing the predecessor And the obsolete item is marked superseded And current-state matrices And views show only active items And the obsolete item's history is preserved via successor links And the archive or remove command has confirmed the target item before mutating the file
+| Priority | High
+| Frequency | Whenever an item is replaced — during refactoring or requirement changes
+| Notes | The `supersedes` relation And the archive destination page are defined by the requirements this use case traces to. Covers the supersession overview as an optional reporting aid. Actor """"Requirements Engineer"""" does not yet have a persona definition. The supersession check is read-only; only the archive And remove commands mutate source files.
+|===
+
+leads_to:REQ-201[]
+leads_to:REQ-202[]
+leads_to:REQ-203[]
+leads_to:REQ-228[]
+leads_to:REQ-204[]
+leads_to:REQ-205[]
+leads_to:REQ-206[]
+leads_to:REQ-207[]
+leads_to:REQ-208[]
+leads_to:REQ-209[]
+leads_to:REQ-210[]
+leads_to:REQ-211[]
+leads_to:REQ-233[]
+leads_to:REQ-234[]
+leads_to:REQ-229[]
+leads_to:REQ-230[]
+leads_to:REQ-231[]
+leads_to:REQ-232[]
+leads_to:REQ-235[]
+leads_to:REQ-236[]
+leads_to:REQ-237[]
+leads_to:REQ-238[]
+leads_to:REQ-239[]
+
+tracer:links[]"""
+UC-014,UC-014,,,UC-014 — Developer compares traceability across two versions,use_case,,ROOT/partials/use-cases/validation-and-maintenance.adoc,"""[width=100%, cols=""""25h,75a""""]
+|===
+| ID | UC-014
+| Title | Developer compares traceability across two versions
+| Goal | Developer diffs two sets of AsciiDoc sources so that they can see exactly which items and relationships changed between versions before merging or auditing
+| Primary Actor | Developer or Requirements Engineer
+| Preconditions | Two source paths (for example, a base branch and a revision) are available locally And the Antora Tracer CLI is installed And the Developer has read access to both source paths
+| Trigger | Developer prepares to merge, release, or audit a change And runs the diff command
+| Basic Flow |
+. Developer identifies the two source paths to compare — the base and the revision
+. Developer runs the diff command with both paths
+. The CLI prints the delta between the two graphs
+. Developer reviews items classified as added, removed, or modified by stable ID, with modified items naming the changed fields
+. Developer reviews relationship changes limited to items that survive in both snapshots
+. Developer uses the delta to plan the merge or document the change
+| Alternate Flows |
+. *An item was renamed without a supersedes relationship:* The diff performs no rename detection — the old ID appears as removed And the new ID as added.
+. *A superseded item:* Its predecessor appears as removed And its successor as added, with the supersession relationship reported as a new relationship.
+. *A relationship touches an item present in only one snapshot:* The relationship delta is not reported.
+. *The two snapshots are identical:* An empty delta is printed And the command exits successfully.
+| Postconditions | The delta — added, removed, and modified items plus relationship changes — has been printed And no source file has been modified
+| Priority | Medium
+| Frequency | Before merges, during release reviews, or when auditing traceability drift
+| Notes | The diff is read-only And config-agnostic — it works with any role or relation vocabulary. No persona defined for the actor roles.
+|===
+
+leads_to:REQ-212[]
+leads_to:REQ-213[]
+leads_to:REQ-214[]
+leads_to:REQ-225[]
+leads_to:REQ-226[]
+leads_to:REQ-216[]
+leads_to:REQ-217[]
+
+tracer:links[]"""

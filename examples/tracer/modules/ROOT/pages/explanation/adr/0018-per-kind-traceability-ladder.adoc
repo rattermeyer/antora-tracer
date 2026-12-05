@@ -1,0 +1,93 @@
+= ADR-018: A per-kind traceability ladder
+:keywords: adr, architecture, traceability model, quality, use case, abstraction
+
+*Status*: accepted +
+*Deciders*: Richard Attermeyer +
+*Date*: 2026-11-30
+
+== Context and Problem Statement
+
+A traceability model can be drawn as a single ladder — objective, use case, requirement, design, test — where every item has one parent one rung up.
+Applied to this project's own artifacts, that shape breaks in two places.
+
+Use cases: only 136 of 326 functional requirements are reached by a use case, and the eight quality attributes and six process requirements are reached by none.
+Writing a use case for a quality attribute such as "query and indexing performance" would require inventing an actor, a trigger, and a basic flow, because a quality attribute has no interaction — it is a property that must hold under every interaction.
+The `use_case` guidance forbids exactly that invention.
+
+Abstraction level: an id such as `REQ-1.1` looks like it encodes nesting, but a requirement cannot reach a quality attribute or a process requirement by any declared relation, so the ladder has no rung for them at all.
+
+The question is whether the model has one ladder or several, and where the use-case rung is mandatory.
+
+== Decision Drivers
+
+* The model must describe the artifacts that exist, not an idealized corpus.
+* Authoring guidance must not require fabricating actors or flows to satisfy a relation.
+* The `requirements-engineering-max` preset already declares a separate quality track, so the vocabulary exists.
+* A relation declared between two roles must be the one the content needs.
+
+== Considered Options
+
+* One ladder: every requirement derives from a use case.
+* Optional rung: a requirement may attach directly to a user need or objective, skipping the use case.
+* Per-kind ladder: the rung above a requirement depends on the requirement's kind.
+* No ladder: relations are declared per project and no rung is privileged.
+
+== Decision Outcome
+
+Chosen option: per-kind ladder.
+
+Functional requirements derive from a use case.
+Quality and process requirements do not: they have their own tracks.
+
+[source]
+----
+use_case --leads_to--> requirement --addresses--> design
+quality_attribute --characterized_by--> quality_scenario --drives--> design
+process_requirement --validates--> requirement
+process_requirement --considered_by--> design
+----
+
+The use-case rung is mandatory for functional requirements only.
+A quality attribute is never the target of a quality link — a quality attribute is not a functional requirement, so `addresses` does not apply to it.
+This is why `design --addresses--> quality_attribute` is not a declared relation, and the design-to-scenario path is `is_driven_by` instead.
+
+=== Positive Consequences
+
+* Every branch describes artifacts that exist, so no author has to fabricate an actor or a flow.
+* The quality track reuses the `requirements-engineering-max` vocabulary rather than inventing one.
+* Coverage reporting can distinguish a functional requirement with no use case (a real gap) from a quality attribute with no use case (not a gap).
+
+=== Negative Consequences
+
+* Two ladders are more to explain than one, and a reader who expects a single chain will look for a missing link.
+* Per-kind rules are not self-evident from the configuration alone; this ADR is the only place the rule is stated.
+* A requirement that is genuinely both functional and quality-flavored has no single home and must be split.
+
+== Pros and Cons of the Options
+
+=== One ladder
+
+* Good, because it is simple to state and to check.
+* Bad, because it forces fabricated use cases for quality and process requirements.
+
+=== Optional rung
+
+* Good, because it is permissive.
+* Bad, because it says nothing about which rung is right, so the model stops explaining anything.
+
+=== Per-kind ladder
+
+* Good, because it matches the artifacts and the guidance.
+* Bad, because the rule lives in prose, not in the configuration.
+
+=== No ladder
+
+* Good, because it imposes nothing on a project with a different domain.
+* Bad, because it is already the status quo, and the status quo is what produced items with no declared relation to anything.
+
+== Links
+
+* Model: xref:self-traceability/our-traceability-model.adoc[Our Traceability Model]
+* Preset topology: `src/presets/requirements-engineering-max.yml`
+* Use-case authoring rules: `src/presets/guidance/use_case.adoc`
+* Quality tracks in practice: xref:explanation/quality/index.adoc[Quality Attributes]
