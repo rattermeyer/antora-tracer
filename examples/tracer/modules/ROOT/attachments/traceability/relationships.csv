@@ -114,6 +114,12 @@ UC-027-leads_to-REQ-139,UC-027,REQ-139,UC-027,REQ-139,leads_to,self-traceability
 UC-027-leads_to-REQ-227,UC-027,REQ-227,UC-027,REQ-227,leads_to,self-traceability/use-cases.adoc,false
 UC-027-leads_to-REQ-140,UC-027,REQ-140,UC-027,REQ-140,leads_to,self-traceability/use-cases.adoc,false
 UC-027-leads_to-REQ-406,UC-027,REQ-406,UC-027,REQ-406,leads_to,self-traceability/use-cases.adoc,false
+UC-028-leads_to-REQ-426,UC-028,REQ-426,UC-028,REQ-426,leads_to,self-traceability/use-cases.adoc,false
+UC-028-leads_to-REQ-427,UC-028,REQ-427,UC-028,REQ-427,leads_to,self-traceability/use-cases.adoc,false
+UC-028-leads_to-REQ-428,UC-028,REQ-428,UC-028,REQ-428,leads_to,self-traceability/use-cases.adoc,false
+UC-028-leads_to-REQ-429,UC-028,REQ-429,UC-028,REQ-429,leads_to,self-traceability/use-cases.adoc,false
+UC-028-leads_to-REQ-430,UC-028,REQ-430,UC-028,REQ-430,leads_to,self-traceability/use-cases.adoc,false
+UC-028-leads_to-REQ-431,UC-028,REQ-431,UC-028,REQ-431,leads_to,self-traceability/use-cases.adoc,false
 REQ-222-supersedes-REQ-071,REQ-222,REQ-071,REQ-222,REQ-071,supersedes,requirements.adoc,false
 REQ-219-supersedes-REQ-129,REQ-219,REQ-129,REQ-219,REQ-129,supersedes,requirements.adoc,false
 REQ-220-supersedes-REQ-129,REQ-220,REQ-129,REQ-220,REQ-129,supersedes,requirements.adoc,false

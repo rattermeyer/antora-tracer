@@ -687,6 +687,39 @@ leads_to:REQ-140[]
 leads_to:REQ-406[]
 
 tracer:links[]"""
+UC-028,UC-028,,,UC-028 — Developer gates a commit on a lint pass,use_case,,self-traceability/use-cases.adoc,"""[width=100%, cols=""""25h,75a""""]
+|===
+| ID | UC-028
+| Title | Developer gates a commit on a lint pass
+| Goal | Developer catches authoring drift — inconsistent ID padding, a relation type in two casings, a status the role's workflow never declares, a label naming an undeclared relation — before it reaches the published site, on the conditions `validate` does not fail
+| Primary Actor | Developer or requirements engineer maintaining the documentation sources
+| Preconditions | A traceability configuration exists And the `antora-tracer` CLI is installed And either a local documentation directory or an Antora playbook is available
+| Trigger | The developer is about to commit authored changes and wants the consistency defects a correctness check will not catch
+| Basic Flow |
+. Developer runs `antora-tracer lint -i <path> --config traceability.yml` by hand and reads the findings, each naming its rule
+. Developer decides the failure line — errors always fail; warnings fail above `--max-warnings`
+. Developer runs `lint --max-warnings 0` (or a looser threshold during a transition) and fixes what it reports
+. For the mechanical classes — ID padding and relation-type casing — Developer runs `lint --fix`, or previews with `--dry-run` first
+. Developer wires the command into a pre-commit hook or a CI step beside `validate`
+| Alternate Flows |
+. *Playbook or snapshot input:* Developer passes a playbook path or `--snapshot` instead of `-i`; `--fix` is refused because there is no local source file to rewrite.
+. *Machine-readable consumption:* Developer adds `--json` — one object per finding — and filters by severity in the pipeline.
+. *Only warnings, none over threshold:* The command exits 0, so a migrating project can gate on errors while warnings are worked down.
+. *A rule is noise for this project:* Each finding names its rule, so the developer sees which rule to reason about rather than a bare message.
+| Postconditions | The authoring drift the developer chose to gate on is fixed or reported And the commit proceeds only when the lint passes And no prose example or listing block was rewritten by `--fix`
+| Priority | Medium
+| Frequency | Per commit or continuous integration run
+| Notes | `lint` is not a replacement for `validate`: a dangling reference, an invalid relation, a duplicate ID, a cycle, or an unmet workflow requirement still fails `validate` and is not a lint finding. Run both — `validate` for correctness, `lint` for consistency.
+|===
+
+leads_to:REQ-426[]
+leads_to:REQ-427[]
+leads_to:REQ-428[]
+leads_to:REQ-429[]
+leads_to:REQ-430[]
+leads_to:REQ-431[]
+
+tracer:links[]"""
 CON-001,CON-001,,,CON-001 — Antora extension integration,constraint,,requirements.adoc,"""The system SHALL be implemented as an Antora extension, integrating via the Antora extension API (`contentClassified` and `sitePublished` events).
 No Antora build pipeline modification or custom Antora fork SHALL be required."""
 CON-002,CON-002,,,CON-002 — Source files are never modified,constraint,,requirements.adoc,"""The system SHALL NOT modify any `.adoc` source file on disk at any point during processing.
