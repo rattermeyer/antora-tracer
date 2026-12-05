@@ -585,7 +585,7 @@ tracer:links[]
 
 === CLI Tool
 
-[#ARC-023, item, role=design, title="Commander-based CLI with subcommands", addresses="REQ-056, REQ-280"]
+[#ARC-023, item, role=design, title="Commander-based CLI with subcommands", addresses="REQ-056, REQ-280, REQ-401, REQ-402"]
 --
 The CLI is built on https://www.npmjs.com/package/commander[Commander] with
 subcommands for processing (`process`), matrix generation (`matrix`)

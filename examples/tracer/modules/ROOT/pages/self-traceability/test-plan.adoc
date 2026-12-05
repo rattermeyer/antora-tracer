@@ -521,6 +521,18 @@ verifies:REQ-378[]
 tracer:links[]
 --
 
+[#TST-030, item, role=test, title="Stats Playbook Tests"]
+--
+Test file: `test/stats-playbook.test.ts`
+
+Tests the `stats` command's playbook input: summary of a playbook's complete graph, the same ID in two components counted as two items, mutual exclusion of a playbook with `-i`, the local `-i` regression, the missing-playbook error, and that `--help` lists both inputs.
+
+verifies:REQ-401[]
+verifies:REQ-402[]
+
+tracer:links[]
+--
+
 [#TST-029, item, role=test, title="Requirements Grader Tests"]
 --
 Test file: `test/requirements-grader.test.ts`

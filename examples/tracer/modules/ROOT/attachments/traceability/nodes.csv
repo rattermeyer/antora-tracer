@@ -1359,6 +1359,16 @@ REQ-400,REQ-400,,,"""REQ-400 — Structured output goes to stdout, progress to s
 Source: openspec/specs/cli-query/spec.md
 
 tracer:links[]"""
+REQ-401,REQ-401,,,REQ-401 — stats accepts a playbook,requirement,,requirements.adoc,"""The `stats` command SHALL accept an Antora playbook path as an alternative to `-i/--input`, and SHALL build its statistics from every component and repository the playbook aggregates.
+
+Source: openspec/specs/stats-playbook-input/spec.md
+
+tracer:links[]"""
+REQ-402,REQ-402,,,REQ-402 — stats help documents both inputs,requirement,,requirements.adoc,"""The `stats` command's help SHALL list the playbook argument alongside `-i/--input`.
+
+Source: openspec/specs/stats-playbook-input/spec.md
+
+tracer:links[]"""
 REQ-150,REQ-150,,,REQ-150 — CLI exposes a validate command,requirement,,requirements.adoc,"""The CLI SHALL provide a `validate` command that reads AsciiDoc source files and reports validation errors — invalid relation types, dangling references, duplicate item IDs, circular references, and unmet configured workflow requirements — with diagnostics naming the source and target item IDs with roles, the invalid relation type, and the allowed alternatives.
 No Antora build SHALL be required.
 The command SHALL exit with a non-zero code when errors are found and code 0 when the input is valid.
@@ -3504,6 +3514,14 @@ verifies:REQ-348[]
 verifies:REQ-347[]
 verifies:REQ-346[]
 verifies:REQ-378[]
+
+tracer:links[]"""
+TST-030,TST-030,,,TST-030 — Stats Playbook Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/stats-playbook.test.ts`
+
+Tests the `stats` command's playbook input: summary of a playbook's complete graph, the same ID in two components counted as two items, mutual exclusion of a playbook with `-i`, the local `-i` regression, the missing-playbook error, and that `--help` lists both inputs.
+
+verifies:REQ-401[]
+verifies:REQ-402[]
 
 tracer:links[]"""
 TST-029,TST-029,,,TST-029 — Requirements Grader Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/requirements-grader.test.ts`
