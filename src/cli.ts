@@ -1690,7 +1690,7 @@ program
   )
   .argument("<playbook>", "Path to the Antora playbook file")
   .option(
-    "-o, --out <path>",
+    "-o, --output <path>",
     "Write the snapshot to a file (defaults to stdout)",
   )
   .action(async (playbook: string, options: any) => {
@@ -1698,9 +1698,9 @@ program
       const extension = await createExtension({});
       await harvestIntoGraph(extension, playbook);
       const snapshot = serializeSnapshot(extension.graph);
-      if (options.out) {
-        writeFileSync(resolve(process.cwd(), options.out), snapshot, "utf8");
-        status(chalk.green(`Snapshot written to ${options.out}`));
+      if (options.output) {
+        writeFileSync(resolve(process.cwd(), options.output), snapshot, "utf8");
+        status(chalk.green(`Snapshot written to ${options.output}`));
       } else {
         console.log(snapshot);
       }

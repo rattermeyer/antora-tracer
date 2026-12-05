@@ -1414,6 +1414,43 @@ Content.
     });
   });
 
+  describe("site-graph output flag", () => {
+    const cliPath = path.join(__dirname, "..", "src", "cli.js");
+
+    function runSiteGraph(args: string[]): {
+      stdout: string;
+      stderr: string;
+      status: number;
+    } {
+      const res = spawnSync("node", [cliPath, "site-graph", ...args], {
+        encoding: "utf8",
+      });
+      return {
+        stdout: res.stdout ?? "",
+        stderr: res.stderr ?? "",
+        status: res.status ?? -1,
+      };
+    }
+
+    it("spells the long output flag --output in help", () => {
+      const { stdout, status } = runSiteGraph(["--help"]);
+      expect(status).to.equal(0);
+      expect(stdout).to.include("-o, --output");
+      expect(stdout).to.not.include("--out ");
+    });
+
+    it("rejects the old --out spelling", () => {
+      const { status, stderr } = runSiteGraph([
+        "antora-playbook.yml",
+        "--out",
+        "graph.json",
+      ]);
+      expect(status).to.equal(1);
+      expect(stderr).to.include("unknown option");
+      expect(stderr).to.include("--out");
+    });
+  });
+
   describe("--json flag", () => {
     const cliPath = path.join(__dirname, "..", "src", "cli.js");
 

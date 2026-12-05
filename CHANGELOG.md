@@ -2,6 +2,19 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [Unreleased]
+
+### Changed
+- **Breaking:** `site-graph`'s long output option is `--output`, renamed from `--out` to match `matrix`, `seed`, and `export neo4j`. The short `-o` is unchanged, so only a caller that typed `--out` in full is affected.
+
+### Added
+- `matrix` and `process` accept `--json` as an alias for `-f json`, so `--json` requests machine-readable output on every command that supports it. `--json` wins when combined with `-f`.
+- Every `query` subcommand accepts `--snapshot <path>`. Previously only `siblings`, `by-role`, and `linked` did, so `reverse`, `outgoing`, `impact`, `isolated`, `orphaned`, and `path` rejected the flag — a snapshot could answer "what are the siblings" but not "what references this".
+
+### Fixed
+- `validate` requires an input and fails closed: with neither `-i <dir>` nor a playbook it exits non-zero, matching `stats` and `seed`. It previously printed a note and exited `0`, so a CI step that lost its input path reported a pass over an empty graph.
+- `diff` requires both `--from` and `--to`. It previously defaulted both to `.`, so a bare `antora-tracer diff` reported `No changes.` and exited `0`, indistinguishable from a real clean diff.
+
 ## [0.36.1] — 2026-11-30
 
 ### Fixed

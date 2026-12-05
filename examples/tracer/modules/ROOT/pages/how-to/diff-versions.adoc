@@ -48,9 +48,9 @@ Harvest a snapshot from each playbook at release time:
 
 [source,bash]
 ----
-npx antora-tracer site-graph antora-playbook.yml --out v1.json
+npx antora-tracer site-graph antora-playbook.yml --output v1.json
 # ... later, on the next release ...
-npx antora-tracer site-graph antora-playbook.yml --out v2.json
+npx antora-tracer site-graph antora-playbook.yml --output v2.json
 ----
 
 Then diff the stored snapshots:

@@ -688,7 +688,7 @@ The harvest runs Antora's content aggregation and classification stages only —
 
 [source,bash]
 ----
-npx antora-tracer site-graph antora-playbook.yml --out snapshot.json
+npx antora-tracer site-graph antora-playbook.yml --output snapshot.json
 ----
 
 [width=100%, cols="25,15,60"]
@@ -699,13 +699,15 @@ npx antora-tracer site-graph antora-playbook.yml --out snapshot.json
 | string
 | Path to the Antora playbook file (positional argument)
 
-| `-o, --out <path>`
+| `-o, --output <path>`
 | string
 | Write the snapshot to a file instead of stdout
 |===
 
 Each item in the snapshot carries `component`, `module`, and `version` scope.
 The snapshot is versioned (`format: 1`) and omits per-page `pubUrl` fields.
+
+NOTE: The long option is `--output`. The earlier `--out` was renamed to match the other file-writing commands; the short `-o` is unchanged.
 
 Requires the optional `@antora/content-aggregator`, `@antora/content-classifier`, and `@antora/playbook-builder` packages.
 
