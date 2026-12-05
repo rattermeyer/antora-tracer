@@ -19,9 +19,7 @@ Two are latent correctness bugs rather than missing polish, and are in scope bec
 - Three candidate rules were cut after running them on this repository's own site: per-row matrix coverage (reports what the matrix already renders), isolated items (byte-identical to `query isolated`), and supersession-status disagreement (contradicts ADR-0009, which derives superseded state from links).
 - Fixes the uppercase-only suppression in `TraceabilityGraph.validate` and extends the inline-target grammar to accept lowercase IDs, with the two false-negative scenarios covered by tests.
 - Optional `--fix` for the mechanical classes only: ID padding normalization and relation-type casing.
-  _Correction (2026-12-06): this originally listed a third class, reverse-direction canonicalization._
-  It was wrong: both a primary and its declared `reverse` are authorable by design (`reference/configuration.adoc`, `how-to/custom-domain-model.adoc`), and either stores the same canonical edge, so rewriting one would overrule a legal authoring choice.
-  The corrected requirement lives in `openspec/specs/authoring-lint/spec.md`._
+  A reverse-authored relation is not one of them: both a primary name and its declared `reverse` are authorable by design (`reference/configuration.adoc`, `how-to/custom-domain-model.adoc`), and either stores the same canonical edge, so a rewrite would overrule a legal authoring choice.
 
 **BREAKING**: none for existing commands. `lint` is additive; the two correctness fixes remove false diagnostics rather than adding new failures.
 

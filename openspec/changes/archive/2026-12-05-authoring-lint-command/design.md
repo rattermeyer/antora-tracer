@@ -38,7 +38,7 @@ The proposal fixes three levels and `--max-warnings`. Per-rule overrides are del
 **`--fix` is restricted to two mechanical classes, and refuses the rest.**
 Padding normalization and relation-type casing are text-preserving-identity rewrites with a single correct answer. Everything else needs human judgement and MUST NOT be touched. Fixes rewrite the authored source via the same block locator the lifecycle commands use (`ItemBlockBounds`), so a fix cannot corrupt an unrelated block.
 
-_Correction (2026-12-06): this named a third class, reverse-direction canonicalization. That was misclassified — "one unambiguous rewrite" was confused with "the current text is wrong". Both a primary type and its declared `reverse` are authorable, and the graph canonicalizes either into the same edge, so the authored form is not a defect. The durable requirement is in `openspec/specs/authoring-lint/spec.md`._
+The test for membership is a defect, not merely an unambiguous rewrite: "there is exactly one way to write this" does not imply "the way it is written is wrong". A reverse-authored relation is the case that separates the two — the graph canonicalizes it into the same edge as its primary, both forms are authorable by design, so the authored form is not a defect and the fixer leaves it.
 
 **Configuration accessors, not a parser for the config.**
 Rules needing declared relation types call a new read-only accessor on `ConfigLoader` (a set of primary and reverse names, already computed during validation) instead of re-walking `relations`. Same for workflow states. This keeps rule code declarative and avoids a second interpretation of the same YAML.

@@ -127,9 +127,10 @@ The lint catalogue SHALL include checks that compare authored item data against 
 
 When `--fix` is supplied, the command SHALL rewrite only the mechanical classes — ID padding and relation-type casing — and SHALL report every other finding unchanged.
 
-_Correction (2026-12-06): this delta originally listed a third class, reverse-authored direction._
-It was wrong: a reverse name is a legal authoring form, canonicalized to the same edge as the primary, so rewriting it would overrule the author.
-This delta was superseded at archive time by `openspec/specs/authoring-lint/spec.md`, which carries the corrected requirement and a scenario pinning the exclusion.
+#### Scenario: A reverse-authored relation is left as written
+
+- **WHEN** an item authors a relation using its declared `reverse` name
+- **THEN** `--fix` SHALL NOT rewrite it to the primary direction, because both forms are authorable and store the same canonical edge
 
 #### Scenario: Padding is normalized
 
