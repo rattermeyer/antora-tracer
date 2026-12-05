@@ -97,11 +97,20 @@ Generate traceability matrices from processed items.
 ----
 npx antora-tracer matrix -i docs/ -t requirements-to-design -f html
 npx antora-tracer matrix -t requirements-to-design -f csv -o matrix.csv
+npx antora-tracer matrix antora-playbook.yml -t requirements-to-design -f html
 ----
+
+Supply either `-i <dir>` (a local directory) or a playbook path, not both.
+The playbook form generates the matrix from every component and repository the playbook declares, so a cross-component link appears in the matrix.
+It needs a git worktree with at least one commit, and the Antora modules must be installed.
 
 [width=100%, cols="25,15,60"]
 |===
 | Option | Type | Description
+
+| `[playbook]`
+| string
+| Antora playbook to harvest (all components/repos)
 
 | `-i, --input <path>`
 | string
@@ -127,14 +136,24 @@ Validate the traceability graph for dangling references (missing targets), inval
 [source,bash]
 ----
 npx antora-tracer validate -i docs/ --preset requirements-engineering
+npx antora-tracer validate antora-playbook.yml --config traceability.yml
 ----
+
+Supply either `-i <dir>` or a playbook path, not both.
+The playbook form validates the graph built from every component and repository the playbook declares, so each item is scoped by component and version and the same ID in two components stays distinct.
+It needs a git worktree with at least one commit, and the Antora modules must be installed.
+A playbook harvest that yields no items exits non-zero rather than reporting "No validation errors found".
 
 [width=100%, cols="25,15,60"]
 |===
 | Option | Type | Description
 
+| `[playbook]`
+| string
+| Antora playbook to harvest (all components/repos)
+
 | `-i, --input <path>`
-| string (required)
+| string
 | Input file or directory to validate
 
 | `--preset <name>`
@@ -445,6 +464,8 @@ npx antora-tracer query siblings PRQ-004 --snapshot site-graph.json
 npx antora-tracer query by-role design -i docs/
 npx antora-tracer query by-role design --document explanation/architecture --context --json
 npx antora-tracer query by-role requirement --snapshot site-graph.json
+npx antora-tracer query --playbook antora-playbook.yml reverse REQ-005
+npx antora-tracer query --playbook antora-playbook.yml by-role design --json
 ----
 
 [width=100%, cols="25,15,60"]
@@ -454,6 +475,10 @@ npx antora-tracer query by-role requirement --snapshot site-graph.json
 | `-i, --input <path>`
 | string
 | Input file or directory to scan (default: `.`)
+
+| `--playbook <path>`
+| string
+| Antora playbook to harvest (all components/repos) instead of scanning local AsciiDoc
 
 | `--json`
 | flag
@@ -472,6 +497,9 @@ npx antora-tracer query by-role requirement --snapshot site-graph.json
 | For `impact`: limit results to items within `<n>` hops in either direction; `--distance 1` lists direct neighbors. Omit for the whole connected component.
 |===
 
+
+`--playbook`, `--snapshot`, and `--input` are mutually exclusive — combining any two exits non-zero.
+The playbook form harvests every component and repository the playbook declares in one step, so it replaces the `site-graph` plus `--snapshot` round-trip when the sources are at hand; it needs a git worktree with at least one commit, and the Antora modules must be installed.
 
 `linked <id> <role>` follows outgoing relationships any number of edges, traversing through items of every role and excluding the start item.
 For a multi-source snapshot, IDs must be globally unique across included sources; use `@antora-tracer/id-server` seeded with `antora-tracer seed antora-playbook.yml` and shared allocation tenant and prefix settings.

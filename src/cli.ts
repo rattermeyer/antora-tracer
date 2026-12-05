@@ -391,6 +391,7 @@ program
 program
   .command("matrix")
   .description("Generate traceability matrices from processed items")
+  .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
   .option("-i, --input <path>", "Input file or directory to process first")
   .option(
     "-t, --type <type>",
@@ -399,8 +400,14 @@ program
   .option("-f, --format <format>", "Output format: csv, html, or json", "csv")
   .option("-o, --output <path>", "Output file path (defaults to stdout)")
   .option("--templates <path>", "Custom templates directory")
-  .action(async (options) => {
+  .action(async (playbook, options) => {
     status(chalk.blue("Generating traceability matrix..."));
+    if (options.input && playbook) {
+      console.error(
+        chalk.red("Error: Use either -i <dir> or a playbook, not both"),
+      );
+      process.exit(1);
+    }
     const extension = await createExtension(options);
     try {
       let output: string;
@@ -408,12 +415,14 @@ program
       if (options.input) {
         const adocFiles = collectAdocFiles(options.input);
         extension.processFiles(adocFiles);
+      } else if (playbook) {
+        await harvestIntoGraph(extension, playbook);
       }
 
       if (!extension.graph.size()) {
         console.error(
           chalk.red(
-            "Error: No data in graph. Use -i option to specify input file, or process files first",
+            "Error: No data in graph. Use -i <dir> or a playbook, or process files first",
           ),
         );
         process.exit(1);
@@ -466,23 +475,47 @@ program
   .description(
     "Validate requirements traceability (checks for orphaned items, missing coverage)",
   )
+  .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
   .option("-i, --input <path>", "Input file or directory to validate")
-  .action(async (options) => {
+  .action(async (playbook, options) => {
     status(chalk.blue("Validating requirements traceability..."));
+    if (options.input && playbook) {
+      console.error(
+        chalk.red("Error: Use either -i <dir> or a playbook, not both"),
+      );
+      process.exit(1);
+    }
     const extension = await createExtension(options);
     try {
-      if (options.input) {
-        const adocFiles = collectAdocFiles(options.input);
-        const { result } = extension.processFiles(adocFiles);
+      if (options.input || playbook) {
+        let parserErrors: string[];
+        if (options.input) {
+          const adocFiles = collectAdocFiles(options.input);
+          parserErrors = extension.processFiles(adocFiles).result.errors.map(
+            (e) => e.message,
+          );
+        } else {
+          await harvestIntoGraph(extension, playbook);
+          parserErrors = [];
+          // A playbook that resolves no reference yields an empty graph
+          // silently — INFO log, exit 0 — which would look like a pass.
+          // Harvesting is the command's whole input here, so no items is a
+          // failure of the command, not a clean graph.
+          if (extension.getAllItems().length === 0) {
+            console.error(
+              chalk.red(
+                `Error: No items harvested from playbook: ${playbook}. ` +
+                  "Check that its content sources resolve to a git repository with commits.",
+              ),
+            );
+            process.exit(1);
+          }
+        }
         const validation = extension.graph.validate();
         // Parser errors (duplicate IDs within one file) are diagnostics too;
         // the graph reports cross-file duplicates, the parser reports
         // same-file ones. Both are errors that fail the command.
-        const parserErrors = result.errors;
-        const allErrors = [
-          ...parserErrors.map((e) => e.message),
-          ...validation.errors,
-        ];
+        const allErrors = [...parserErrors, ...validation.errors];
         if (allErrors.length > 0) {
           console.log(chalk.red(`Validation Errors (${allErrors.length}):`));
           for (const error of allErrors) {
@@ -1084,19 +1117,63 @@ const queryProgram = program
   .command("query")
   .description("Query the traceability graph (no Antora build required)")
   .option("-i, --input <path>", "Input file or directory to scan", ".")
+  .option(
+    "--playbook <path>",
+    "Antora playbook to harvest (all components/repos)",
+  )
   .option("--json", "Output machine-readable JSON");
 
 /**
- * Build the traceability graph from the input path declared on the parent
- * `query` command.
+ * Resolve the graph a `query` subcommand reads, from exactly one source:
+ * a canonical `site-graph` snapshot, an Antora playbook harvest, or local
+ * input. The three are mutually exclusive; combining them exits non-zero.
  */
-async function buildQueryGraph(
+async function resolveQueryGraph(
   cmd: any,
+  snapshot?: string,
 ): Promise<RequirementsTraceabilityExtension> {
-  const { input } = cmd.parent.opts();
+  const queryCommand = cmd.parent;
+  const { input, playbook } = queryCommand.opts();
+  const explicitInput = queryCommand.getOptionValueSource("input") === "cli";
+
+  if (snapshot && explicitInput) {
+    console.error(chalk.red("Use either --input or --snapshot, not both"));
+    process.exit(1);
+  }
+  if (playbook && explicitInput) {
+    console.error(chalk.red("Use either -i <dir> or a playbook, not both"));
+    process.exit(1);
+  }
+  if (playbook && snapshot) {
+    console.error(chalk.red("Use either --playbook or --snapshot, not both"));
+    process.exit(1);
+  }
+
   const extension = await createExtension({});
-  const adocFiles = collectAdocFiles(input ?? ".");
-  extension.processFiles(adocFiles);
+
+  if (snapshot) {
+    try {
+      const data = deserializeSnapshot(
+        readFileSync(resolve(process.cwd(), snapshot), "utf8"),
+      );
+      for (const item of data.items) extension.graph.addItem(item);
+      for (const relationship of data.relationships) {
+        extension.graph.addRelationship(relationship);
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error(chalk.red(`Error loading graph snapshot: ${message}`));
+      process.exit(1);
+    }
+    return extension;
+  }
+
+  if (playbook) {
+    await harvestIntoGraph(extension, playbook);
+    return extension;
+  }
+
+  extension.processFiles(collectAdocFiles(input ?? "."));
   return extension;
 }
 
@@ -1105,7 +1182,7 @@ queryProgram
   .description("List all items that reference the given ID")
   .action(async (id: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1145,7 +1222,7 @@ queryProgram
   .description("List all items the given ID references")
   .action(async (id: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1192,34 +1269,7 @@ queryProgram
   .option("--snapshot <path>", "Read a canonical site-graph snapshot")
   .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const queryCommand = cmd.parent;
-    const { snapshot } = cmd.opts();
-    let graph: RequirementsTraceabilityExtension["graph"];
-
-    if (snapshot && queryCommand.getOptionValueSource("input") === "cli") {
-      console.error(chalk.red("Use either --input or --snapshot, not both"));
-      process.exit(1);
-    }
-
-    if (snapshot) {
-      try {
-        const data = deserializeSnapshot(
-          readFileSync(resolve(process.cwd(), snapshot), "utf8"),
-        );
-        const extension = await createExtension({});
-        for (const item of data.items) extension.graph.addItem(item);
-        for (const relationship of data.relationships) {
-          extension.graph.addRelationship(relationship);
-        }
-        graph = extension.graph;
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(chalk.red(`Error loading graph snapshot: ${message}`));
-        process.exit(1);
-      }
-    } else {
-      graph = (await buildQueryGraph(cmd)).graph;
-    }
+    const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
 
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1279,34 +1329,7 @@ queryProgram
   .option("--snapshot <path>", "Read a canonical site-graph snapshot")
   .action(async (role: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const queryCommand = cmd.parent;
-    const { snapshot } = cmd.opts();
-    let graph: RequirementsTraceabilityExtension["graph"];
-
-    if (snapshot && queryCommand.getOptionValueSource("input") === "cli") {
-      console.error(chalk.red("Use either --input or --snapshot, not both"));
-      process.exit(1);
-    }
-
-    if (snapshot) {
-      try {
-        const data = deserializeSnapshot(
-          readFileSync(resolve(process.cwd(), snapshot), "utf8"),
-        );
-        const extension = await createExtension({});
-        for (const item of data.items) extension.graph.addItem(item);
-        for (const relationship of data.relationships) {
-          extension.graph.addRelationship(relationship);
-        }
-        graph = extension.graph;
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(chalk.red(`Error loading graph snapshot: ${message}`));
-        process.exit(1);
-      }
-    } else {
-      graph = (await buildQueryGraph(cmd)).graph;
-    }
+    const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
 
     // Current items of the role, in document order: sourceFile then line.
     // Document filter matches by path-segment suffix, so `--document
@@ -1371,34 +1394,7 @@ queryProgram
   .option("--snapshot <path>", "Read a canonical site-graph snapshot")
   .action(async (id: string, role: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const queryCommand = cmd.parent;
-    const { snapshot } = cmd.opts();
-    let graph: RequirementsTraceabilityExtension["graph"];
-
-    if (snapshot && queryCommand.getOptionValueSource("input") === "cli") {
-      console.error(chalk.red("Use either --input or --snapshot, not both"));
-      process.exit(1);
-    }
-
-    if (snapshot) {
-      try {
-        const data = deserializeSnapshot(
-          readFileSync(resolve(process.cwd(), snapshot), "utf8"),
-        );
-        const extension = await createExtension({});
-        for (const item of data.items) extension.graph.addItem(item);
-        for (const relationship of data.relationships) {
-          extension.graph.addRelationship(relationship);
-        }
-        graph = extension.graph;
-      } catch (error: unknown) {
-        const message = error instanceof Error ? error.message : String(error);
-        console.error(chalk.red(`Error loading graph snapshot: ${message}`));
-        process.exit(1);
-      }
-    } else {
-      graph = (await buildQueryGraph(cmd)).graph;
-    }
+    const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
 
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1422,7 +1418,7 @@ queryProgram
   )
   .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));
@@ -1455,7 +1451,7 @@ queryProgram
   .option("--role <role>", "Filter by role")
   .action(async (options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     const orphans = graph
       .getAllItems()
@@ -1486,7 +1482,7 @@ queryProgram
   .option("--role <role>", "Filter by role")
   .action(async (options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     const orphaned = graph
       .getAllItems()
@@ -1518,7 +1514,7 @@ queryProgram
   .description("Find the shortest relationship path between two items")
   .action(async (from: string, to: string, _options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     if (!graph.getItem(from)) {
       console.error(chalk.red(`Item not found: ${from}`));
@@ -1567,7 +1563,7 @@ supersessionProgram
   .option("--impact", "Include the transitive impact radius")
   .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
-    const extension = await buildQueryGraph(cmd);
+    const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
       console.error(chalk.red(`Item not found: ${id}`));

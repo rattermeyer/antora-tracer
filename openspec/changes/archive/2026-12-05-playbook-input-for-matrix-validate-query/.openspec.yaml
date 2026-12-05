@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-05
+goal: Let matrix, validate, and query read an Antora playbook so a multi-source
+  project runs each command over the whole graph, with validate refusing to pass
+  over an empty harvest
