@@ -1368,4 +1368,102 @@ Content.
       expect(hit).to.equal(false);
     });
   });
+
+  describe("--json flag", () => {
+    const cliPath = path.join(__dirname, "..", "src", "cli.js");
+
+    function runCmd(args: string[]): {
+      stdout: string;
+      stderr: string;
+      status: number;
+    } {
+      const res = spawnSync("node", [cliPath, ...args], { encoding: "utf8" });
+      return {
+        stdout: res.stdout ?? "",
+        stderr: res.stderr ?? "",
+        status: res.status ?? -1,
+      };
+    }
+
+    it("matrix --json emits the JSON document to stdout", () => {
+      const dir = path.join(__dirname, "temp-json-flag");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "a.adoc"),
+        '[#REQ-001, item, role=requirement, title="A"]\n--\nBody.\n--\n',
+      );
+      try {
+        const res = runCmd([
+          "matrix",
+          "-i",
+          dir,
+          "-t",
+          "requirements-to-design",
+          "--preset",
+          "requirements-engineering",
+          "--json",
+        ]);
+        expect(res.status, res.stderr).to.equal(0);
+        const parsed = JSON.parse(res.stdout);
+        expect(parsed).to.have.property("name");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("matrix --json wins over a conflicting -f csv", () => {
+      const dir = path.join(__dirname, "temp-json-flag-2");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "a.adoc"),
+        '[#REQ-001, item, role=requirement, title="A"]\n--\nBody.\n--\n',
+      );
+      try {
+        const res = runCmd([
+          "matrix",
+          "-i",
+          dir,
+          "-t",
+          "requirements-to-design",
+          "--preset",
+          "requirements-engineering",
+          "--json",
+          "-f",
+          "csv",
+        ]);
+        expect(res.status, res.stderr).to.equal(0);
+        // Parses as JSON, so it is not CSV despite -f.
+        expect(() => JSON.parse(res.stdout)).to.not.throw();
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("process --json writes the JSON report", () => {
+      const dir = path.join(__dirname, "temp-json-flag-3");
+      const out = path.join(dir, "out");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "a.adoc"),
+        '[#REQ-001, item, role=requirement, title="A"]\n--\nBody.\n--\n',
+      );
+      try {
+        const res = runCmd(["process", "-i", dir, "-o", out, "--json"]);
+        expect(res.status, res.stderr).to.equal(0);
+        const written = JSON.parse(
+          fs.readFileSync(path.join(out, "traceability.json"), "utf8"),
+        );
+        expect(written).to.have.property("items");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("lists --json in matrix and process help", () => {
+      for (const command of ["matrix", "process"]) {
+        const res = runCmd([command, "--help"]);
+        expect(res.stdout, command).to.include("--json");
+      }
+    });
+  });
 });

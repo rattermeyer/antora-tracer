@@ -307,12 +307,15 @@ program
     "./output",
   )
   .option("-f, --format <format>", "Output format: html, csv, or json", "html")
+  .option("--json", "Output machine-readable JSON (alias for -f json)")
   .action(async (options) => {
     status(chalk.blue("Processing requirements traceability..."));
     if (!options.input) {
       console.error(chalk.red("Error: Input file or directory is required"));
       process.exit(1);
     }
+    // `--json` names the format unambiguously, so it wins over `-f`.
+    const format = options.json ? "json" : options.format;
     const extension = await createExtension(options);
     try {
       const adocFiles = collectAdocFiles(options.input);
@@ -337,7 +340,7 @@ program
         ),
       );
       let output: string;
-      if (options.format === "json") {
+      if (format === "json") {
         output = JSON.stringify(
           {
             items: result.result.items,
@@ -347,7 +350,7 @@ program
           null,
           2,
         );
-      } else if (options.format === "csv") {
+      } else if (format === "csv") {
         const lines = ["id,role,title"];
         for (const item of result.result.items) {
           const escapedTitle = item.title.includes(",")
@@ -368,15 +371,12 @@ program
       if (isDryRun(options)) {
         console.log(
           chalk.yellow(
-            `[DRY RUN] Would write output to: ${resolve(options.output, `traceability.${options.format}`)}`,
+            `[DRY RUN] Would write output to: ${resolve(options.output, `traceability.${format}`)}`,
           ),
         );
       } else {
         ensureDirectory(options.output);
-        const outputPath = resolve(
-          options.output,
-          `traceability.${options.format}`,
-        );
+        const outputPath = resolve(options.output, `traceability.${format}`);
         const stream = createWriteStream(outputPath);
         stream.write(output);
         stream.end();
@@ -400,6 +400,7 @@ program
   .option("-f, --format <format>", "Output format: csv, html, or json", "csv")
   .option("-o, --output <path>", "Output file path (defaults to stdout)")
   .option("--templates <path>", "Custom templates directory")
+  .option("--json", "Output machine-readable JSON (alias for -f json)")
   .action(async (playbook, options) => {
     status(chalk.blue("Generating traceability matrix..."));
     if (options.input && playbook) {
@@ -408,6 +409,8 @@ program
       );
       process.exit(1);
     }
+    // `--json` names the format unambiguously, so it wins over `-f`.
+    const format = options.json ? "json" : options.format;
     const extension = await createExtension(options);
     try {
       let output: string;
@@ -438,9 +441,9 @@ program
         },
       );
       const matrix = generator.generateMatrix(matrixName);
-      if (options.format === "html") {
+      if (format === "html") {
         output = generator.exportToHTML(matrix);
-      } else if (options.format === "json") {
+      } else if (format === "json") {
         output = JSON.stringify(matrix, null, 2);
       } else {
         output = generator.exportToCSV(matrix);

@@ -80,6 +80,10 @@ npx antora-tracer process -i requirements.adoc --config ./traceability.yml
 | string
 | Output format: `html`, `csv`, `json` (default: `html`)
 
+| `--json`
+| flag
+| Output machine-readable JSON; alias for `-f json`, and wins when both are given
+
 | `--preset <name>`
 | string
 | Built-in preset name
@@ -123,6 +127,10 @@ It needs a git worktree with at least one commit, and the Antora modules must be
 | `-f, --format <format>`
 | string
 | Output format: `csv`, `html`, `json` (default: `csv`)
+
+| `--json`
+| flag
+| Output machine-readable JSON; alias for `-f json`, and wins when both are given
 
 | `-o, --output <path>`
 | string
