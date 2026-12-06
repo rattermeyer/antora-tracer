@@ -2,6 +2,22 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [0.38.0] — 2026-12-06
+
+### Added
+- The CLI has a machine-observable failure contract. Every command now exits `0` on success, `1` when it ran and found a problem (an unknown item ID, failing validation, a lint error), or `2` when the invocation itself was rejected (an unknown option, a missing required option, two mutually exclusive graph sources). The code is chosen by the failure class, not by the individual command.
+- With `--json`, a failed command writes one JSON object to standard error — `{code, message, context}` — where `code` is a stable identifier a caller can branch on without matching message text. `validate`, `stats`, `seed`, and `next-id` now accept `--json` too.
+- `role-guidance` accepts `--json`, emitting the resolved guidance as an object (`role`, `page`, `idPrefix`, and `content` with `--content`) instead of the prose `page:` / `idPrefix:` lines. The bundled `write-item` agent skill parses that object.
+- A `schema` command dumps the full command tree as JSON — every command's arguments, options, fixed choices, and whether it accepts `--json`, plus the exit-code vocabulary. Built from the registered commander tree, so it cannot drift from the commands that exist.
+- `archive` and `remove` honor the global `--dry-run`: they report the planned move or removal, change no file, and skip the confirmation prompt, so a lifecycle change can be rehearsed before it is committed to.
+
+### Changed
+- **Breaking:** a rejected invocation now exits `2`, not `1`. `1` is reserved for a completed run that reported a problem. A script that checked `exit != 0` is unaffected; one that assumed every failure is `1` must adopt the class-based codes.
+- **Breaking:** on failure under `--json`, the human-readable message on standard error is replaced by the JSON error envelope. A consumer that grepped the colored stderr text sees the envelope instead. Standard output is unchanged — it still carries only a command's success document, or nothing.
+
+### Fixed
+- The `cross-spawn` command-injection advisories (critical and high) and a lower `minimatch` advisory are resolved by pinning patched transitive versions in the workspace overrides. Both were dev-only paths with no runtime reach.
+
 ## [0.37.0] — 2026-12-06
 
 ### Added
