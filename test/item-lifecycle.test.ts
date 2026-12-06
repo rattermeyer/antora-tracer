@@ -218,6 +218,48 @@ supersedes:DEC-900[]
       expect(superseded).to.include("[#DEC-900, item");
       expect(superseded).to.include("Decided long ago.");
     });
+
+    it("reports the planned move under --dry-run without changing files", () => {
+      const before = readIndex();
+      const res = runCli(["archive", "REQ-042", "-i", TEST_DIR, "--dry-run"]);
+      expect(res.status, res.stderr).to.equal(0);
+      expect(res.stdout).to.include("DRY RUN");
+      expect(res.stdout).to.include("Would archive REQ-042");
+      expect(res.stdout).to.include("superseded.adoc");
+      // Byte-identical: nothing written, nothing created.
+      expect(readIndex()).to.equal(before);
+      expect(fs.existsSync(path.join(TEST_DIR, "superseded.adoc"))).to.be.false;
+    });
+
+    it("reports the source-file removal under --dry-run without deleting it", () => {
+      const partialDir = path.join(TEST_DIR, "partials", "requirements");
+      fs.mkdirSync(partialDir, { recursive: true });
+      const loneSource = path.join(partialDir, "REQ-042-old.adoc");
+      const loneBlock = `[#REQ-042, item, role=requirement, title="Old"]
+--
+Old requirement.
+--
+`;
+      fs.writeFileSync(loneSource, loneBlock);
+      fs.writeFileSync(
+        path.join(TEST_DIR, "index.adoc"),
+        `= Test
+
+[#REQ-043, item, role=requirement, title="New"]
+--
+New requirement.
+
+supersedes:REQ-042[]
+--
+`,
+      );
+
+      const res = runCli(["archive", "REQ-042", "-i", TEST_DIR, "--dry-run"]);
+      expect(res.status, res.stderr).to.equal(0);
+      expect(res.stdout).to.include("Would remove the now-empty source file");
+      expect(fs.existsSync(loneSource)).to.be.true;
+      expect(fs.readFileSync(loneSource, "utf8")).to.equal(loneBlock);
+    });
   });
 
   describe("remove", () => {
@@ -251,6 +293,26 @@ supersedes:DEC-900[]
       const res = runCli(["remove", "REQ-043", "-i", TEST_DIR]);
       expect(res.status).to.equal(1);
       expect(res.stderr).to.include("neither orphaned nor isolated");
+    });
+
+    it("reports the planned removal under --dry-run without prompting or changing files", () => {
+      const before = readIndex();
+      // No stdin: a real run would block on the prompt, a dry run must not.
+      const res = runCli(["remove", "REQ-042", "-i", TEST_DIR, "--dry-run"]);
+      expect(res.status, res.stderr).to.equal(0);
+      expect(res.stdout).to.include("DRY RUN");
+      expect(res.stdout).to.include("Would remove REQ-042");
+      expect(res.stdout).to.not.include("Remove REQ-042?");
+      expect(readIndex()).to.equal(before);
+    });
+
+    it("does not prompt for an isolated item under --dry-run", () => {
+      const before = readIndex();
+      const res = runCli(["remove", "REQ-100", "-i", TEST_DIR, "--dry-run"]);
+      expect(res.status, res.stderr).to.equal(0);
+      expect(res.stdout).to.include("Would remove REQ-100");
+      expect(res.stdout).to.not.include("Type the ID to confirm");
+      expect(readIndex()).to.equal(before);
     });
   });
 });
