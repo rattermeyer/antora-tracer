@@ -51,7 +51,7 @@
   "dependencies": {
     "@asciidoctor/core": "~2.2.9",
     "chalk": "^6.0.1",
-    "commander": "^12.1.0",
+    "commander": "^15.1.0",
     "dotenv": "^18.0.10",
     "js-yaml": "^5.5.1",
     "mustache": "^4.2.0"
@@ -74,7 +74,7 @@
     "c8": "^12.0.0",
     "chai": "^5.1.1",
     "chalk": "^6.0.1",
-    "commander": "^12.1.0",
+    "commander": "^15.1.0",
     "downdoc": "^1.1.0-stable",
     "mocha": "^12.0.3",
     "nyc": "^18.0.0",
