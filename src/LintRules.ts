@@ -270,6 +270,76 @@ const prefixMismatch: LintRule = {
   },
 };
 
+const deadEndRole: LintRule = {
+  name: "role-no-relations",
+  severity: "warning",
+  scope: "both",
+  // A role no `relations` entry names as a source or a target can never carry
+  // an edge, so every item of that role is unreachable by traceability. Legal,
+  // and no other surface reports the declaration.
+  check({ configLoader }) {
+    const config = configLoader?.getConfig();
+    const relations = config?.relations;
+    if (!config || !relations) return [];
+
+    const connected = new Set<string>();
+    for (const [source, targets] of Object.entries(relations)) {
+      connected.add(source.toLowerCase());
+      for (const target of Object.keys(targets)) {
+        connected.add(target.toLowerCase());
+      }
+    }
+
+    return config.roles
+      .filter((role) => !connected.has(role.toLowerCase()))
+      .map((role) => ({
+        message: `Role '${role}' is declared but no 'relations' entry names it as a source or a target, so no item of that role can carry a relationship.`,
+      }));
+  },
+};
+
+const unusedRelationType: LintRule = {
+  name: "relation-type-unused",
+  severity: "info",
+  scope: "both",
+  // A declared type the graph never authors is either dead configuration or a
+  // modelling gap. Compares declared *primaries* (with their reverses) against
+  // the stored edges; an auto-derived reverse name is not a declaration.
+  check({ graph, configLoader }) {
+    const config = configLoader?.getConfig();
+    const relations = config?.relations;
+    if (!config || !relations) return [];
+
+    // Declared primaries, keyed by lowercased spelling, with the reverse that
+    // exercises each.
+    const declared = new Map<string, { type: string; reverse: string }>();
+    for (const targets of Object.values(relations)) {
+      for (const typeMap of Object.values(targets)) {
+        for (const [primary, def] of Object.entries(typeMap)) {
+          declared.set(primary.toLowerCase(), {
+            type: primary,
+            reverse: (def.reverse ?? "").toLowerCase(),
+          });
+        }
+      }
+    }
+
+    const stored = new Set(
+      graph.getAllRelationships().map((rel) => rel.type.toLowerCase()),
+    );
+
+    const findings: LintFinding[] = [];
+    for (const [key, { type, reverse }] of declared) {
+      if (stored.has(key)) continue;
+      if (reverse && stored.has(reverse)) continue;
+      findings.push({
+        message: `Relation type '${type}' is declared in 'relations' but no item authors it, so the declaration is never exercised.`,
+      });
+    }
+    return findings;
+  },
+};
+
 // ============================================================================
 // Catalogue
 // ============================================================================
@@ -284,6 +354,8 @@ export const LINT_RULES: readonly LintRule[] = [
   missingGuidancePage,
   unreachableValidationStatus,
   emptyMatrixRows,
+  deadEndRole,
+  unusedRelationType,
   prefixMismatch,
 ];
 

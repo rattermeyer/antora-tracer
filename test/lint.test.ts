@@ -423,4 +423,154 @@ describe("authoring lint catalogue", () => {
       expect(lintGraph({ graph })).to.deep.equal([]);
     });
   });
+
+  describe("role-no-relations", () => {
+    it("reports a declared role no relations entry names", () => {
+      const { loader, dir } = configFrom(
+        [
+          "roles: [requirement, constraint]",
+          "relations:",
+          "  requirement:",
+          "    requirement:",
+          "      refines:",
+          "        reverse: refined_by",
+        ].join("\n"),
+      );
+      try {
+        const graph = new TraceabilityGraph(loader);
+        graph.addItem(item("REQ-001", "requirement"));
+
+        const found = lintGraph({ graph, configLoader: loader });
+        const hits = found.filter((f) => f.rule === "role-no-relations");
+        expect(hits).to.have.lengthOf(1);
+        expect(hits[0]!.message).to.include("constraint");
+        expect(hits[0]!.severity).to.equal("warning");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("stays quiet for a role named only as a target", () => {
+      const { loader, dir } = configFrom(
+        [
+          "roles: [requirement, targetonly]",
+          "relations:",
+          "  requirement:",
+          "    targetonly:",
+          "      refines:",
+          "        reverse: refined_by",
+        ].join("\n"),
+      );
+      try {
+        const graph = new TraceabilityGraph(loader);
+        graph.addItem(item("REQ-001", "requirement"));
+
+        expect(rules(lintGraph({ graph, configLoader: loader }))).to.not.include(
+          "role-no-relations",
+        );
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("reports every role when no relations are declared", () => {
+      const { loader, dir } = configFrom("roles: [requirement, design]\n");
+      try {
+        const graph = new TraceabilityGraph(loader);
+        graph.addItem(item("REQ-001", "requirement"));
+
+        const hits = lintGraph({ graph, configLoader: loader }).filter(
+          (f) => f.rule === "role-no-relations",
+        );
+        expect(hits).to.have.lengthOf(2);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
+
+  describe("relation-type-unused", () => {
+    it("reports a declared type the graph never authors", () => {
+      const { loader, dir } = configFrom(
+        [
+          "roles: [requirement]",
+          "relations:",
+          "  requirement:",
+          "    requirement:",
+          "      refines:",
+          "        reverse: refined_by",
+          "      conflicts_with:",
+          "        reverse: conflicts_with",
+        ].join("\n"),
+      );
+      try {
+        const graph = new TraceabilityGraph(loader);
+        graph.addItem(item("REQ-001", "requirement"));
+        graph.addItem(item("REQ-002", "requirement"));
+        graph.addRelationship(rel("REQ-001", "REQ-002", "refines"));
+
+        const hits = lintGraph({ graph, configLoader: loader }).filter(
+          (f) => f.rule === "relation-type-unused",
+        );
+        expect(hits).to.have.lengthOf(1);
+        expect(hits[0]!.message).to.include("conflicts_with");
+        expect(hits[0]!.severity).to.equal("info");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("counts a type whose declared reverse is stored as used", () => {
+      const { loader, dir } = configFrom(
+        [
+          "roles: [requirement]",
+          "relations:",
+          "  requirement:",
+          "    requirement:",
+          "      refines:",
+          "        reverse: refined_by",
+        ].join("\n"),
+      );
+      try {
+        const graph = new TraceabilityGraph(loader);
+        graph.addItem(item("REQ-001", "requirement"));
+        graph.addItem(item("REQ-002", "requirement"));
+        // Author the reverse spelling directly; canonicalization may flip it,
+        // but the rule must count either spelling as use.
+        graph.addRelationship(rel("REQ-002", "REQ-001", "refined_by"));
+
+        expect(
+          rules(lintGraph({ graph, configLoader: loader })),
+        ).to.not.include("relation-type-unused");
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+
+    it("does not report an auto-derived reverse name as an unused declaration", () => {
+      const { loader, dir } = configFrom(
+        [
+          "roles: [design, requirement]",
+          "relations:",
+          "  design:",
+          "    requirement:",
+          "      addresses:",
+          "        reverse: addressed_by",
+        ].join("\n"),
+      );
+      try {
+        const graph = new TraceabilityGraph(loader);
+        graph.addItem(item("ARC-001", "design"));
+        graph.addItem(item("REQ-001", "requirement"));
+        graph.addRelationship(rel("ARC-001", "REQ-001", "addresses"));
+
+        const hits = lintGraph({ graph, configLoader: loader }).filter(
+          (f) => f.rule === "relation-type-unused",
+        );
+        expect(hits).to.deep.equal([]);
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    });
+  });
 });

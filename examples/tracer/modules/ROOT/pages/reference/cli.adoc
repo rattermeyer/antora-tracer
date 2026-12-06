@@ -268,9 +268,19 @@ The command exits non-zero on any error, or when the number of warnings exceeds 
 | `matrix-row-role-empty`
 | warning
 | A matrix whose row role has no items, so it renders empty
+
+| `role-no-relations`
+| warning
+| A role declared in `roles` that no `relations` entry names as a source or a target, so no item of that role can carry a relationship
+
+| `relation-type-unused`
+| info
+| A relation type declared in `relations` that no item authors, so the declaration is never exercised
 |===
 
 Two conditions are deliberately not linted: an isolated item (`query isolated` already answers it) and a superseded item's status (ADR-0009 derives superseded state from the link, so an authored status would be a second source of truth).
+
+`role-no-relations` and `relation-type-unused` report the *declaration*, not the items: a role with no relations and a type nothing authors are both legal, so they are not `validate` errors, and `query isolated` answers the item-level question separately. A dead-end role is a warning and an unused type is informational, so neither fails a run unless the project raises `--max-warnings`.
 
 === Fixing
 
