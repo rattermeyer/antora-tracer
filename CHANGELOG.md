@@ -2,6 +2,19 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [0.39.0] — 2026-12-06
+
+### Added
+- `export neo4j` accepts `--json`, emitting the export result — format, output directory, node and relationship counts, and the file paths written — as one object on standard output, so a Neo4j ingest pipeline reads the result instead of scraping the human receipt. With `--dry-run` it reports the planned export and writes nothing.
+
+### Changed
+- **Breaking:** the project now builds on **Antora 3.2** and **js-yaml 5**, moving all seven `@antora/*` core packages to 3.2.3, `@antora/assembler` and `@antora/pdf-extension` to 1.0.1, and `js-yaml` to 5.x. Antora 3.1 and js-yaml 5 are mutually exclusive, as are Antora 3.2 and js-yaml 4, so the line and the parser moved together. The `@antora/assembler` patch is removed: Antora 3.2 stops nulling `componentVersion.files`, which is what the patch worked around (ADR-013 is superseded). The extension's build output is unchanged.
+- **Breaking:** the package declares `"engines": { "node": ">=22.12.0" }`. It previously declared no engine floor, so a consumer on an older Node could install it and fail at load; the floor is set by the current dependency requirements (commander 15 needs 22.12).
+- **Breaking:** `commander` moves from 12 to 15, `chalk` from 5 to 6, and `dotenv` from 17 to 18. The CLI's error contract — exit codes and the `--json` envelope — is unaffected; it was verified against commander 15.
+
+### Fixed
+- An empty or comment-only `traceability.yml` is treated as an empty configuration rather than throwing, since js-yaml 5 raises on empty input where 4.x returned `undefined`.
+
 ## [0.38.0] — 2026-12-06
 
 ### Added
