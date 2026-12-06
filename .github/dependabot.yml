@@ -26,3 +26,13 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    ignore:
+      # @antora/asciidoc-loader (Antora 3.x, up to 3.2.3) pins @asciidoctor/core
+      # to ~2.2. A 3.x direct dependency would install a second Asciidoctor
+      # instance alongside Antora's own 2.2 copy, and its types drop the
+      # namespace the tests import. Stay on the 2.2 line Antora is built on;
+      # revisit only when the project moves to an Antora that pins asciidoctor
+      # 3.x. Dependabot rewrites the range (^2.2.7 -> ^3.0.4), so a ceiling in
+      # package.json does not stop the major bump.
+      - dependency-name: "@asciidoctor/core"
+        update-types: ["version-update:semver-major"]
