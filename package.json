@@ -54,13 +54,13 @@
     "mustache": "^4.2.0"
   },
   "devDependencies": {
-    "@antora/asciidoc-loader": "3.1.15",
+    "@antora/asciidoc-loader": "3.2.3",
     "@antora/assembler": "1.0.0-beta.20",
-    "@antora/cli": "3.1",
+    "@antora/cli": "3.2",
     "@antora/lunr-extension": "^1.0.0-alpha.13",
-    "@antora/navigation-builder": "3.1.15",
+    "@antora/navigation-builder": "3.2.3",
     "@antora/pdf-extension": "1.0.0-beta.20",
-    "@antora/site-generator": "3.1",
+    "@antora/site-generator": "3.2",
     "@biomejs/biome": "^2.5.5",
     "@istanbuljs/nyc-config-typescript": "^1.0.2",
     "@types/chai": "^5.2.3",
