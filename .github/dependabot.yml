@@ -9,3 +9,20 @@ updates:
       interval: "weekly"
     commit-message:
       prefix: "ci"
+
+  # npm covers the whole pnpm workspace (core + id-server share one root
+  # lockfile), so a single entry at "/" reaches both packages' manifests.
+  #
+  # Read the inbound PR against the override policy in `pnpm-workspace.yaml`:
+  # an override wins over a bumped package.json entry, so a bump for an
+  # overridden package can be a silent no-op, and Dependabot does not update
+  # `pnpm-workspace.yaml` overrides or always preserve the lockfile's
+  # `overrides` header (dependabot-core #16529, #16232). Every npm PR must pass
+  # `pnpm install --frozen-lockfile` before merge.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "build"
+      include: "scope"
