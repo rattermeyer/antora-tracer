@@ -22,6 +22,15 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
+      # Advisory guard for the transitive pins in pnpm-workspace.yaml that
+      # Dependabot cannot see (it only proposes updates for direct deps, and
+      # the security pins are dev-only transitive packages). Not --prod: the
+      # pinned packages live on dev paths, so a production-only audit would
+      # never look at them. High and critical fail; the two deferred moderate
+      # glob advisories stay visible without reddening the build.
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
+
       - name: Type Check
         run: pnpm exec tsc --noEmit
 
