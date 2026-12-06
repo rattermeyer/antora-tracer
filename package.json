@@ -46,7 +46,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@asciidoctor/core": "^2.2.7",
+    "@asciidoctor/core": "^3.0.4",
     "chalk": "^5.6.2",
     "commander": "^12.1.0",
     "dotenv": "^17.4.2",
