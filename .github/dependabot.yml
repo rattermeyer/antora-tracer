@@ -26,13 +26,41 @@ updates:
     commit-message:
       prefix: "build"
       include: "scope"
+    groups:
+      # The Antora core packages that must ship as one line — a site generator
+      # refuses to mix 3.1 and 3.2, so a per-package PR would leave the graph
+      # split (e.g. cli 3.2 beside site-generator 3.1). One grouped PR moves
+      # them together. The patched pair (assembler, pdf-extension) and the
+      # patched lunr-extension are excluded here and ignored below: they are
+      # version-coupled to patch files and must move by hand.
+      antora:
+        patterns:
+          - "@antora/asciidoc-loader"
+          - "@antora/cli"
+          - "@antora/navigation-builder"
+          - "@antora/site-generator"
     ignore:
-      # @antora/asciidoc-loader (Antora 3.x, up to 3.2.3) pins @asciidoctor/core
-      # to ~2.2. A 3.x direct dependency would install a second Asciidoctor
-      # instance alongside Antora's own 2.2 copy, and its types drop the
-      # namespace the tests import. Stay on the 2.2 line Antora is built on;
-      # revisit only when the project moves to an Antora that pins asciidoctor
-      # 3.x. Dependabot rewrites the range (^2.2.7 -> ^3.0.4), so a ceiling in
-      # package.json does not stop the major bump.
+      # @antora/asciidoc-loader (every Antora 3.x, up to 3.2.3) pins
+      # @asciidoctor/core to ~2.2. A 3.x direct dependency installs a second
+      # Asciidoctor instance beside Antora's own 2.2 copy, and its types drop
+      # the namespace the tests import. Dependabot rewrites the range, so the
+      # ceiling in package.json does not stop the bump; this does. (security
+      # updates are unaffected.)
       - dependency-name: "@asciidoctor/core"
         update-types: ["version-update:semver-major"]
+      # js-yaml is the one workspace *override* that is also a direct dep. An
+      # override wins over a bumped package.json entry, and Dependabot neither
+      # updates the override nor always keeps the lockfile's `overrides`
+      # header (dependabot-core #16529, #16232). A PR that bumps it is a
+      # silent no-op or a lockfile corruption. Move it by hand with the
+      # override, in one commit.
+      - dependency-name: "js-yaml"
+        update-types: ["version-update:semver-major"]
+      # The two patchedDependencies keys are version-pinned; bumping either
+      # package past the pinned version silently drops the patch (pnpm keys it
+      # to an exact version). A new version needs a regenerated patch and a
+      # matching key, not an automated bump. pdf-extension is held with the
+      # assembler it drags in, so the patched pair moves together by hand.
+      - dependency-name: "@antora/assembler"
+      - dependency-name: "@antora/lunr-extension"
+      - dependency-name: "@antora/pdf-extension"
