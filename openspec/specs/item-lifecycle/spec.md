@@ -8,6 +8,7 @@ Provide source-mutating CLI commands for the supersession lifecycle: `archive` m
 
 ### Requirement: archive moves a superseded item to the module's superseded page
 The CLI SHALL provide `archive <ID>` that moves a superseded item's full block to a `superseded.adoc` page in the same module as the source file. When the archived block was the source file's only content, the CLI SHALL remove the now-empty source file, so the block is moved rather than copied.
+Under `--dry-run` the command SHALL report the planned move and make no file change.
 
 #### Scenario: Superseded item is archived
 - **WHEN** REQ-129 is superseded
@@ -35,8 +36,15 @@ The CLI SHALL provide `archive <ID>` that moves a superseded item's full block t
 - **WHEN** the given ID does not exist in the graph
 - **THEN** `archive` SHALL report an error and make no file change
 
+#### Scenario: Dry run reports the move without changing files
+- **WHEN** `archive REQ-129 --dry-run` runs on a superseded item
+- **THEN** it SHALL report the source file and the `superseded.adoc` destination it would use
+- **AND** no file SHALL be created, modified, or removed
+- **AND** it SHALL exit `0`
+
 ### Requirement: remove deletes an orphaned item
 The CLI SHALL provide `remove <ID>` that deletes an orphaned item's block after a normal confirmation prompt. An item is orphaned when it is superseded and no functional (non-history) relationship involves it at either endpoint.
+Under `--dry-run` the command SHALL report the planned removal and make no file change, and SHALL NOT prompt.
 
 #### Scenario: Orphaned item is removed after confirmation
 - **WHEN** REQ-042 is orphaned (superseded, no functional links at either endpoint)
@@ -50,6 +58,13 @@ The CLI SHALL provide `remove <ID>` that deletes an orphaned item's block after 
 #### Scenario: Non-orphaned item is rejected
 - **WHEN** REQ-042 is superseded but still referenced by a functional link
 - **THEN** `remove REQ-042` SHALL report an error and make no file change
+
+#### Scenario: Dry run reports the removal without prompting or changing files
+- **WHEN** `remove <ID> --dry-run` runs on an orphaned or isolated item
+- **THEN** it SHALL report the source file and the block it would remove
+- **AND** it SHALL NOT prompt for confirmation
+- **AND** no file SHALL change
+- **AND** it SHALL exit `0`
 
 ### Requirement: remove deletes an isolated item with a stronger confirmation
 The CLI SHALL provide a path to delete an isolated item's block only after the user types the item ID verbatim.
@@ -69,7 +84,12 @@ The CLI SHALL provide a path to delete an isolated item's block only after the u
 
 ### Requirement: Block extent is detected before mutation
 Before mutating a file, the CLI SHALL locate the item's full block from its `[#ID, item, …]` header to the matching closing `--` delimiter, and SHALL refuse to mutate when the extent is ambiguous.
+A dry run SHALL perform the same extent detection, so a rehearsal fails on a malformed block exactly as a real run would.
 
 #### Scenario: Malformed block is refused
 - **WHEN** the closing delimiter cannot be found
 - **THEN** the command SHALL report an error and make no file change
+
+#### Scenario: Malformed block is refused under dry run too
+- **WHEN** `archive <ID> --dry-run` or `remove <ID> --dry-run` cannot locate the block extent
+- **THEN** the command SHALL report the same error as a real run and make no file change
