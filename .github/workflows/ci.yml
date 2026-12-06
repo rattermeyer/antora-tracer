@@ -40,6 +40,14 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # The example site's playbook loads antora-vale-extension, which aborts
+      # the build when the `vale` binary is absent — so CI needs it on PATH,
+      # the same install pages.yml uses.
+      - name: Install Vale
+        run: |
+          curl -sfL https://github.com/errata-ai/vale/releases/download/v3.15.1/vale_3.15.1_Linux_64-bit.tar.gz | tar xz -C /usr/local/bin vale
+          vale --version
+
       # The unit tests stub the extension's Antora host, so they cannot catch an
       # extension/Antora incompatibility — a Dependabot bump that splits the
       # Antora line will pass `Test` and fail here, at the real integration. The
