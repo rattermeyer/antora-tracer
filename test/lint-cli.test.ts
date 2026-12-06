@@ -69,13 +69,13 @@ describe("lint command", () => {
 
   it("rejects more than one graph source", () => {
     const { status, stderr } = run(["lint", "p.yml", "-i", "docs"]);
-    expect(status).to.equal(1);
+    expect(status).to.equal(2);
     expect(stderr).to.match(/only one graph source/i);
   });
 
   it("requires a graph source", () => {
     const { status, stderr } = run(["lint"]);
-    expect(status).to.equal(1);
+    expect(status).to.equal(2);
     expect(stderr).to.include("Provide a playbook, -i <dir>, or --snapshot");
   });
 
@@ -222,7 +222,7 @@ describe("lint command", () => {
         join(dir, "graph.json"),
         "--fix",
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("needs -i");
     } finally {
       rmSync(dir, { recursive: true, force: true });

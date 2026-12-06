@@ -22,7 +22,7 @@ describe("export neo4j", () => {
     const res = spawnSync("node", [cliPath, "export", "neo4j"], {
       encoding: "utf8",
     });
-    expect(res.status).to.equal(1);
+    expect(res.status).to.equal(2);
   });
 
   it("exports a playbook's complete graph to Neo4j CSV", () => {

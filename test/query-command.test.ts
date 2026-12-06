@@ -262,7 +262,7 @@ describe("Query Command", () => {
         "-i",
         TEST_DIR,
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("Use either --input or --snapshot");
     });
 
@@ -275,7 +275,7 @@ describe("Query Command", () => {
         "--playbook",
         "some-playbook.yml",
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("Use either --playbook or --snapshot");
     });
 
@@ -439,7 +439,7 @@ describe("Query Command", () => {
         SNAPSHOT_PATH,
         ...input(),
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("Use either --input or --snapshot");
     });
 
@@ -516,7 +516,7 @@ describe("Query Command", () => {
         "0",
         ...input(),
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("--distance must be a positive integer");
     });
   });
@@ -692,7 +692,7 @@ describe("Query Command", () => {
         "--input",
         TEST_DIR,
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("Use either --input or --snapshot, not both");
     });
 
@@ -811,7 +811,7 @@ describe("Query Command", () => {
         "--input",
         TEST_DIR,
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("Use either --input or --snapshot, not both");
     });
   });

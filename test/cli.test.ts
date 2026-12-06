@@ -306,7 +306,9 @@ implements:DES-001[]
         encoding: "utf8",
       });
       const out = `${res.stdout}${res.stderr}`;
-      expect(res.status, out).to.equal(1);
+      // A rejected invocation is a usage error: exit 2, per the CLI error
+      // contract, not the 1 a completed run that found a problem uses.
+      expect(res.status, out).to.equal(2);
       expect(out).to.include("-i <dir>");
       expect(out).to.include("playbook");
       expect(out).to.not.include("No validation errors found");
@@ -317,7 +319,7 @@ implements:DES-001[]
         const res = spawnSync("node", [cliPath, command], {
           encoding: "utf8",
         });
-        expect(res.status, command).to.equal(1);
+        expect(res.status, command).to.equal(2);
         expect(`${res.stdout}${res.stderr}`, command).to.include(
           "Provide -i <dir> or a playbook path",
         );
@@ -1428,21 +1430,21 @@ Content.
     it("exits non-zero with neither path, naming --from", () => {
       const res = runDiff([]);
       const out = `${res.stdout}${res.stderr}`;
-      expect(res.status, out).to.equal(1);
+      expect(res.status, out).to.equal(2);
       expect(out).to.include("--from");
     });
 
     it("exits non-zero with only --from, naming --to", () => {
       const res = runDiff(["--from", "."]);
       const out = `${res.stdout}${res.stderr}`;
-      expect(res.status, out).to.equal(1);
+      expect(res.status, out).to.equal(2);
       expect(out).to.include("--to");
     });
 
     it("exits non-zero with only --to, naming --from", () => {
       const res = runDiff(["--to", "."]);
       const out = `${res.stdout}${res.stderr}`;
-      expect(res.status, out).to.equal(1);
+      expect(res.status, out).to.equal(2);
       expect(out).to.include("--from");
     });
 
@@ -1483,7 +1485,7 @@ Content.
         "--out",
         "graph.json",
       ]);
-      expect(status).to.equal(1);
+      expect(status).to.equal(2);
       expect(stderr).to.include("unknown option");
       expect(stderr).to.include("--out");
     });
@@ -1584,6 +1586,63 @@ Content.
         const res = runCmd([command, "--help"]);
         expect(res.stdout, command).to.include("--json");
       }
+    });
+
+    it("role-guidance --json emits the resolved guidance object", () => {
+      const res = runCmd([
+        "role-guidance",
+        "requirement",
+        "--preset",
+        "requirements-engineering",
+        "--json",
+      ]);
+      expect(res.status, res.stderr).to.equal(0);
+      const parsed = JSON.parse(res.stdout);
+      expect(parsed.role).to.equal("requirement");
+      expect(parsed.page).to.match(/guidance\/requirement\.adoc$/);
+      expect(parsed.idPrefix).to.equal("REQ");
+      expect(parsed).to.not.have.property("content");
+    });
+
+    it("role-guidance --json --content includes the page body", () => {
+      const res = runCmd([
+        "role-guidance",
+        "requirement",
+        "--preset",
+        "requirements-engineering",
+        "--json",
+        "--content",
+      ]);
+      expect(res.status, res.stderr).to.equal(0);
+      const parsed = JSON.parse(res.stdout);
+      expect(parsed.content).to.be.a("string");
+      expect(parsed.content.length).to.be.greaterThan(0);
+    });
+
+    it("role-guidance --json omits idPrefix for a role that declares none", () => {
+      const res = runCmd([
+        "role-guidance",
+        "business_goal",
+        "--preset",
+        "requirements-engineering-max",
+        "--json",
+      ]);
+      expect(res.status, res.stderr).to.equal(0);
+      const parsed = JSON.parse(res.stdout);
+      expect(parsed.page).to.be.a("string");
+      expect(parsed).to.not.have.property("idPrefix");
+    });
+
+    it("role-guidance without --json keeps the prose output", () => {
+      const res = runCmd([
+        "role-guidance",
+        "requirement",
+        "--preset",
+        "requirements-engineering",
+      ]);
+      expect(res.status, res.stderr).to.equal(0);
+      expect(res.stdout).to.match(/^page: .*guidance\/requirement\.adoc$/m);
+      expect(res.stdout).to.match(/^idPrefix: REQ$/m);
     });
   });
 });

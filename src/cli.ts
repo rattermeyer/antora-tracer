@@ -15,11 +15,12 @@ import { dirname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import chalk from "chalk";
-import { Option, program } from "commander";
+import { CommanderError, Option, program } from "commander";
 import { config } from "dotenv";
 import { dump as yamlDump } from "js-yaml";
 
 import { resolveIdAllocationToken } from "./config/TraceabilityConfig.js";
+import { CliError, asCliError, fail, wantsJson } from "./CliError.js";
 import { itemBlockBoundsAtLine } from "./ItemBlockBounds.js";
 import { applyLintFixes } from "./LintFix.js";
 import { lintGraph } from "./LintRules.js";
@@ -77,6 +78,30 @@ program
     "Preview actions without writing files or making changes",
   );
 
+// Commander throws instead of exiting, so a usage error reaches the top-level
+// handler and gets the same envelope as a command failure.
+program.exitOverride();
+
+// Under --json the envelope is the only thing a caller should have to parse,
+// so Commander's own `error: …` line is suppressed; without the flag it keeps
+// printing as before. Only Commander's stderr goes through here — command
+// progress and results are unaffected.
+program.configureOutput({
+  writeErr: (str) => {
+    if (wantsJson(process.argv)) return;
+    process.stderr.write(str);
+  },
+});
+
+/** Wrap an unexpected exception as an `internal` failure (a bug, not bad input). */
+function internalError(error: unknown): CliError {
+  return new CliError({
+    cls: "internal",
+    code: "internal-error",
+    message: error instanceof Error ? error.message : String(error),
+  });
+}
+
 // Helper to create the extension
 async function createExtension(options: any) {
   const globalOpts = program.opts();
@@ -103,8 +128,11 @@ async function createExtension(options: any) {
     }
     return new RequirementsTraceabilityExtension();
   } catch (error: any) {
-    console.error(chalk.red("Error creating extension:", error.message));
-    process.exit(1);
+    throw new CliError({
+      cls: "expected",
+      code: "config-load-failed",
+      message: `Error creating extension: ${error.message}`,
+    });
   }
 }
 
@@ -185,10 +213,12 @@ function ensureDirectory(dir: string) {
     !normalizedPath.startsWith(normalizedProjectRoot + sep) &&
     normalizedPath !== normalizedProjectRoot
   ) {
-    console.error(
-      chalk.red(`Error: Output path escapes project directory: ${dir}`),
-    );
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "output-path-escapes-project",
+      message: `Error: Output path escapes project directory: ${dir}`,
+      context: { path: dir },
+    });
   }
 
   if (!existsSync(fullPath)) {
@@ -209,8 +239,12 @@ function collectAdocFiles(
   // directory. Output paths remain restricted by ensureDirectory().
 
   if (!existsSync(resolvedPath)) {
-    console.error(chalk.red(`Error: Input not found: ${inputPath}`));
-    process.exit(1);
+    throw new CliError({
+      cls: "expected",
+      code: "input-not-found",
+      message: `Error: Input not found: ${inputPath}`,
+      context: { path: inputPath },
+    });
   }
 
   const stat = statSync(resolvedPath);
@@ -322,8 +356,11 @@ program
   .action(async (options) => {
     status(chalk.blue("Processing requirements traceability..."));
     if (!options.input) {
-      console.error(chalk.red("Error: Input file or directory is required"));
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "input-required",
+        message: "Error: Input file or directory is required",
+      });
     }
     // `--json` names the format unambiguously, so it wins over `-f`.
     const format = options.json ? "json" : options.format;
@@ -394,8 +431,7 @@ program
         console.log(chalk.green(`Output written to: ${outputPath}`));
       }
     } catch (error: any) {
-      console.error(chalk.red("Processing error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -419,10 +455,11 @@ program
   .action(async (playbook, options) => {
     status(chalk.blue("Generating traceability matrix..."));
     if (options.input && playbook) {
-      console.error(
-        chalk.red("Error: Use either -i <dir> or a playbook, not both"),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "conflicting-sources",
+        message: "Error: Use either -i <dir> or a playbook, not both",
+      });
     }
     // `--json` names the format unambiguously, so it wins over `-f`.
     const format = options.json ? "json" : options.format;
@@ -438,12 +475,12 @@ program
       }
 
       if (!extension.graph.size()) {
-        console.error(
-          chalk.red(
+        throw new CliError({
+          cls: "expected",
+          code: "empty-graph",
+          message:
             "Error: No data in graph. Use -i <dir> or a playbook, or process files first",
-          ),
-        );
-        process.exit(1);
+        });
       }
 
       const matrixName = options.type || "default";
@@ -483,8 +520,7 @@ program
         }
       }
     } catch (error: any) {
-      console.error(chalk.red("Matrix generation error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -495,17 +531,22 @@ program
   )
   .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
   .option("-i, --input <path>", "Input file or directory to validate")
+  .option("--json", "Output findings as a JSON document")
   .action(async (playbook, options) => {
     status(chalk.blue("Validating requirements traceability..."));
     if (options.input && playbook) {
-      console.error(
-        chalk.red("Error: Use either -i <dir> or a playbook, not both"),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "conflicting-sources",
+        message: "Error: Use either -i <dir> or a playbook, not both",
+      });
     }
     if (!options.input && !playbook) {
-      console.error(chalk.red("Error: Provide -i <dir> or a playbook path"));
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "source-required",
+        message: "Error: Provide -i <dir> or a playbook path",
+      });
     }
     const extension = await createExtension(options);
     try {
@@ -529,13 +570,14 @@ program
         // Harvesting is the command's whole input here, so no items is a
         // failure of the command, not a clean graph.
         if (extension.getAllItems().length === 0) {
-          console.error(
-            chalk.red(
+          throw new CliError({
+            cls: "expected",
+            code: "no-items-harvested",
+            message:
               `Error: No items harvested from playbook: ${playbook}. ` +
-                "Check that its content sources resolve to a git repository with commits.",
-            ),
-          );
-          process.exit(1);
+              "Check that its content sources resolve to a git repository with commits.",
+            context: { playbook },
+          });
         }
       }
       const validation = extension.graph.validate();
@@ -543,6 +585,32 @@ program
       // the graph reports cross-file duplicates, the parser reports
       // same-file ones. Both are errors that fail the command.
       const allErrors = [...parserErrors, ...validation.errors];
+      // Parser warnings are non-fatal: they name a defect that lost content,
+      // not one that makes the graph illegal.
+      const warnings = [...parserWarnings, ...validation.warnings];
+
+      if (options.json) {
+        // A finding is a result, not an envelope failure: it goes to stdout,
+        // and its presence (errors) is what sets the exit code.
+        console.log(
+          JSON.stringify(
+            {
+              errors: allErrors,
+              warnings: warnings.map((w) => ({
+                message: w.message,
+                file: w.file,
+                line: w.line,
+              })),
+              itemCount: extension.getAllItems().length,
+              relationshipCount: extension.getAllRelationships().length,
+            },
+            null,
+            2,
+          ),
+        );
+        process.exit(allErrors.length > 0 ? 1 : 0);
+      }
+
       if (allErrors.length > 0) {
         console.log(chalk.red(`Validation Errors (${allErrors.length}):`));
         for (const error of allErrors) {
@@ -552,9 +620,6 @@ program
       } else {
         console.log(chalk.green("No validation errors found"));
       }
-      // Parser warnings are non-fatal: they name a defect that lost content,
-      // not one that makes the graph illegal.
-      const warnings = [...parserWarnings, ...validation.warnings];
       if (warnings.length > 0) {
         console.log(chalk.yellow(`Warnings (${warnings.length}):`));
         for (const warning of warnings) {
@@ -570,8 +635,7 @@ program
         ),
       );
     } catch (error: any) {
-      console.error(chalk.red("Validation error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -673,11 +737,12 @@ presetProgram
         console.log("");
       }
     } catch (_error: any) {
-      console.error(chalk.red(`Error: Preset '${name}' not found`));
-      console.error(
-        chalk.yellow(`Available presets: ${BUILT_IN_PRESETS.join(", ")}`),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "preset-not-found",
+        message: `Error: Preset '${name}' not found. Available presets: ${BUILT_IN_PRESETS.join(", ")}`,
+        context: { preset: name },
+      });
     }
   });
 
@@ -824,11 +889,12 @@ tests:IMP-001[]
         );
       }
     } catch (_error: any) {
-      console.error(chalk.red(`Error: Preset '${name}' not found`));
-      console.error(
-        chalk.yellow(`Available presets: ${BUILT_IN_PRESETS.join(", ")}`),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "preset-not-found",
+        message: `Error: Preset '${name}' not found. Available presets: ${BUILT_IN_PRESETS.join(", ")}`,
+        context: { preset: name },
+      });
     }
   });
 
@@ -848,18 +914,12 @@ configProgram
       const configPath = options.config || configLoader.getConfigPath();
 
       if (!configPath) {
-        console.error(chalk.red("Error: No configuration file found"));
-        console.log(
-          chalk.yellow(
-            "Try: antora-tracer config validate --config traceability.yml",
-          ),
-        );
-        console.log(
-          chalk.yellow(
-            "Or: antora-tracer config validate -c /path/to/config.yml",
-          ),
-        );
-        process.exit(1);
+        throw new CliError({
+          cls: "expected",
+          code: "config-not-found",
+          message:
+            "Error: No configuration file found. Try: antora-tracer config validate --config traceability.yml",
+        });
       }
 
       const config = configLoader.load(configPath);
@@ -883,9 +943,11 @@ configProgram
         ),
       );
     } catch (error: any) {
-      console.error(chalk.red("✗ Configuration validation failed:"));
-      console.error(chalk.red(error.message));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "config-invalid",
+        message: `Configuration validation failed: ${error.message}`,
+      });
     }
   });
 
@@ -915,8 +977,11 @@ exportProgram
       } else if (playbook) {
         await harvestIntoGraph(extension, playbook);
       } else {
-        console.error(chalk.red("Error: Provide -i <dir> or a playbook path"));
-        process.exit(1);
+        throw new CliError({
+          cls: "usage",
+          code: "source-required",
+          message: "Error: Provide -i <dir> or a playbook path",
+        });
       }
       if (isDryRun(options)) {
         console.log(chalk.yellow("[DRY RUN] Would export to Neo4j"));
@@ -952,8 +1017,7 @@ exportProgram
           console.log(chalk.green(`  Cypher file: ${result.cypherFile}`));
       }
     } catch (error: any) {
-      console.error(chalk.red("Export error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -964,17 +1028,22 @@ program
   )
   .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
   .option("-i, --input <path>", "Input file or directory")
+  .option("--json", "Output statistics as a JSON document")
   .action(async (playbook, options) => {
     status(chalk.blue("Traceability Statistics"));
     if (options.input && playbook) {
-      console.error(
-        chalk.red("Error: Use either -i <dir> or a playbook, not both"),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "conflicting-sources",
+        message: "Error: Use either -i <dir> or a playbook, not both",
+      });
     }
     if (!options.input && !playbook) {
-      console.error(chalk.red("Error: Provide -i <dir> or a playbook path"));
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "source-required",
+        message: "Error: Provide -i <dir> or a playbook path",
+      });
     }
     const extension = await createExtension(options);
     try {
@@ -984,6 +1053,25 @@ program
       } else {
         await harvestIntoGraph(extension, playbook);
       }
+      const allRels = extension.graph.getAllRelationships();
+      const relStats: Record<string, number> = {};
+      for (const rel of allRels) {
+        relStats[rel.type] = (relStats[rel.type] || 0) + 1;
+      }
+      if (options.json) {
+        console.log(
+          JSON.stringify(
+            {
+              byRole: extension.graph.getRoleStatistics(),
+              relationshipCount: allRels.length,
+              byRelationshipType: relStats,
+            },
+            null,
+            2,
+          ),
+        );
+        return;
+      }
       console.log("");
       console.log(chalk.green("Items by Role:"));
       const stats = extension.graph.getRoleStatistics();
@@ -992,12 +1080,7 @@ program
       }
       console.log("");
       console.log(chalk.green("Relationships:"));
-      const allRels = extension.graph.getAllRelationships();
       console.log(`  Total: ${allRels.length}`);
-      const relStats: Record<string, number> = {};
-      for (const rel of allRels) {
-        relStats[rel.type] = (relStats[rel.type] || 0) + 1;
-      }
       for (const [type, count] of Object.entries(relStats)) {
         console.log(`    ${type}: ${count}`);
       }
@@ -1015,8 +1098,7 @@ program
         }
       }
     } catch (error: any) {
-      console.error(chalk.red("Statistics error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -1029,6 +1111,7 @@ program
     "Input file or directory to scan for existing IDs",
   )
   .option("--local", "Force a local scan, ignoring any configured idAllocation")
+  .option("--json", "Output the allocated ID as a JSON object")
   .action(async (options) => {
     const extension = await createExtension(options);
     const idAllocation = extension.configLoader?.getConfig()?.idAllocation;
@@ -1040,20 +1123,22 @@ program
           token,
           options.prefix,
         );
-        console.log(nextId);
+        console.log(options.json ? JSON.stringify({ id: nextId }) : nextId);
         return;
       }
       if (!options.input) {
-        console.error(chalk.red("Error: Input file or directory is required"));
-        process.exit(1);
+        throw new CliError({
+          cls: "usage",
+          code: "input-required",
+          message: "Error: Input file or directory is required",
+        });
       }
       const adocFiles = collectAdocFiles(options.input);
       extension.processFiles(adocFiles);
       const nextId = extension.getNextId(options.prefix);
-      console.log(nextId);
+      console.log(options.json ? JSON.stringify({ id: nextId }) : nextId);
     } catch (error: any) {
-      console.error(chalk.red("Error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -1078,6 +1163,7 @@ program
   .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
   .option("-i, --input <path>", "Input file or directory to scan")
   .option("-o, --output <path>", "Output file (defaults to stdout)")
+  .option("--json", "Output the seed map as a JSON object")
   .action(async (playbook: string | undefined, options: any) => {
     const extension = await createExtension(options);
     try {
@@ -1086,10 +1172,22 @@ program
       } else if (playbook) {
         await harvestIntoGraph(extension, playbook);
       } else {
-        console.error(chalk.red("Error: Provide -i <dir> or a playbook path"));
-        process.exit(1);
+        throw new CliError({
+          cls: "usage",
+          code: "source-required",
+          message: "Error: Provide -i <dir> or a playbook path",
+        });
       }
-      const yaml = seedToYaml(extension.getPrefixMaxima());
+      const maxima = extension.getPrefixMaxima();
+      if (options.json) {
+        const prefixes: Record<string, { start: number; width: number }> = {};
+        for (const [prefix, { start, width }] of maxima) {
+          prefixes[prefix] = { start, width };
+        }
+        console.log(JSON.stringify({ prefixes }, null, 2));
+        return;
+      }
+      const yaml = seedToYaml(maxima);
       if (options.output) {
         writeFileSync(resolve(process.cwd(), options.output), yaml, "utf8");
         status(chalk.green(`Seed written to ${options.output}`));
@@ -1097,27 +1195,48 @@ program
         console.log(yaml);
       }
     } catch (error: any) {
-      console.error(chalk.red("Error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
 program
   .command("role-guidance <role>")
   .description("Resolve and report authoring guidance for a role")
+  .option("--json", "Output the resolved guidance as a JSON object")
   .option("--content", "Also output the guidance page content")
   .action(async (role: string, options: any) => {
     try {
       const extension = await createExtension(options);
       const config = extension.configLoader?.getConfig();
       if (!config) {
-        console.error(chalk.red("Error: configuration not loaded"));
-        process.exit(1);
+        throw new CliError({
+          cls: "internal",
+          code: "configuration-not-loaded",
+          message: "Error: configuration not loaded",
+        });
       }
       const guidance = config.roleGuidance?.[role.toLowerCase()];
       if (!guidance) {
-        console.error(chalk.yellow(`No guidance for role '${role}'`));
-        process.exit(1);
+        throw new CliError({
+          cls: "expected",
+          code: "role-guidance-not-found",
+          message: `No guidance for role '${role}'`,
+          context: { role },
+        });
+      }
+      if (options.json) {
+        const result: Record<string, string> = {
+          role: role.toLowerCase(),
+          page: guidance.page,
+        };
+        if (guidance.idPrefix) {
+          result.idPrefix = guidance.idPrefix;
+        }
+        if (options.content && guidance.page) {
+          result.content = readFileSync(guidance.page, "utf8");
+        }
+        console.log(JSON.stringify(result, null, 2));
+        return;
       }
       console.log(`page: ${guidance.page}`);
       if (guidance.idPrefix) {
@@ -1128,8 +1247,7 @@ program
         console.log(readFileSync(guidance.page, "utf8"));
       }
     } catch (error: any) {
-      console.error(chalk.red("Error:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -1170,16 +1288,25 @@ async function resolveQueryGraph(
   const explicitInput = queryCommand.getOptionValueSource("input") === "cli";
 
   if (snapshot && explicitInput) {
-    console.error(chalk.red("Use either --input or --snapshot, not both"));
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "conflicting-sources",
+      message: "Use either --input or --snapshot, not both",
+    });
   }
   if (playbook && explicitInput) {
-    console.error(chalk.red("Use either -i <dir> or a playbook, not both"));
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "conflicting-sources",
+      message: "Use either -i <dir> or a playbook, not both",
+    });
   }
   if (playbook && snapshot) {
-    console.error(chalk.red("Use either --playbook or --snapshot, not both"));
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "conflicting-sources",
+      message: "Use either --playbook or --snapshot, not both",
+    });
   }
 
   const extension = await createExtension({});
@@ -1195,8 +1322,11 @@ async function resolveQueryGraph(
       }
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(chalk.red(`Error loading graph snapshot: ${message}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "snapshot-load-failed",
+        message: `Error loading graph snapshot: ${message}`,
+      });
     }
     return extension;
   }
@@ -1219,8 +1349,12 @@ queryProgram
     const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     const rels = graph.getReverseRelationships(id);
     if (json) {
@@ -1260,8 +1394,12 @@ queryProgram
     const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     const rels = graph.getRelationships(id);
     if (json) {
@@ -1307,8 +1445,12 @@ queryProgram
     const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
 
     if (!graph.getItem(id)) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     const relation = options.relation as string | undefined;
     const siblings = graph.getSiblings(id, relation);
@@ -1432,8 +1574,12 @@ queryProgram
     const graph = (await resolveQueryGraph(cmd, cmd.opts().snapshot)).graph;
 
     if (!graph.getItem(id)) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     const items = graph.getLinkedItems(id, role);
     if (json) {
@@ -1457,8 +1603,12 @@ queryProgram
     const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     const distance =
       options.distance !== undefined ? Number(options.distance) : undefined;
@@ -1466,8 +1616,11 @@ queryProgram
       distance !== undefined &&
       (!Number.isInteger(distance) || distance < 1)
     ) {
-      console.error(chalk.red("--distance must be a positive integer"));
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "invalid-distance",
+        message: "--distance must be a positive integer",
+      });
     }
     const ids = graph.getImpactAnalysis(id, undefined, undefined, distance);
     const items = ids
@@ -1556,17 +1709,29 @@ queryProgram
     const extension = await resolveQueryGraph(cmd, cmd.opts().snapshot);
     const graph = extension.graph;
     if (!graph.getItem(from)) {
-      console.error(chalk.red(`Item not found: ${from}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${from}`,
+        context: { id: from },
+      });
     }
     if (!graph.getItem(to)) {
-      console.error(chalk.red(`Item not found: ${to}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${to}`,
+        context: { id: to },
+      });
     }
     const path = graph.findPath(from, to);
     if (path === null) {
-      console.error(chalk.red("No path found"));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "path-not-found",
+        message: "No path found",
+        context: { from, to },
+      });
     }
     const edges = [];
     for (let i = 0; i < path.length - 1; i++) {
@@ -1605,8 +1770,12 @@ supersessionProgram
     const extension = await resolveQueryGraph(cmd);
     const graph = extension.graph;
     if (!graph.getItem(id)) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
 
     const successors = graph.getSuccessors(id);
@@ -1697,23 +1866,26 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
     options.snapshot ? "--snapshot" : undefined,
   ].filter(Boolean);
   if (sources.length > 1) {
-    console.error(
-      chalk.red(`Use only one graph source, not ${sources.join(" and ")}.`),
-    );
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "conflicting-sources",
+      message: `Use only one graph source, not ${sources.join(" and ")}.`,
+    });
   }
   if (sources.length === 0) {
-    console.error(
-      chalk.red("Error: Provide a playbook, -i <dir>, or --snapshot <path>"),
-    );
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "source-required",
+      message: "Error: Provide a playbook, -i <dir>, or --snapshot <path>",
+    });
   }
 
   if (options.fix && options.snapshot) {
-    console.error(
-      chalk.red("Error: --fix rewrites source files, so it needs -i <path>"),
-    );
-    process.exit(1);
+    throw new CliError({
+      cls: "usage",
+      code: "fix-requires-input",
+      message: "Error: --fix rewrites source files, so it needs -i <path>",
+    });
   }
 
   const adocFiles = explicitInput ? collectAdocFiles(options.input) : undefined;
@@ -1734,8 +1906,11 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
     }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
-    console.error(chalk.red(`Error loading graph: ${message}`));
-    process.exit(1);
+    throw new CliError({
+      cls: "expected",
+      code: "graph-load-failed",
+      message: `Error loading graph: ${message}`,
+    });
   }
 
   let findings = lintGraph({
@@ -1745,10 +1920,11 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
 
   if (options.fix) {
     if (!adocFiles) {
-      console.error(
-        chalk.red("Error: --fix rewrites source files, so it needs -i <path>"),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "usage",
+        code: "fix-requires-input",
+        message: "Error: --fix rewrites source files, so it needs -i <path>",
+      });
     }
     const fix = applyLintFixes(adocFiles, findings, extension.configLoader);
     const changed = fix.files.filter((file) => {
@@ -1907,8 +2083,7 @@ program
         console.log(snapshot);
       }
     } catch (error: any) {
-      console.error(chalk.red("Error harvesting site graph:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -1957,8 +2132,7 @@ program
         console.log(formatTable(["Kind", "Relationship"], relRows));
       }
     } catch (error: any) {
-      console.error(chalk.red("Error diffing snapshots:", error.message));
-      process.exit(1);
+      throw asCliError(error);
     }
   });
 
@@ -1974,16 +2148,20 @@ program
     const graph = extension.graph;
     const item = graph.getItem(id);
     if (!item) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     if (!graph.isSuperseded(id)) {
-      console.error(
-        chalk.red(
-          `Item ${id} is not superseded — only superseded items can be archived.`,
-        ),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "not-superseded",
+        message: `Item ${id} is not superseded — only superseded items can be archived.`,
+        context: { id },
+      });
     }
     const sourcePath = resolveSourceFilePath(
       options.input,
@@ -1993,12 +2171,12 @@ program
     const content = readFileSync(sourcePath, "utf8");
     const extracted = extractItemBlock(content, item.sourceLine);
     if (!extracted) {
-      console.error(
-        chalk.red(
-          `Could not locate the block for ${id} in ${item.sourceFile}:${item.sourceLine ?? "?"}. No change made.`,
-        ),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-block-not-found",
+        message: `Could not locate the block for ${id} in ${item.sourceFile}:${item.sourceLine ?? "?"}. No change made.`,
+        context: { id },
+      });
     }
 
     const lines = content.split("\n");
@@ -2047,20 +2225,24 @@ program
     const graph = extension.graph;
     const item = graph.getItem(id);
     if (!item) {
-      console.error(chalk.red(`Item not found: ${id}`));
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-not-found",
+        message: `Item not found: ${id}`,
+        context: { id },
+      });
     }
     const orphaned = graph.isOrphaned(id);
     const isolated =
       graph.getRelationships(id).length === 0 &&
       graph.getReverseRelationships(id).length === 0;
     if (!orphaned && !isolated) {
-      console.error(
-        chalk.red(
-          `Item ${id} is neither orphaned nor isolated — nothing to remove.`,
-        ),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "not-orphaned-or-isolated",
+        message: `Item ${id} is neither orphaned nor isolated — nothing to remove.`,
+        context: { id },
+      });
     }
     const sourcePath = resolveSourceFilePath(
       options.input,
@@ -2070,10 +2252,12 @@ program
     const content = readFileSync(sourcePath, "utf8");
     const extracted = extractItemBlock(content, item.sourceLine);
     if (!extracted) {
-      console.error(
-        chalk.red(`Could not locate the block for ${id}. No change made.`),
-      );
-      process.exit(1);
+      throw new CliError({
+        cls: "expected",
+        code: "item-block-not-found",
+        message: `Could not locate the block for ${id}. No change made.`,
+        context: { id },
+      });
     }
 
     console.log(chalk.blue(`Will remove ${id} from ${item.sourceFile}:`));
@@ -2131,16 +2315,18 @@ program
     const install = target === "install";
     const selectedShell = install ? shell : target;
     if (!completionShells.includes(selectedShell as CompletionShell)) {
-      console.error(
-        `Specify a supported shell: ${completionShells.join(", ")}`,
-      );
-      process.exitCode = 1;
-      return;
+      throw new CliError({
+        cls: "usage",
+        code: "unsupported-shell",
+        message: `Specify a supported shell: ${completionShells.join(", ")}`,
+      });
     }
     if (!install && shell) {
-      console.error("Usage: antora-tracer completion <shell>");
-      process.exitCode = 1;
-      return;
+      throw new CliError({
+        cls: "usage",
+        code: "unexpected-argument",
+        message: "Usage: antora-tracer completion <shell>",
+      });
     }
 
     const script = generateCompletionScript(selectedShell as CompletionShell);
@@ -2158,9 +2344,11 @@ program
       writeFileSync(destination, script, "utf8");
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error(`Could not install shell completion: ${message}`);
-      process.exitCode = 1;
-      return;
+      throw new CliError({
+        cls: "expected",
+        code: "completion-install-failed",
+        message: `Could not install shell completion: ${message}`,
+      });
     }
 
     console.log(`Installed ${selectedShell} completion: ${destination}`);
@@ -2196,31 +2384,25 @@ skillProgram
         if (requested.length > 0) {
           selected = parseHarnessNames(requested);
         } else {
-          try {
-            selected = await selectHarnesses(
-              async (prompt) => promptLine(prompt),
-              Boolean(process.stdin.isTTY && process.stdout.isTTY),
-              (harness) =>
-                existsSync(
-                  harnessDestination(harness, process.env.HOME || homedir()),
-                ),
-            );
-          } catch (error) {
-            console.error(
-              error instanceof Error ? error.message : String(error),
-            );
-            process.exitCode = 1;
-            return;
-          }
+          selected = await selectHarnesses(
+            async (prompt) => promptLine(prompt),
+            Boolean(process.stdin.isTTY && process.stdout.isTTY),
+            (harness) =>
+              existsSync(
+                harnessDestination(harness, process.env.HOME || homedir()),
+              ),
+          );
           if (selected.length === 0) {
             console.log("No harnesses selected; no changes made.");
             return;
           }
         }
       } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error));
-        process.exitCode = 1;
-        return;
+        throw new CliError({
+          cls: "usage",
+          code: "invalid-harness",
+          message: error instanceof Error ? error.message : String(error),
+        });
       }
 
       if (selected.includes("pi")) {
@@ -2232,14 +2414,18 @@ skillProgram
       try {
         bundledNames = bundledSkillNames(SKILLS_SOURCE);
       } catch (error) {
-        console.error(error instanceof Error ? error.message : String(error));
-        process.exitCode = 1;
-        return;
+        throw new CliError({
+          cls: "internal",
+          code: "skills-unavailable",
+          message: error instanceof Error ? error.message : String(error),
+        });
       }
       if (bundledNames.length === 0) {
-        console.error(`No bundled skills found in ${SKILLS_SOURCE}`);
-        process.exitCode = 1;
-        return;
+        throw new CliError({
+          cls: "internal",
+          code: "skills-unavailable",
+          message: `No bundled skills found in ${SKILLS_SOURCE}`,
+        });
       }
       const results = await installSkills({
         source: SKILLS_SOURCE,
@@ -2273,4 +2459,41 @@ skillProgram
     },
   );
 
-program.parse(process.argv);
+const wantsJsonOutput = wantsJson(process.argv);
+
+// Every failure — a thrown CliError, a Commander usage error, or an unexpected
+// exception — funnels through here, so stdout is never touched and the exit
+// code comes from exactly one place. parseAsync awaits async actions, so a
+// rejection inside one reaches this catch instead of escaping as unhandled.
+program.parseAsync(process.argv).catch((error: unknown) => {
+  if (error instanceof CliError) {
+    process.exit(fail(error, wantsJsonOutput));
+  }
+  if (error instanceof CommanderError) {
+    // `--help` and `--version` are successful exits, not failures; Commander
+    // has already written their output.
+    if (
+      error.code === "commander.helpDisplayed" ||
+      error.code === "commander.version"
+    ) {
+      process.exit(error.exitCode);
+    }
+    // Without --json Commander already wrote the `error: …` line itself, so
+    // only the exit code is left; with --json that line was suppressed above
+    // and the envelope is written here instead.
+    if (!wantsJsonOutput) {
+      process.exit(2);
+    }
+    process.exit(
+      fail(
+        new CliError({
+          cls: "usage",
+          code: error.code.replace(/^commander\./, ""),
+          message: error.message,
+        }),
+        wantsJsonOutput,
+      ),
+    );
+  }
+  process.exit(fail(internalError(error), wantsJsonOutput));
+});

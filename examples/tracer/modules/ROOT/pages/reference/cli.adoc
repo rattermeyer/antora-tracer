@@ -32,6 +32,55 @@ npx antora-tracer seed -i docs/ > prefixes.yml
 terminal, and when a command writes to a file with `-o` its stdout is empty.
 Redirect stderr to `/dev/null` to silence progress entirely.
 
+== Exit codes
+
+Every command ends with one of three codes, chosen by the failure class rather
+than by the individual command:
+
+[width=100%, cols="10,20,70"]
+|===
+| Code | Meaning | When
+
+| `0`
+| Success
+| The command ran and produced its result, including a legitimately empty one such as `query isolated` with no isolated items.
+
+| `1`
+| Expected failure
+| The command ran to completion and reported a problem: an unknown item ID, failing validation, a lint error, an unreachable configured allocator, a playbook that harvested no items.
+
+| `2`
+| Usage error
+| The invocation was rejected before the command ran: an unknown option, a missing required option, a value outside a declared choice set, two mutually exclusive graph sources combined.
+|===
+
+A script branches on the code alone: `0` is a pass, `1` means the graph or the input has a problem the command reported, `2` means the command line itself was wrong.
+The distinction matters because a `validate` or `lint` finding is code `1` — the tool worked — while a mistyped flag is code `2`.
+
+== Failure output
+
+When a command fails, it writes the reason to standard error, never to standard output, so stdout stays reserved for a success document (see <<_output_streams>>).
+
+Without `--json`, the reason is a plain message line.
+
+With `--json`, the command writes exactly one JSON object to standard error — the error envelope — and nothing to standard output:
+
+[source,json]
+----
+{
+  "code": "item-not-found",
+  "message": "Item not found: REQ-999",
+  "context": { "id": "REQ-999" }
+}
+----
+
+`code` is a stable identifier for the failure class, so a caller branches on it without matching message text: the same class always carries the same `code` even when the message names a different ID.
+`message` is the human-readable reason.
+`context` carries the details specific to that `code` (the requested ID, the conflicting sources).
+
+A command that reports findings — `validate`, `lint` — treats them as a *result*, not a failure: with `--json` the findings go to standard output and the exit code is `1`, and no envelope is written.
+The envelope appears only when the command could not produce its result at all.
+
 == completion
 
 Generate shell completion scripts for Bash, Zsh, or Fish, or install one for the current user.
@@ -174,6 +223,10 @@ A same-file duplicate ID is a parser error rather than a warning, so it fails th
 | `-i, --input <path>`
 | string
 | Input file or directory to validate
+
+| `--json`
+| flag
+| Output the findings as a JSON document: `errors`, `warnings`, `itemCount`, `relationshipCount`; exits `1` when errors are present
 
 | `--preset <name>`
 | string
@@ -359,6 +412,10 @@ It needs a git worktree with at least one commit, and the Antora modules must be
 | string
 | Input file or directory to process first
 
+| `--json`
+| flag
+| Output the statistics as a JSON document: `byRole`, `relationshipCount`, `byRelationshipType`
+
 | `--preset <name>`
 | string
 | Built-in preset
@@ -445,6 +502,10 @@ The path may be relative to the working directory or an absolute path outside it
 | `--local`
 | flag
 | Force a local scan, ignoring any configured `idAllocation`.
+
+| `--json`
+| flag
+| Output the allocated ID as a JSON object: `{ "id": "REQ-002" }`
 |===
 
 Auto-detects padding from existing IDs.
@@ -487,6 +548,10 @@ Required when no playbook is given.
 | `-o, --output <path>`
 | string
 | Write the seed file instead of printing to stdout.
+
+| `--json`
+| flag
+| Output the seed map as a JSON object: `{ "prefixes": { "REQ": { "start": 55, "width": 3 } } }`
 |===
 
 The output is a `prefixes:` map consumable directly as the server's seed configuration:
@@ -555,14 +620,45 @@ page: /path/to/guidance/requirement.adoc
 idPrefix: REQ
 ----
 
+Pass `--json` for a single JSON object instead of the two prose lines:
+
+[source,bash]
+----
+npx antora-tracer role-guidance requirement --preset requirements-engineering --json
+npx antora-tracer role-guidance requirement --json --content
+----
+
+The object carries `role`, `page`, and `idPrefix` when the role declares one.
+`--content` adds `content` with the page body:
+
+[source,json]
+----
+{
+  "role": "requirement",
+  "page": "/path/to/guidance/requirement.adoc",
+  "idPrefix": "REQ",
+  "content": "= Writing Requirements\n..."
+}
+----
+
+A role whose guidance declares no `idPrefix`, such as `business_goal` in the `requirements-engineering-max` preset, omits the field rather than emitting `null`.
+The `content` field is present only with `--content`.
+
+[width=100%, cols="25,15,60"]
 |===
-| Option | Description
+| Option | Type | Description
 
 | `<role>`
+| string (argument)
 | The role name to resolve (positional)
 
+| `--json`
+| flag
+| Output a single JSON object (`role`, `page`, `idPrefix`, and `content` with `--content`) instead of the prose lines
+
 | `--content`
-| Also output the full guidance page content
+| flag
+| Also output the full guidance page content; with `--json`, as the `content` field
 |===
 
 Exits non-zero with "No guidance for role" when the role has no `roleGuidance` entry.

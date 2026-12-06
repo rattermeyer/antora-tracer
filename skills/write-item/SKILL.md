@@ -25,13 +25,15 @@ come from the project config (`roles:` in `traceability.yml` or a preset).
 ## 2. Resolve the role's guidance
 
 ```bash
-antora-tracer role-guidance <role> --content
+antora-tracer role-guidance <role> --json --content
 ```
 
-- If it prints `page:` and `idPrefix:` — the role has guidance. Read the page
-  content (or the `--content` output) for the description, item template,
-  writing rules, and quality checklist. Follow them.
-- If it reports no guidance — write a generic item block (skeleton below).
+- If the command exits `0`, stdout is a single JSON object: `role`, `page`, and
+  `idPrefix` when the role declares one, plus `content` with the page body.
+  Read `content` for the description, item template, writing rules, and quality
+  checklist, and follow them.
+- If it exits non-zero — the role has no guidance anywhere in the config chain.
+  Fall back to a generic item block (skeleton below).
 
 ## 3. Get the ID
 
@@ -69,7 +71,7 @@ user and wait for an explicit go-ahead (for example, "yes", "write it",
 If anything is still TBD or ambiguous, present it as a question and wait for
 the answer — do not fill in the blanks yourself.
 
-Name the guidance page the draft followed (the `page:` value from step 2).
+Name the guidance page the draft followed (the `page` value from step 2).
 
 ## Guardrails
 

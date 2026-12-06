@@ -83,7 +83,7 @@ describe("seed command", () => {
 
   it("errors when no input is provided", () => {
     const res = spawnSync("node", [cliPath, "seed"], { encoding: "utf8" });
-    expect(res.status).to.equal(1);
+    expect(res.status).to.equal(2);
   });
 });
 

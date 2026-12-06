@@ -96,7 +96,7 @@ describe("matrix playbook input", () => {
       "-i",
       "docs",
     ]);
-    expect(status).to.equal(1);
+    expect(status).to.equal(2);
     expect(stderr).to.include("not both");
   });
 
@@ -165,7 +165,7 @@ describe("validate playbook input", () => {
       "-i",
       "docs",
     ]);
-    expect(status).to.equal(1);
+    expect(status).to.equal(2);
     expect(stderr).to.include("not both");
   });
 
@@ -351,7 +351,7 @@ describe("query playbook input", () => {
       "reverse",
       "REQ-001",
     ]);
-    expect(status).to.equal(1);
+    expect(status).to.equal(2);
     expect(stderr).to.include("not both");
   });
 
@@ -366,7 +366,7 @@ describe("query playbook input", () => {
       "--snapshot",
       "graph.json",
     ]);
-    expect(status).to.equal(1);
+    expect(status).to.equal(2);
     expect(stderr).to.include("not both");
   });
 });

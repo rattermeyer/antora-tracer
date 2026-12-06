@@ -68,7 +68,7 @@ describe("stats command", () => {
 
   it("errors when neither input is provided", () => {
     const res = spawnSync("node", [cliPath, "stats"], { encoding: "utf8" });
-    expect(res.status).to.equal(1);
+    expect(res.status).to.equal(2);
     expect(res.stderr).to.include("-i <dir> or a playbook path");
   });
 
@@ -78,7 +78,7 @@ describe("stats command", () => {
       [cliPath, "stats", "some-playbook.yml", "-i", "docs"],
       { encoding: "utf8" },
     );
-    expect(res.status).to.equal(1);
+    expect(res.status).to.equal(2);
     expect(res.stderr).to.include("not both");
   });
 
