@@ -1,0 +1,5 @@
+schema: spec-driven
+created: 2026-12-06
+# A dependency migration: it moves versions and restores an existing behaviour
+# (an empty config file must not crash), without changing any requirement.
+skip_specs: true
