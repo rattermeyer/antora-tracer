@@ -209,12 +209,14 @@ describe("validate playbook input", () => {
   });
 
   it("fails an empty harvest instead of reporting a pass", () => {
-    // A git repository with no commits: Antora resolves no matching
-    // reference, so the harvest is empty — the silent-pass trap.
-    const { root, playbook } = makePlaybookFixture(
-      { alpha: REQ("REQ-001", "x") },
-      { commit: false },
-    );
+    // A committed repository whose component declares no items: the harvest
+    // resolves the source but finds nothing, so the graph is empty — the
+    // silent-pass trap. (Before Antora 3.2 this used a commit-less repo; 3.2
+    // harvests HEAD's working tree even without commits, so that produced one
+    // item rather than an empty harvest.)
+    const { root, playbook } = makePlaybookFixture({
+      alpha: "= No items\n\nJust prose; no item blocks.\n",
+    });
     try {
       const { status, stdout, stderr } = run([
         "validate",

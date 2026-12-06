@@ -279,9 +279,15 @@ export class ConfigLoader {
 
     this.configPath = resolvedPath;
 
-    // Load and parse the YAML file
+    // Load and parse the YAML file. js-yaml 5 throws on empty input where 4.x
+    // returned undefined, so treat a blank file as an empty config rather than
+    // crashing — a trailing-comment-only or zero-byte traceability.yml is not
+    // an error. A genuine syntax error still throws.
     const fileContent = fs.readFileSync(resolvedPath, "utf8");
-    const rawConfig = yamlLoad(fileContent) as Record<string, unknown>;
+    const rawConfig =
+      fileContent.trim() === ""
+        ? ({} as Record<string, unknown>)
+        : (yamlLoad(fileContent) as Record<string, unknown>);
 
     // Validate and normalize the configuration
     this.config = this.normalizeConfig(rawConfig, resolvedPath);

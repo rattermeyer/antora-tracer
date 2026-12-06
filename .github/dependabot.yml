@@ -28,13 +28,11 @@ updates:
       include: "scope"
     groups:
       # The Antora core packages that must ship as one line — a site generator
-      # refuses to mix 3.1 and 3.2, so a per-package PR would leave the graph
-      # split (e.g. cli 3.2 beside site-generator 3.1). This covers the
-      # devDependencies and the optionalDependencies alike; omitting an
-      # optional one (content-aggregator, content-classifier,
-      # playbook-builder) lets it open as a split PR. The patched pair
-      # (assembler, pdf-extension) and lunr-extension are excluded here and
-      # ignored below: they are version-coupled to patch files.
+      # refuses to mix 3.2 and a later 3.x, so a per-package PR would split the
+      # graph. This covers the devDependencies and the optionalDependencies
+      # alike; omitting an optional one (content-aggregator, content-classifier,
+      # playbook-builder) lets it open as a split PR. lunr-extension is
+      # excluded here and ignored below: it is version-coupled to a patch file.
       antora:
         patterns:
           - "@antora/asciidoc-loader"
@@ -61,32 +59,8 @@ updates:
       # override, in one commit.
       - dependency-name: "js-yaml"
         update-types: ["version-update:semver-major"]
-      # The Antora 3.2 line is unreachable while js-yaml is pinned to 4.x: 3.2
-      # calls js-yaml 5's `CORE_SCHEMA.withTags`, which 4.x lacks (and 3.1
-      # calls `extend`/`types.merge`, which 5.x removed). So the whole line and
-      # js-yaml are one migration — scoped as openspec/changes/antora-3-2-upgrade.
-      # Until it lands, ignore minor and major for the core packages (3.1->3.2
-      # is a minor) so Dependabot stops opening a PR that cannot pass; patch and
-      # security updates still flow. Remove these entries with the upgrade.
-      - dependency-name: "@antora/asciidoc-loader"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "@antora/cli"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "@antora/content-aggregator"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "@antora/content-classifier"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "@antora/navigation-builder"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "@antora/playbook-builder"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      - dependency-name: "@antora/site-generator"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
-      # The two patchedDependencies keys are version-pinned; bumping either
-      # package past the pinned version silently drops the patch (pnpm keys it
-      # to an exact version). A new version needs a regenerated patch and a
-      # matching key, not an automated bump. pdf-extension is held with the
-      # assembler it drags in, so the patched pair moves together by hand.
-      - dependency-name: "@antora/assembler"
+      # The patchedDependencies key is version-pinned; bumping the package past
+      # the pinned version silently drops the patch (pnpm keys it to an exact
+      # version). A new version needs a regenerated patch and a matching key,
+      # not an automated bump.
       - dependency-name: "@antora/lunr-extension"
-      - dependency-name: "@antora/pdf-extension"

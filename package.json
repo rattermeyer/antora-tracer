@@ -50,17 +50,17 @@
     "chalk": "^5.6.2",
     "commander": "^12.1.0",
     "dotenv": "^17.4.2",
-    "js-yaml": "^4.3.1",
+    "js-yaml": "^5.5.1",
     "mustache": "^4.2.0"
   },
   "devDependencies": {
-    "@antora/asciidoc-loader": "3.1.15",
-    "@antora/assembler": "1.0.0-beta.20",
-    "@antora/cli": "3.1",
+    "@antora/asciidoc-loader": "3.2.3",
+    "@antora/assembler": "1.0.1",
+    "@antora/cli": "3.2",
     "@antora/lunr-extension": "^1.0.0-alpha.13",
-    "@antora/navigation-builder": "3.1.15",
-    "@antora/pdf-extension": "1.0.0-beta.20",
-    "@antora/site-generator": "3.1",
+    "@antora/navigation-builder": "3.2.3",
+    "@antora/pdf-extension": "1.0.1",
+    "@antora/site-generator": "3.2",
     "@biomejs/biome": "^2.5.5",
     "@istanbuljs/nyc-config-typescript": "^1.0.2",
     "@types/chai": "^5.2.3",
@@ -80,8 +80,8 @@
     "vinyl": "^3.0.1"
   },
   "peerDependencies": {
-    "@antora/assembler": "1.0.0-beta.20",
-    "@antora/pdf-extension": "1.0.0-beta.20"
+    "@antora/assembler": "1.0.1",
+    "@antora/pdf-extension": "1.0.1"
   },
   "peerDependenciesMeta": {
     "@antora/assembler": {
@@ -92,9 +92,9 @@
     }
   },
   "optionalDependencies": {
-    "@antora/content-aggregator": "3.1.15",
-    "@antora/content-classifier": "3.1.15",
-    "@antora/playbook-builder": "3.1.15"
+    "@antora/content-aggregator": "3.2.3",
+    "@antora/content-classifier": "3.2.3",
+    "@antora/playbook-builder": "3.2.3"
   },
   "bin": {
     "antora-tracer": "lib/src/cli.js"

@@ -1,9 +1,20 @@
 = ADR-013: Pin PDF/assembler extensions to beta.20 for Antora 3.1 compatibility
 :keywords: adr, architecture, decision, pdf, assembler, antora, dependency, version-pin
 
-*Status*: accepted +
+*Status*: superseded by the Antora 3.2 adoption (openspec/changes/antora-3-2-upgrade) +
 *Deciders*: Richard Attermeyer +
 *Date*: 2026-08-23
+
+[NOTE]
+====
+Superseded: the pin this record establishes was lifted when the project adopted
+Antora 3.2. `@antora/pdf-extension` and `@antora/assembler` now track the 3.2
+line (1.0.1), which reads `contentCatalog.publishableFamilies` — the property
+this record identified as available only in Antora 3.2+. The assembler's
+`contentClassified` patch (in `patches/`) was deleted with
+the upgrade, since 3.2 no longer nulls `componentVersion.files`. This record is kept
+as the history of why the pin existed.
+====
 
 == Context and Problem Statement
 
