@@ -56,7 +56,7 @@
   "devDependencies": {
     "@antora/asciidoc-loader": "3.1.15",
     "@antora/assembler": "1.0.0-beta.20",
-    "@antora/cli": "3.1",
+    "@antora/cli": "3.2",
     "@antora/lunr-extension": "^1.0.0-alpha.13",
     "@antora/navigation-builder": "3.1.15",
     "@antora/pdf-extension": "1.0.0-beta.20",
