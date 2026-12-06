@@ -36,6 +36,7 @@ Redirect stderr to `/dev/null` to silence progress entirely.
 
 Generate shell completion scripts for Bash, Zsh, or Fish, or install one for the current user.
 Generation writes the script to standard output, so redirect it to save a copy or inspect it.
+Completions are context-aware: they suggest only the subcommands and options valid after the command already typed, complete filesystem paths for path options, and offer values for options that take a fixed set.
 
 [source,bash]
 ----
@@ -46,6 +47,10 @@ npx antora-tracer completion install bash
 npx antora-tracer completion install zsh
 npx antora-tracer completion install fish
 ----
+
+Options with a fixed value set, such as `--format` and the `completion <shell>` argument, complete exactly those values and reject anything else.
+Options whose values come from your project configuration, such as `--preset`, `--relation`, and `--type`, suggest the common values as hints but still accept a project-defined value.
+The script falls back to filesystem path completion when no command or option matches, so `-i`, `-o`, `--config`, and `[playbook]` complete paths.
 
 Installation writes to `~/.local/share/bash-completion/completions/antora-tracer` for Bash, `~/.zfunc/_antora-tracer` for Zsh, and `~/.config/fish/completions/antora-tracer.fish` for Fish.
 It prints the completion path and activation steps without editing shell startup files.

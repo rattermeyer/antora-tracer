@@ -1,0 +1,83 @@
+= ADR-020: Shell completion completes values without validating project-defined ones
+:keywords: adr, cli, completion, validation, commander, configuration
+
+*Status*: accepted +
+*Deciders*: Richard Attermeyer +
+*Date*: 2026-12-06
+
+== Context and Problem Statement
+
+The `antora-tracer completion` command generates Bash, Zsh, and Fish completion scripts from the registered Commander command tree.
+A first version emitted one flat list of every command and option, so completion offered the same candidates at every position and never completed paths.
+
+Making completion context-aware raised a question about option values.
+Commander's `.choices([...])` supplies completion candidates *and* rejects any other value at parse time.
+Some options have values fixed by the CLI (`--format`, the `completion <shell>` argument); others take values defined by the user's project (`--relation`, `--type`, `--preset`).
+Applying `.choices()` uniformly would reject currently-valid input: a project relation, a custom matrix name, or a preset file in the working directory.
+
+== Decision Drivers
+
+* Completion must never reject input that previously worked.
+* The registered command tree stays the single source of truth for commands and options.
+* Repeated values (formats, preset names) should be typo-proof.
+* No new runtime dependency.
+
+== Considered Options
+
+* Declare `.choices()` on every enumerated option (validate all).
+* Never declare `.choices()`; keep a generator-side value table for completion only.
+* Hybrid: `.choices()` for CLI-fixed sets, generator hints for project-defined sets.
+
+== Decision Outcome
+
+Chosen option: the hybrid, because it accepts every value a project can define while still completing and validating the values the CLI owns.
+
+Fixed sets, declared with `.choices()` on the Commander option:
+
+* `--format` on `process` (`html`, `csv`, `json`), `matrix` (`csv`, `html`, `json`), and `export neo4j` (`csv`, `cypher`).
+* The `completion <shell>` argument (`bash`, `zsh`, `fish`).
+
+Project-defined sets, offered as completion hints only (no validation):
+
+* `--preset` — the built-in preset names plus any `presets/*.yml` in the working directory.
+* `--relation` — any relation type a project defines in `relations:`.
+* `--type` — any matrix name a project defines.
+
+The completion generator lives in `src/Completion.ts`.
+It walks the command tree once into per-context candidate sets, marks path-valued options, and renders Bash, Zsh, and Fish from that shared structure.
+
+=== Positive Consequences
+
+* Completing a command never breaks a valid invocation.
+* A mistyped `--format` or shell name fails early with the allowed choices.
+* Command and option completion stays derived from the Commander tree, so it cannot drift from the CLI.
+* One traversal feeds all three shells, so they stay consistent.
+
+=== Negative Consequences
+
+* Two completion mechanisms (Commander choices and a generator hint list) instead of one.
+* The hint lists for `--relation` and `--type` can lag the presets; they are a convenience, not a contract.
+* A completable value the CLI neither fixes nor hints completes as a free-form word.
+
+== Pros and Cons of the Options
+
+=== `.choices()` on every enumerated option
+
+* Good, because one mechanism and typo-proof everywhere.
+* Bad, because it rejects project relations, custom matrix names, and project presets — a breaking change.
+
+=== Completion-only value table
+
+* Good, because no CLI behavior changes at all.
+* Bad, because `--format` typos stay accepted and the format list duplicates in the generator.
+
+=== Hybrid (chosen)
+
+* Good, because fixed values validate and project values stay accepted.
+* Bad, because two mechanisms and a hint list that can lag the presets.
+
+== Links
+
+* `src/Completion.ts` — traversal, path-option set, value hints, shell renderers
+* `src/cli.ts` — `.choices()` on `--format` and the `completion <shell>` argument
+* `openspec/specs/cli-shell-completion/spec.md` — the completion requirements
