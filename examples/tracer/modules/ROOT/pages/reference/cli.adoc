@@ -81,6 +81,50 @@ With `--json`, the command writes exactly one JSON object to standard error — 
 A command that reports findings — `validate`, `lint` — treats them as a *result*, not a failure: with `--json` the findings go to standard output and the exit code is `1`, and no envelope is written.
 The envelope appears only when the command could not produce its result at all.
 
+== schema
+
+Dump the CLI's own capability as JSON, so an agent or integration can discover commands, arguments, options, and exit codes without scraping `--help`.
+
+[source,bash]
+----
+npx antora-tracer schema
+npx antora-tracer schema --json
+----
+
+The document is built from the registered command tree, so it cannot drift from the commands that exist.
+`--json` is accepted for symmetry; the output is identical with or without it, because the dump is always JSON.
+
+[source,json]
+----
+{
+  "name": "antora-tracer",
+  "version": "0.37.0",
+  "exitCodes": {
+    "0": "success",
+    "1": "expected failure — the command ran and reported a problem",
+    "2": "usage error — the invocation was rejected before the command ran"
+  },
+  "commands": [
+    {
+      "name": "role-guidance",
+      "path": ["role-guidance"],
+      "description": "Resolve and report authoring guidance for a role",
+      "arguments": [{ "name": "role", "required": true, "variadic": false }],
+      "options": [
+        { "flags": "--json", "long": "--json", "short": null,
+          "description": "Output the resolved guidance as a JSON object",
+          "takesValue": false, "required": false, "choices": null, "default": null }
+      ],
+      "acceptsJson": true,
+      "commands": []
+    }
+  ]
+}
+----
+
+Each command entry carries `arguments` (name, required, variadic), `options` (flags, description, whether it takes a value, whether it is required, its fixed `choices`, its default), `acceptsJson`, and its nested `commands`.
+`choices` is populated only for options the CLI enforces a fixed set on; project-defined hints (a custom preset, relation, or matrix name) are not restrictions, so they are absent.
+
 == completion
 
 Generate shell completion scripts for Bash, Zsh, or Fish, or install one for the current user.
