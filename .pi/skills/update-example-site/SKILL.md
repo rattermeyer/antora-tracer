@@ -77,6 +77,7 @@ File: `examples/tracer/modules/requirements/pages/index.adoc`
 
 - **Keep** existing items whose spec source still exists. Do not change their IDs.
 - **Remove** items whose spec source no longer exists — except superseded items (those receiving `supersedes:` links), which stay as historical records.
+  - **Exception — a referenced orphan is kept.** When a spec heading moves or folds but the item is still the target of a relationship (`addresses:`, `verifies:`, `leads_to:`), keep it rather than deleting it; deleting would dangle those links. `REQ-284` is the recorded case: its spec heading folded into "Allocation is atomic and monotonic", but `ARC-048`, `TST-019`, and `UC-015` still point at it. See xref:explanation/adr/0019-spec-requirements-are-items.adoc[ADR-019] — the `Source:` mirror is transitional until `tspec` makes spec requirements items.
 - **Add** new items for requirements found in specs that don't have a matching REQ-NNN yet. Assign fresh IDs sequentially using `antora-tracer next-id --prefix REQ`.
 - **Update** body text for kept items if the spec text changed.
 

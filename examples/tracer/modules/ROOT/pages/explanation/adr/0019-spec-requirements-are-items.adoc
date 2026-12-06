@@ -1,0 +1,109 @@
+= ADR-019: Spec requirements become items; the `Source:` mirror is transitional
+:keywords: adr, architecture, specs, tspec, mirror, orphan, source, traceability
+
+*Status*: accepted +
+*Deciders*: Richard Attermeyer +
+*Date*: 2026-12-06
+
+== Context and Problem Statement
+
+The example site mirrors each main spec requirement as a `REQ-NNN` item in `modules/requirements/pages/index.adoc`, linked back by a plain body line:
+
+[source,asciidoc]
+----
+[#REQ-NNN, item, role=requirement, title="<spec heading text>"]
+--
+<spec description>
+
+Source: openspec/specs/<capability>/spec.md
+
+tracer:links[]
+--
+----
+
+The `update-example-site` skill maintains the projection: it adds an item for a new spec requirement, and removes an item whose spec source no longer exists.
+
+Two properties of this mirror matter:
+
+. **No code reads the `Source:` line.** It is body prose. `grep openspec/specs src/` returns nothing, so the link from item to spec is maintained by hand and consumed by nothing.
+. **The graph cannot see specs.** Specs live outside the content tree the parser walks, so a spec-to-item relationship is always a cross-system projection. `ARC-049` already records the consequence for ordering rules about `tspec/<change-id>/tasks.md`.
+
+The projection has already rotted once.
+`REQ-284` ("Concurrent allocation yields unique item IDs") cites `openspec/specs/id-allocation-server/spec.md`, but that spec has no such heading — the requirement was folded into "Allocation is atomic and monotonic" (`REQ-276`).
+It is the only orphaned mirror among 356 items, and it is still referenced by `ARC-048` (addresses), `TST-019` (verifies), and `UC-015` (leads_to), so deleting it would dangle those links.
+
+The question is how to treat the mirror, and what to do about `REQ-284`.
+
+== Decision Drivers
+
+* The `Source:` link is unread by any code, so its value is human navigation only.
+* The projection is lossy: a spec heading can move or fold, and the mirror then points at nothing.
+* `tspec` (tracer-spec) will make spec requirements **first-class graph items**, authored as `[#REQ-NNN, item, …]` in the spec itself and ingested by the parser — not a rename of OpenSpec.
+* A maintained projection that a future system removes should not attract new tooling.
+* The `update-example-site` skill's default is to remove an orphaned mirror, which would retire a still-referenced ID.
+
+== Considered Options
+
+* **Keep the prose mirror, and lint its integrity** — a rule that reads `openspec/specs/` and warns when a `Source:` no longer resolves.
+* **Keep the prose mirror, unvalidated** — the status quo.
+* **Retire the mirror now** — delete every `Source:` line and the skill step that writes it.
+* **Treat the mirror as transitional** — leave it until `tspec` makes specs items, keep an orphan that still carries references, and build no validator.
+
+== Decision Outcome
+
+Chosen option: treat the mirror as transitional, and build no validator for it.
+
+Spec requirements will become graph items when `tspec` lands.
+An item authored inside the spec is the spec line, so the projection disappears by construction and cannot rot — there is nothing to keep in sync.
+
+Until then the `Source:` line stays as a human navigation aid, and **no lint rule validates it**.
+A rule that reads `openspec/specs/<capability>/spec.md` from the filesystem would bake a transient repository layout into the linter, and would validate a projection the project intends to delete.
+That is the same class of mistake as reporting isolated spec-mirror items as defects: fixing the reporting instead of the model.
+
+`REQ-284` is kept as a migration artifact.
+It is the sole orphaned mirror, it still carries three references, and the capability it describes is genuinely implemented — the requirement did not disappear, its spec heading moved.
+When `tspec` makes specs items, the mirror that produced `REQ-284` ceases to exist and the item is retired as part of that migration, not before.
+
+=== Positive Consequences
+
+* No tooling is built for a mechanism with a planned end, so no effort is spent twice.
+* `REQ-284` and its three referrers stay resolvable, so no traceability link breaks for a naming change.
+* The `update-example-site` skill's orphan rule has a recorded exception: an orphaned mirror that still carries references is kept, not removed.
+
+=== Negative Consequences
+
+* The mirror keeps rotting until `tspec` lands; a new orphan would be caught only by the skill's diff, by hand.
+* A reader who finds `REQ-284`'s `Source:` line points at a spec without that heading has no automated signal that this is known and intentional.
+* This record states a direction (`tspec` makes specs items) that is not yet implemented, so it will need revisiting when `tspec` ships.
+
+== Pros and Cons of the Options
+
+=== Keep the mirror, and lint its integrity
+
+* Good, because a stale `Source:` is caught automatically.
+* Bad, because it hardcodes `openspec/specs/` into lint, and `tspec` moves that.
+* Bad, because it validates a projection the project intends to delete.
+
+=== Keep the mirror, unvalidated
+
+* Good, because it is already the status quo and costs nothing.
+* Bad, because `REQ-284`-style rot is invisible until someone notices.
+
+=== Retire the mirror now
+
+* Good, because it removes the projection outright.
+* Bad, because it discards the only item-to-spec navigation before a replacement exists.
+
+=== Treat the mirror as transitional
+
+* Good, because it neither builds for the old mechanism nor removes it before the new one.
+* Good, because it gives the skill's orphan rule a stated exception for a referenced mirror.
+* Bad, because the status quo (unvalidated rot) persists until `tspec`.
+
+== Links
+
+* Orphaned mirror: `REQ-284` in `examples/tracer/modules/requirements/pages/index.adoc`; referrers `ARC-048`, `TST-019`, `UC-015`
+* Folded spec: `openspec/specs/id-allocation-server/spec.md` — "Allocation is atomic and monotonic"
+* Skill step that writes and prunes the mirror: `.pi/skills/update-example-site/SKILL.md`
+* Graph cannot see specs: `#ARC-049` in xref:explanation/architecture.adoc[Architecture]
+* Related: xref:explanation/adr/0018-per-kind-traceability-ladder.adoc[ADR-018 — A per-kind traceability ladder]

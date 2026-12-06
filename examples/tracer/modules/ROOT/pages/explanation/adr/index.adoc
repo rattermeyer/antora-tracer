@@ -22,3 +22,4 @@ Each record follows the https://github.com/architecture-decision-record/architec
 * xref:explanation/adr/0016-tenant-scoped-id-prefix-settings.adoc[ADR-016 — Tenant-scoped ID prefix settings]
 * xref:explanation/adr/0017-status-as-css-class.adoc[ADR-017 — Status exposed as a CSS class, not a data attribute]
 * xref:explanation/adr/0018-per-kind-traceability-ladder.adoc[ADR-018 — A per-kind traceability ladder]
+* xref:explanation/adr/0019-spec-requirements-are-items.adoc[ADR-019 — Spec requirements become items; the `Source:` mirror is transitional]

@@ -723,6 +723,7 @@ The lookup is undirected: a relation stores with either endpoint as source depen
 The build fails on them next to the duplicate-ID gate, so a site cannot publish in a state its configuration forbids.
 
 The check is graph-only — no filesystem — unlike ordering rules about `tspec/<change-id>/tasks.md`, which the graph cannot see.
+Spec requirements themselves become graph items when `tspec` lands, at which point the hand-maintained `Source:` mirror that stands in for them is retired (see xref:explanation/adr/0019-spec-requirements-are-items.adoc[ADR-019]).
 `ConfigLoader` rejects a rule naming an undeclared role, since such a rule could never be satisfied; this is the same treatment the matrix `rows` and `columns` checks give.
 
 tracer:links[]
