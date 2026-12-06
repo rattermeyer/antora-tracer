@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # Keep the workflow `uses:` pins current. Version updates need this file;
+  # security updates already arrive without it (that is why the dependabot[bot]
+  # lockfile bumps appeared before this config existed).
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "ci"
