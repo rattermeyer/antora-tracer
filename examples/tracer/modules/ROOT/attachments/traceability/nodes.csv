@@ -1621,6 +1621,21 @@ REQ-431,REQ-431,,,REQ-431 — Mechanical findings can be fixed,requirement,,requ
 Source: openspec/specs/authoring-lint/spec.md
 
 tracer:links[]"""
+REQ-438,REQ-438,,,REQ-438 — A declared role with no relations is reported,requirement,,requirements.adoc,"""The lint catalogue SHALL report a role declared in `roles` that no entry in `relations` names as either a source or a target, because no item of that role can ever carry a relationship.
+
+Source: openspec/specs/lint-unused-declarations/spec.md
+
+tracer:links[]"""
+REQ-439,REQ-439,,,REQ-439 — A declared relation type the graph never authors is reported,requirement,,requirements.adoc,"""The lint catalogue SHALL report a relation type declared in `relations` that the graph never authors, comparing each declared primary against the relation types the graph actually stores, and counting a type as used when either the primary or its declared reverse appears on a stored edge.
+
+Source: openspec/specs/lint-unused-declarations/spec.md
+
+tracer:links[]"""
+REQ-440,REQ-440,,,REQ-440 — The new rules do not replace an existing surface,requirement,,requirements.adoc,"""Neither rule SHALL duplicate `validate` or a query: a dead-end role is not an error (a role with no relations is legal), and the item-level view stays with `query isolated`. A finding names the *declaration* the project never exercises, not the items.
+
+Source: openspec/specs/lint-unused-declarations/spec.md
+
+tracer:links[]"""
 REQ-432,REQ-432,,,REQ-432 — Parser warnings are surfaced to CLI validation,requirement,,requirements.adoc,"""The `validate` command SHALL report every parser warning produced while reading the validated source, naming the warning's message, file, and line, alongside the graph warnings it already reports. A parser warning SHALL NOT change the command's exit code.
 
 Source: openspec/specs/parser-diagnostics-surfacing/spec.md
@@ -3175,6 +3190,7 @@ output broken and add something to remember.
 tracer:links[]"""
 ARC-052,ARC-052,,,ARC-052 — Authoring lint catalogue and mechanical fixes,design,,explanation/architecture.adoc,"""The `lint` command reads one graph — local input, a playbook, or a snapshot — and reports findings from a rule catalogue that spans three scopes: rules that read the graph alone, rules that read the configuration alone, and rules that compare authored items against the configuration.
 A rule whose result an existing surface already renders is deliberately excluded — `lint` reports only conditions with no other home, so matrix coverage and supersession status are not rules (ADR-0009 derives a predecessor's status rather than validating it).
+The residual tends to be configuration coherence: two rules report a declaration the project never exercises — a role no `relations` entry connects, and a relation type no item authors — because neither is a `validate` error and no query or matrix reports the *declaration* (the item-level question stays with `query isolated`).
 Each finding carries a severity of `error`, `warning`, or `info`; the command exits non-zero only on an error or when warnings exceed `--max-warnings`.
 `--fix` rewrites the two mechanical classes — ID zero-padding and relation-type casing — and reports every other finding unchanged, so a fixable formatting drift does not require a hand edit while a semantic finding is left to the author.
 
@@ -3184,6 +3200,9 @@ addresses:REQ-428[]
 addresses:REQ-429[]
 addresses:REQ-430[]
 addresses:REQ-431[]
+addresses:REQ-438[]
+addresses:REQ-439[]
+addresses:REQ-440[]
 
 tracer:links[]"""
 ARC-053,ARC-053,,,"""ARC-053 — One identifier shape shared by allocator, parser, and graph""",design,,explanation/architecture.adoc,"""An item ID is the single name shared by four readers — a person, the ID allocator, an inline relationship macro, and a matrix cell — so the project fixes one shape and makes every reader agree on it.
@@ -3938,6 +3957,8 @@ Two rules were removed after running the catalogue on the project's own site —
 verifies:REQ-428[]
 verifies:REQ-429[]
 verifies:REQ-430[]
+verifies:REQ-438[]
+verifies:REQ-439[]
 
 tracer:links[]"""
 TST-034,TST-034,,,TST-034 — Lint Command Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/lint-cli.test.ts`

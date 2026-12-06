@@ -594,6 +594,8 @@ Two rules were removed after running the catalogue on the project's own site —
 verifies:REQ-428[]
 verifies:REQ-429[]
 verifies:REQ-430[]
+verifies:REQ-438[]
+verifies:REQ-439[]
 
 tracer:links[]
 --

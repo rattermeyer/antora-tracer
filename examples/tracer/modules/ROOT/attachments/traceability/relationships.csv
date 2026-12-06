@@ -279,6 +279,9 @@ ARC-052-addresses-REQ-428,ARC-052,REQ-428,ARC-052,REQ-428,addresses,explanation/
 ARC-052-addresses-REQ-429,ARC-052,REQ-429,ARC-052,REQ-429,addresses,explanation/architecture.adoc,false
 ARC-052-addresses-REQ-430,ARC-052,REQ-430,ARC-052,REQ-430,addresses,explanation/architecture.adoc,false
 ARC-052-addresses-REQ-431,ARC-052,REQ-431,ARC-052,REQ-431,addresses,explanation/architecture.adoc,false
+ARC-052-addresses-REQ-438,ARC-052,REQ-438,ARC-052,REQ-438,addresses,explanation/architecture.adoc,false
+ARC-052-addresses-REQ-439,ARC-052,REQ-439,ARC-052,REQ-439,addresses,explanation/architecture.adoc,false
+ARC-052-addresses-REQ-440,ARC-052,REQ-440,ARC-052,REQ-440,addresses,explanation/architecture.adoc,false
 ARC-053-addresses-REQ-435,ARC-053,REQ-435,ARC-053,REQ-435,addresses,explanation/architecture.adoc,false
 ARC-053-addresses-REQ-436,ARC-053,REQ-436,ARC-053,REQ-436,addresses,explanation/architecture.adoc,false
 ARC-053-addresses-REQ-437,ARC-053,REQ-437,ARC-053,REQ-437,addresses,explanation/architecture.adoc,false
@@ -546,6 +549,8 @@ TST-032-verifies-REQ-433,TST-032,REQ-433,TST-032,REQ-433,verifies,self-traceabil
 TST-033-verifies-REQ-428,TST-033,REQ-428,TST-033,REQ-428,verifies,self-traceability/test-plan.adoc,false
 TST-033-verifies-REQ-429,TST-033,REQ-429,TST-033,REQ-429,verifies,self-traceability/test-plan.adoc,false
 TST-033-verifies-REQ-430,TST-033,REQ-430,TST-033,REQ-430,verifies,self-traceability/test-plan.adoc,false
+TST-033-verifies-REQ-438,TST-033,REQ-438,TST-033,REQ-438,verifies,self-traceability/test-plan.adoc,false
+TST-033-verifies-REQ-439,TST-033,REQ-439,TST-033,REQ-439,verifies,self-traceability/test-plan.adoc,false
 TST-034-verifies-REQ-426,TST-034,REQ-426,TST-034,REQ-426,verifies,self-traceability/test-plan.adoc,false
 TST-034-verifies-REQ-427,TST-034,REQ-427,TST-034,REQ-427,verifies,self-traceability/test-plan.adoc,false
 TST-034-verifies-REQ-431,TST-034,REQ-431,TST-034,REQ-431,verifies,self-traceability/test-plan.adoc,false

@@ -1641,6 +1641,33 @@ Source: openspec/specs/authoring-lint/spec.md
 tracer:links[]
 --
 
+[#REQ-438, item, role=requirement, title="A declared role with no relations is reported"]
+--
+The lint catalogue SHALL report a role declared in `roles` that no entry in `relations` names as either a source or a target, because no item of that role can ever carry a relationship.
+
+Source: openspec/specs/lint-unused-declarations/spec.md
+
+tracer:links[]
+--
+
+[#REQ-439, item, role=requirement, title="A declared relation type the graph never authors is reported"]
+--
+The lint catalogue SHALL report a relation type declared in `relations` that the graph never authors, comparing each declared primary against the relation types the graph actually stores, and counting a type as used when either the primary or its declared reverse appears on a stored edge.
+
+Source: openspec/specs/lint-unused-declarations/spec.md
+
+tracer:links[]
+--
+
+[#REQ-440, item, role=requirement, title="The new rules do not replace an existing surface"]
+--
+Neither rule SHALL duplicate `validate` or a query: a dead-end role is not an error (a role with no relations is legal), and the item-level view stays with `query isolated`. A finding names the *declaration* the project never exercises, not the items.
+
+Source: openspec/specs/lint-unused-declarations/spec.md
+
+tracer:links[]
+--
+
 [#REQ-432, item, role=requirement, title="Parser warnings are surfaced to CLI validation"]
 --
 The `validate` command SHALL report every parser warning produced while reading the validated source, naming the warning's message, file, and line, alongside the graph warnings it already reports. A parser warning SHALL NOT change the command's exit code.
