@@ -3347,8 +3347,9 @@ PDF and DOCX builds use assembler profiles with custom nav files
 to produce separate documents per profile.
 The existing single-document config
 (`antora-assembler-pdf.yml`) is preserved as a standalone option.
-The `@antora/pdf-extension` and `@antora/assembler` packages are pinned to
-exact `1.0.0-beta.20` for Antora 3.1 compatibility
+The `@antora/pdf-extension` and `@antora/assembler` packages track the Antora
+3.2 line (`1.0.1`), which read `contentCatalog.publishableFamilies`; the earlier
+pin to `1.0.0-beta.20` for Antora 3.1 is superseded
 (see xref:explanation/adr/0013-pin-assembler-beta20-antora31.adoc[ADR-013]).
 
 addresses:REQ-060[]
