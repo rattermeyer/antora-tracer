@@ -14,7 +14,7 @@
 ## 3. Catalogue wiring
 
 - [x] 3.1 Add both rules to `LINT_RULES` in reporting order and verify `lint --json` emits their findings with rule name, severity, message, file, and line
-- [x] 3.2 Verify both are skipped when no configuration is loaded (a `--snapshot` run), matching the existing guidance-page rule
+- [x] 3.2 Verify both are skipped when no configuration is loaded — matching the existing guidance-page rule. Note: the CLI always loads a configuration (an explicit `--config`, a discovered file, or the default preset), so the no-config path is reached only by a caller that passes no `configLoader`; verified directly against `lintGraph` with an empty context.
 
 ## 4. Documentation
 

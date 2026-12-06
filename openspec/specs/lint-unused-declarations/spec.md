@@ -1,8 +1,10 @@
+# Lint Unused Declarations
+
 ## Purpose
 
 The lint catalogue reports declared roles and relation types the graph never exercises, so configuration that names something the project does not use is visible on a surface that reads both the graph and the configuration.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: A declared role with no relations is reported
 
@@ -37,7 +39,7 @@ The lint catalogue SHALL report a role declared in `roles` that no entry in `rel
 
 ### Requirement: A declared relation type the graph never authors is reported
 
-The lint catalogue SHALL report a relation type declared in `relations` that the graph never authors, comparing declared primaries against the allow-list of relation types permitted for the edge's role pair, and counting a type as used when either the primary or its declared reverse appears on an edge.
+The lint catalogue SHALL report a relation type declared in `relations` that the graph never authors, comparing each declared primary against the relation types the graph actually stores, and counting a type as used when either the primary or its declared reverse appears on a stored edge.
 
 #### Scenario: An unauthored type is reported
 
@@ -49,10 +51,10 @@ The lint catalogue SHALL report a relation type declared in `relations` that the
 - **WHEN** an edge stores the declared reverse of a type rather than the primary spelling
 - **THEN** no finding SHALL be reported, because the declaration is exercised
 
-#### Scenario: A type used on a disallowed role pair is still reported
+#### Scenario: A rejected edge does not count as use
 
-- **WHEN** an edge carries a declared type for a role pair the configuration does not permit, so the edge is rejected or reclassified
-- **THEN** the finding SHALL be based on the types the graph actually stores as accepted edges, so a rejected edge does not count as use
+- **WHEN** an edge carries a declared type for a role pair the configuration does not permit, so the edge is rejected rather than stored
+- **THEN** the finding SHALL be based on the types the graph actually stores, so a rejected edge does not count as use
 
 #### Scenario: An auto-derived reverse name is not itself a declaration
 
