@@ -1501,6 +1501,44 @@ traceability:links[]
 [#REQ-351, item, role=requirement, title="Generate shell completion scripts"]
 --
 The CLI SHALL provide a `completion` command that emits a completion script to standard output for each supported shell: Bash, Zsh, and Fish.
+The generated script SHALL offer candidates valid at the current cursor position: the subcommands and options registered for the command already entered on the line, rather than the full command tree.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]
+--
+
+[#REQ-441, item, role=requirement, title="Complete filesystem paths"]
+--
+The generated completion SHALL complete filesystem paths for options that take a path, and SHALL fall back to path completion when no registered candidate matches the word being completed.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]
+--
+
+[#REQ-442, item, role=requirement, title="Complete option values with fixed choices"]
+--
+The CLI SHALL declare a fixed set of choices on options and arguments whose values are not project-dependent, and the generated completion SHALL offer exactly those choices, for each supported shell.
+Declaring choices on such an option SHALL also reject a value outside the set.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]
+--
+
+[#REQ-443, item, role=requirement, title="Complete configurable option values as hints"]
+--
+For options whose values are project-dependent and therefore cannot be validated, the generated completion SHALL offer known values as hints without restricting input, so a project-defined value remains accepted.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]
+--
+
+[#REQ-444, item, role=requirement, title="Fish completes options as options"]
+--
+The generated Fish completion SHALL register options as option completions, so that long and short flags are offered as options rather than as bare arguments.
 
 Source: openspec/specs/cli-shell-completion/spec.md
 

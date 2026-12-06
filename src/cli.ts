@@ -15,7 +15,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import chalk from "chalk";
-import { type Command, program } from "commander";
+import { Option, program } from "commander";
 import { config } from "dotenv";
 import { dump as yamlDump } from "js-yaml";
 
@@ -42,6 +42,11 @@ import {
   selectHarnesses,
 } from "./SkillsInstaller.js";
 import { resolveSourceFilePath } from "./SourcePath.js";
+import {
+  type CompletionShell,
+  completionShells,
+  generateCompletionScript,
+} from "./Completion.js";
 
 // Load a `.env` file from the working directory so `${VAR}` interpolation in
 // configuration resolves without manual shell setup.
@@ -308,7 +313,11 @@ program
     "Output directory for generated files",
     "./output",
   )
-  .option("-f, --format <format>", "Output format: html, csv, or json", "html")
+  .addOption(
+    new Option("-f, --format <format>", "Output format: html, csv, or json")
+      .choices(["html", "csv", "json"])
+      .default("html"),
+  )
   .option("--json", "Output machine-readable JSON (alias for -f json)")
   .action(async (options) => {
     status(chalk.blue("Processing requirements traceability..."));
@@ -399,7 +408,11 @@ program
     "-t, --type <type>",
     "Matrix type or name (uses configuration from preset/config)",
   )
-  .option("-f, --format <format>", "Output format: csv, html, or json", "csv")
+  .addOption(
+    new Option("-f, --format <format>", "Output format: csv, html, or json")
+      .choices(["csv", "html", "json"])
+      .default("csv"),
+  )
   .option("-o, --output <path>", "Output file path (defaults to stdout)")
   .option("--templates <path>", "Custom templates directory")
   .option("--json", "Output machine-readable JSON (alias for -f json)")
@@ -887,7 +900,11 @@ exportProgram
     "Output directory for Neo4j import files",
     "./neo4j",
   )
-  .option("-f, --format <format>", "Export format: csv or cypher", "csv")
+  .addOption(
+    new Option("-f, --format <format>", "Export format: csv or cypher")
+      .choices(["csv", "cypher"])
+      .default("csv"),
+  )
   .action(async (playbook, options) => {
     status(chalk.blue("Exporting to Neo4j..."));
     const extension = await createExtension(options);
@@ -1687,9 +1704,7 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
   }
   if (sources.length === 0) {
     console.error(
-      chalk.red(
-        "Error: Provide a playbook, -i <dir>, or --snapshot <path>",
-      ),
+      chalk.red("Error: Provide a playbook, -i <dir>, or --snapshot <path>"),
     );
     process.exit(1);
   }
@@ -1701,9 +1716,7 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
     process.exit(1);
   }
 
-  const adocFiles = explicitInput
-    ? collectAdocFiles(options.input)
-    : undefined;
+  const adocFiles = explicitInput ? collectAdocFiles(options.input) : undefined;
   const extension = await createExtension(options);
   try {
     if (options.snapshot) {
@@ -1746,9 +1759,9 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
     if (isDryRun(options)) {
       console.log(
         chalk.yellow(
-          `[DRY RUN] Would rewrite ${changed.length} file(s): ${changed
-            .map((f) => f.path)
-            .join(", ") || "(none)"}`,
+          `[DRY RUN] Would rewrite ${changed.length} file(s): ${
+            changed.map((f) => f.path).join(", ") || "(none)"
+          }`,
         ),
       );
     } else {
@@ -1766,9 +1779,7 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
       if (fix.unapplied.length > 0) {
         for (const finding of fix.unapplied) {
           console.error(
-            chalk.yellow(
-              `Not fixable: [${finding.rule}] ${finding.message}`,
-            ),
+            chalk.yellow(`Not fixable: [${finding.rule}] ${finding.message}`),
           );
         }
       }
@@ -2098,63 +2109,8 @@ program
 // Shell completion commands
 // ========================================================================
 
-const completionShells = ["bash", "zsh", "fish"] as const;
-type CompletionShell = (typeof completionShells)[number];
-
-function completionCandidates(command: Command, candidates: Set<string>): void {
-  if (command.parent) candidates.add(command.name());
-  for (const option of command.options) {
-    if (!option.hidden) {
-      if (option.short) candidates.add(option.short);
-      if (option.long) candidates.add(option.long);
-      for (const choice of option.argChoices ?? []) candidates.add(choice);
-    }
-  }
-  for (const argument of command.registeredArguments) {
-    for (const choice of argument.argChoices ?? []) candidates.add(choice);
-  }
-  for (const child of command.commands) completionCandidates(child, candidates);
-}
-
 function shellQuote(value: string): string {
   return `'${value.replaceAll("'", "'\\''")}'`;
-}
-
-function fishQuote(value: string): string {
-  return `'${value.replaceAll("\\", "\\\\").replaceAll("'", "\\'")}'`;
-}
-
-function generateCompletionScript(shell: CompletionShell): string {
-  const candidateSet = new Set<string>([
-    "-h",
-    "--help",
-    "install",
-    ...completionShells,
-  ]);
-  completionCandidates(program, candidateSet);
-  const candidates = [...candidateSet].sort();
-  if (shell === "bash") {
-    return [
-      "_antora_tracer() {",
-      `  local candidates=${shellQuote(candidates.join(" "))}`,
-      `  COMPREPLY=( $(compgen -W "$candidates" -- "\${COMP_WORDS[COMP_CWORD]}") )`,
-      "}",
-      "complete -F _antora_tracer antora-tracer",
-      "",
-    ].join("\n");
-  }
-  if (shell === "zsh") {
-    return [
-      "#compdef antora-tracer",
-      "local -a candidates",
-      "candidates=(",
-      ...candidates.map((candidate) => `  ${shellQuote(candidate)}`),
-      ")",
-      "compadd -- $candidates",
-      "",
-    ].join("\n");
-  }
-  return `${candidates.map((candidate) => `complete -c antora-tracer -f -a ${fishQuote(candidate)}`).join("\n")}\n`;
 }
 
 function completionInstallPath(shell: CompletionShell, home: string): string {

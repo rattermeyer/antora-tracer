@@ -477,9 +477,13 @@ tracer:links[]
 --
 Test file: `test/shell-completion.test.ts`
 
-Tests the `completion` command: script generation for Bash, Zsh, and Fish, installation to the per-user completion directory, and the activation steps printed by installation.
+Tests the `completion` command: script generation for Bash, Zsh, and Fish, position-aware candidates per subcommand, path completion for path-valued options, fixed-choice versus configurable-hint values, installation to the per-user completion directory, and the activation steps printed by installation.
 
 verifies:REQ-351[]
+verifies:REQ-441[]
+verifies:REQ-442[]
+verifies:REQ-443[]
+verifies:REQ-444[]
 verifies:REQ-350[]
 verifies:REQ-349[]
 

@@ -53,6 +53,16 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/Completion.ts"],
+      "linter": {
+        "rules": {
+          "suspicious": {
+            "noTemplateCurlyInString": "off"
+          }
+        }
+      }
     }
   ]
 }
