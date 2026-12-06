@@ -15,6 +15,11 @@ All notable changes to the Antora Requirements Traceability Extension.
 - `validate` requires an input and fails closed: with neither `-i <dir>` nor a playbook it exits non-zero, matching `stats` and `seed`. It previously printed a note and exited `0`, so a CI step that lost its input path reported a pass over an empty graph.
 - `diff` requires both `--from` and `--to`. It previously defaulted both to `.`, so a bare `antora-tracer diff` reported `No changes.` and exited `0`, indistinguishable from a real clean diff.
 
+## [0.36.2] — 2026-12-06
+
+### Fixed
+- The shipped Vale configuration exempts `just as` ("exactly as", not filler) via `TokenIgnores`. Vale's `tokens` are RE2 and cannot express a negative lookahead, so a phrase a rule would wrongly flag can only be exempted this way, and the option is syntax-specific — it belongs on a `[*.adoc]` section, where placing it at the file root aborts Vale with `E100`. A project that shares the shipped styles but keeps its own `.vale.ini` must repeat the exemption: Vale reads one config file and does not inherit one from another.
+
 ## [0.36.1] — 2026-11-30
 
 ### Fixed
