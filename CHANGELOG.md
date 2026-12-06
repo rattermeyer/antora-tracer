@@ -2,7 +2,13 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
-## [Unreleased]
+## [0.37.0] — 2026-12-06
+
+### Added
+- `lint` reports two conditions that were legal but had no reader: `role-no-relations` (warning) for a role named by neither a `relations` source nor a target, and `relation-type-unused` (info) for a declared primary that no stored edge carries — a declared reverse counts as use. Both are `both`-scope and non-blocking, so neither changes the exit code unless `--max-warnings` is raised.
+- Shell completion is generated from the registered Commander tree per position, so Bash, Zsh, and Fish offer only the subcommands and options valid after the command already entered. Path options complete filesystem paths; `--format` and the completion argument validate their fixed choices; `--preset`, `--relation`, and `--type` are offered as hints without restricting project-defined input.
+
+## [0.36.2] — 2026-12-06
 
 ### Changed
 - **Breaking:** `site-graph`'s long output option is `--output`, renamed from `--out` to match `matrix`, `seed`, and `export neo4j`. The short `-o` is unchanged, so only a caller that typed `--out` in full is affected.
@@ -14,10 +20,6 @@ All notable changes to the Antora Requirements Traceability Extension.
 ### Fixed
 - `validate` requires an input and fails closed: with neither `-i <dir>` nor a playbook it exits non-zero, matching `stats` and `seed`. It previously printed a note and exited `0`, so a CI step that lost its input path reported a pass over an empty graph.
 - `diff` requires both `--from` and `--to`. It previously defaulted both to `.`, so a bare `antora-tracer diff` reported `No changes.` and exited `0`, indistinguishable from a real clean diff.
-
-## [0.36.2] — 2026-12-06
-
-### Fixed
 - The shipped Vale configuration exempts `just as` ("exactly as", not filler) via `TokenIgnores`. Vale's `tokens` are RE2 and cannot express a negative lookahead, so a phrase a rule would wrongly flag can only be exempted this way, and the option is syntax-specific — it belongs on a `[*.adoc]` section, where placing it at the file root aborts Vale with `E100`. A project that shares the shipped styles but keeps its own `.vale.ini` must repeat the exemption: Vale reads one config file and does not inherit one from another.
 
 ## [0.36.1] — 2026-11-30
