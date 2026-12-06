@@ -40,5 +40,12 @@ jobs:
       - name: Test
         run: pnpm test
 
+      # The unit tests stub the extension's Antora host, so they cannot catch an
+      # extension/Antora incompatibility — a Dependabot bump that splits the
+      # Antora line will pass `Test` and fail here, at the real integration. The
+      # UI bundle is fetched from the playbook's URL and cached by Antora.
+      - name: Build example site (Antora integration)
+        run: pnpm exec antora antora-playbook.yml
+
       - name: Lint
         run: pnpm run lint
