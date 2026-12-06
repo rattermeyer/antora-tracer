@@ -40,9 +40,13 @@ jobs:
       - name: Test
         run: pnpm test
 
-      # The example site's playbook loads antora-vale-extension, which aborts
-      # the build when the `vale` binary is absent — so CI needs it on PATH,
-      # the same install pages.yml uses.
+      # The example site needs the same system prerequisites pages.yml installs
+      # before it builds: antora-vale-extension aborts unless `vale` and
+      # `asciidoctor` are on PATH, and the PDF/DOCX profiles need pandoc and
+      # librsvg. Ruby is present on the runner for `asciidoctor`.
+      - name: Install system dependencies
+        run: sudo apt-get update && sudo apt-get install -y pandoc librsvg2-bin asciidoctor
+
       - name: Install Vale
         run: |
           curl -sfL https://github.com/errata-ai/vale/releases/download/v3.15.1/vale_3.15.1_Linux_64-bit.tar.gz | tar xz -C /usr/local/bin vale
