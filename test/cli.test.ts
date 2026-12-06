@@ -840,7 +840,9 @@ Bad syntax.
           { encoding: "utf8" },
         );
         // yamlLoad rejects a leading banner line; a plain key/value parses.
-        const parsed = yamlLoad(stdout) as { prefixes: Record<string, unknown> };
+        const parsed = yamlLoad(stdout) as {
+          prefixes: Record<string, unknown>;
+        };
         expect(parsed.prefixes).to.have.property("REQ");
       } finally {
         fs.rmSync(dir, { recursive: true, force: true });

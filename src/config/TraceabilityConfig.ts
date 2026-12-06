@@ -807,9 +807,7 @@ export class ConfigLoader {
     if (config.validation) {
       for (const [role, statuses] of Object.entries(config.validation)) {
         if (!config.roles.includes(role)) {
-          errors.push(
-            `Validation rule role '${role}' is not defined in roles`,
-          );
+          errors.push(`Validation rule role '${role}' is not defined in roles`);
         }
         if (typeof statuses !== "object" || statuses === null) {
           errors.push(`Validation rules for role '${role}' must be an object`);

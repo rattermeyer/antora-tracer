@@ -19,9 +19,17 @@ const CLI = join(
   "cli.js",
 );
 
-function run(args: string[]): { stdout: string; stderr: string; status: number } {
+function run(args: string[]): {
+  stdout: string;
+  stderr: string;
+  status: number;
+} {
   const res = spawnSync("node", [CLI, ...args], { encoding: "utf8" });
-  return { stdout: res.stdout ?? "", stderr: res.stderr ?? "", status: res.status ?? -1 };
+  return {
+    stdout: res.stdout ?? "",
+    stderr: res.stderr ?? "",
+    status: res.status ?? -1,
+  };
 }
 
 /** A fixture with one padding-drift pair and a typo'd relation, all warnings. */
@@ -82,7 +90,13 @@ describe("lint command", () => {
   it("exits 0 when only warnings are reported", () => {
     const dir = makeFixture();
     try {
-      const { status, stdout } = run(["lint", "-i", dir, "--config", join(dir, "traceability.yml")]);
+      const { status, stdout } = run([
+        "lint",
+        "-i",
+        dir,
+        "--config",
+        join(dir, "traceability.yml"),
+      ]);
       expect(status).to.equal(0);
       expect(stdout).to.include("id-padding-drift");
     } finally {
@@ -185,7 +199,7 @@ describe("lint command", () => {
       expect(status).to.equal(0);
       expect(stdout).to.include("Rewrote");
       expect(readFileSync(join(dir, "doc.adoc"), "utf8")).to.include(
-        "[#REQ-007, item, role=requirement, title=\"Off width\"]",
+        '[#REQ-007, item, role=requirement, title="Off width"]',
       );
     } finally {
       rmSync(dir, { recursive: true, force: true });

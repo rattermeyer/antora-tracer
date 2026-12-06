@@ -108,7 +108,9 @@ const relationTypeCasing: LintRule = {
     for (const variants of spellings.values()) {
       if (variants.size < 2) continue;
       findings.push({
-        message: `Relation type is authored with different casing: ${[...variants]
+        message: `Relation type is authored with different casing: ${[
+          ...variants,
+        ]
           .sort()
           .map((v) => `'${v}'`)
           .join(", ")}. Each spelling is a distinct edge.`,

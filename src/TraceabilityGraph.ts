@@ -10,7 +10,12 @@
 
 import type { ConfigLoader } from "./config/TraceabilityConfig.js";
 import type { Item, ItemRelationship, SiblingInfo } from "./types.js";
-import { HISTORY_RELATION_TYPES, itemIdentity, ROLE_COLORS, SUPERSEDES } from "./types.js";
+import {
+  HISTORY_RELATION_TYPES,
+  itemIdentity,
+  ROLE_COLORS,
+  SUPERSEDES,
+} from "./types.js";
 
 /**
  * Warning type for graph operations
@@ -56,7 +61,7 @@ export class TraceabilityGraph {
   // Role-based indexes
   private _itemsByRole = new Map<string, Map<string, Item>>();
 
-  private _itemsByBareId = new Map<string, Item[]>;
+  private _itemsByBareId = new Map<string, Item[]>();
 
   private _relationships = new Map<string, ItemRelationship>();
 
@@ -118,13 +123,15 @@ export class TraceabilityGraph {
     const byId = this._itemsByBareId.get(item.id) ?? [];
     byId.push(item);
     this._itemsByBareId.set(item.id, byId);
-    if (!this._itemsByRole.has(item.role)) this._itemsByRole.set(item.role, new Map());
+    if (!this._itemsByRole.has(item.role))
+      this._itemsByRole.set(item.role, new Map());
     this._itemsByRole.get(item.role)!.set(identity, item);
     this._allItemsCache = null;
   }
 
   getItem(id: string, component?: string, version?: string): Item | undefined {
-    if (component !== undefined) return this._items.get(itemIdentity({ id, component, version }));
+    if (component !== undefined)
+      return this._items.get(itemIdentity({ id, component, version }));
     const direct = this._items.get(id);
     if (direct) return direct;
     const matches = this._itemsByBareId.get(id);
@@ -154,7 +161,9 @@ export class TraceabilityGraph {
    * Get all items with a specific role, excluding superseded items.
    */
   getCurrentItemsByRole(role: string): Item[] {
-    return this.getItemsByRole(role).filter((item) => !this.isSuperseded(item.id, item.component, item.version));
+    return this.getItemsByRole(role).filter(
+      (item) => !this.isSuperseded(item.id, item.component, item.version),
+    );
   }
 
   /**
@@ -188,19 +197,31 @@ export class TraceabilityGraph {
   /**
    * Add a relationship to the graph
    */
-  private resolveEndpoint(id: string, relationship: ItemRelationship, endpoint: "source" | "target"): Item | undefined {
+  private resolveEndpoint(
+    id: string,
+    relationship: ItemRelationship,
+    endpoint: "source" | "target",
+  ): Item | undefined {
     if (endpoint === "source" && relationship.fromIdentity) {
       const source = this._items.get(relationship.fromIdentity);
       if (source?.id === id) return source;
     }
     if (relationship.component != null) {
-      const local = this.getItem(id, relationship.component, relationship.version);
+      const local = this.getItem(
+        id,
+        relationship.component,
+        relationship.version,
+      );
       if (local) return local;
       if (endpoint === "source") return undefined;
     }
     const matches = this._itemsByBareId.get(id) ?? [];
     if (matches.length === 1) return matches[0];
-    if (endpoint === "target" && relationship.component != null && matches.length > 1) {
+    if (
+      endpoint === "target" &&
+      relationship.component != null &&
+      matches.length > 1
+    ) {
       this._warnings.push({
         type: "ambiguous_target",
         message: `Ambiguous target item ID: ${id}. Relationship ${relationship.fromId} ${relationship.type} ${id} remains unresolved because multiple external targets exist.`,
@@ -212,23 +233,62 @@ export class TraceabilityGraph {
   }
 
   addRelationship(relationship: ItemRelationship): void {
-    let sourceNode = this.resolveEndpoint(relationship.fromId, relationship, "source");
-    let targetNode = this.resolveEndpoint(relationship.targetId, relationship, "target");
-    if (!sourceNode) this._warnings.push({ type: "unknown_role", id: relationship.fromId, message: `Source item not found: ${relationship.fromId}. Relationship '${relationship.type}' will be stored anyway.`, file: relationship.sourceFile, line: relationship.line });
-    if (!targetNode) this._warnings.push({ type: "unknown_role", id: relationship.targetId, message: `Target item not found: ${relationship.targetId}. Relationship ${relationship.fromId} ${relationship.type} ${relationship.targetId} stored pending target.`, file: relationship.sourceFile, line: relationship.line });
+    let sourceNode = this.resolveEndpoint(
+      relationship.fromId,
+      relationship,
+      "source",
+    );
+    let targetNode = this.resolveEndpoint(
+      relationship.targetId,
+      relationship,
+      "target",
+    );
+    if (!sourceNode)
+      this._warnings.push({
+        type: "unknown_role",
+        id: relationship.fromId,
+        message: `Source item not found: ${relationship.fromId}. Relationship '${relationship.type}' will be stored anyway.`,
+        file: relationship.sourceFile,
+        line: relationship.line,
+      });
+    if (!targetNode)
+      this._warnings.push({
+        type: "unknown_role",
+        id: relationship.targetId,
+        message: `Target item not found: ${relationship.targetId}. Relationship ${relationship.fromId} ${relationship.type} ${relationship.targetId} stored pending target.`,
+        file: relationship.sourceFile,
+        line: relationship.line,
+      });
 
     let wasReverse = false;
     if (this._configLoader && sourceNode && targetNode) {
-      const canonical = this._configLoader.canonicalizeRelation(sourceNode.role, targetNode.role, relationship.type);
+      const canonical = this._configLoader.canonicalizeRelation(
+        sourceNode.role,
+        targetNode.role,
+        relationship.type,
+      );
       if (canonical && canonical.primary !== relationship.type) {
         wasReverse = true;
-        [relationship.fromId, relationship.targetId] = [relationship.targetId, relationship.fromId];
+        [relationship.fromId, relationship.targetId] = [
+          relationship.targetId,
+          relationship.fromId,
+        ];
         [sourceNode, targetNode] = [targetNode, sourceNode];
         relationship.type = canonical.primary;
       }
     }
-    relationship.fromIdentity = sourceNode ? itemIdentity(sourceNode) : relationship.component != null ? itemIdentity({ id: relationship.fromId, component: relationship.component, version: relationship.version }) : relationship.fromId;
-    relationship.targetIdentity = targetNode ? itemIdentity(targetNode) : relationship.targetId;
+    relationship.fromIdentity = sourceNode
+      ? itemIdentity(sourceNode)
+      : relationship.component != null
+        ? itemIdentity({
+            id: relationship.fromId,
+            component: relationship.component,
+            version: relationship.version,
+          })
+        : relationship.fromId;
+    relationship.targetIdentity = targetNode
+      ? itemIdentity(targetNode)
+      : relationship.targetId;
     const key = `${relationship.fromIdentity}\u0000${relationship.type}\u0000${relationship.targetIdentity}`;
     const existing = this._relationships.get(key);
     if (existing) {
@@ -236,26 +296,57 @@ export class TraceabilityGraph {
         existing.bidirectional = true;
         existing.inverseOf = relationship.id;
       } else if (!existing.bidirectional) {
-        this._warnings.push({ type: "duplicate_node", message: `Duplicate relationship: ${relationship.fromId} ${relationship.type} ${relationship.targetId}`, file: relationship.sourceFile, line: relationship.line });
+        this._warnings.push({
+          type: "duplicate_node",
+          message: `Duplicate relationship: ${relationship.fromId} ${relationship.type} ${relationship.targetId}`,
+          file: relationship.sourceFile,
+          line: relationship.line,
+        });
       }
       return;
     }
 
-    if (this._configLoader && sourceNode && targetNode && !this._configLoader.isRelationAllowed(sourceNode.role, targetNode.role, relationship.type)) {
+    if (
+      this._configLoader &&
+      sourceNode &&
+      targetNode &&
+      !this._configLoader.isRelationAllowed(
+        sourceNode.role,
+        targetNode.role,
+        relationship.type,
+      )
+    ) {
       const roles = this._configLoader.getConfig().roles;
       if (roles.includes(sourceNode.role) && roles.includes(targetNode.role)) {
-        const allowed = this._configLoader.getAllowedRelations(sourceNode.role, targetNode.role);
-        this._warnings.push({ type: "invalid_relation", message: `Relation '${relationship.type}' not allowed: '${sourceNode.id}' (${sourceNode.role}) -> '${targetNode.id}' (${targetNode.role}). Allowed: [${allowed.join(", ")}]`, file: relationship.sourceFile, line: relationship.line });
+        const allowed = this._configLoader.getAllowedRelations(
+          sourceNode.role,
+          targetNode.role,
+        );
+        this._warnings.push({
+          type: "invalid_relation",
+          message: `Relation '${relationship.type}' not allowed: '${sourceNode.id}' (${sourceNode.role}) -> '${targetNode.id}' (${targetNode.role}). Allowed: [${allowed.join(", ")}]`,
+          file: relationship.sourceFile,
+          line: relationship.line,
+        });
         relationship.autoGenerated = false;
         this._relationships.set(key, relationship);
         this._updateRelationshipIndex(relationship);
         this._allRelationshipsCache = null;
         return;
       }
-      this._warnings.push({ type: "unknown_role", message: `Relation '${relationship.type}' from '${sourceNode.id}' (role: ${sourceNode.role}) to '${targetNode.id}' (role: ${targetNode.role}) involves unknown role(s). Skipping validation.`, file: relationship.sourceFile, line: relationship.line });
+      this._warnings.push({
+        type: "unknown_role",
+        message: `Relation '${relationship.type}' from '${sourceNode.id}' (role: ${sourceNode.role}) to '${targetNode.id}' (role: ${targetNode.role}) involves unknown role(s). Skipping validation.`,
+        file: relationship.sourceFile,
+        line: relationship.line,
+      });
     }
 
-    const stored = { ...relationship, autoGenerated: relationship.autoGenerated ?? false, bidirectional: wasReverse ? true : relationship.bidirectional };
+    const stored = {
+      ...relationship,
+      autoGenerated: relationship.autoGenerated ?? false,
+      bidirectional: wasReverse ? true : relationship.bidirectional,
+    };
     this._relationships.set(key, stored);
     this._updateRelationshipIndex(stored);
     this._allRelationshipsCache = null;
@@ -267,31 +358,55 @@ export class TraceabilityGraph {
     this._relationshipIndex.clear();
     this._reverseRelationshipIndex.clear();
     this._allRelationshipsCache = null;
-    this._warnings = this._warnings.filter((warning) => warning.type !== "ambiguous_target");
-    for (const relationship of relationships) this.addRelationship(relationship);
+    this._warnings = this._warnings.filter(
+      (warning) => warning.type !== "ambiguous_target",
+    );
+    for (const relationship of relationships)
+      this.addRelationship(relationship);
   }
 
   getRelationship(id: string): ItemRelationship | undefined {
-    return Array.from(this._relationships.values()).find((rel) => rel.id === id);
+    return Array.from(this._relationships.values()).find(
+      (rel) => rel.id === id,
+    );
   }
 
   getAllRelationships(): ItemRelationship[] {
-    if (this._allRelationshipsCache === null) this._allRelationshipsCache = Array.from(this._relationships.values());
+    if (this._allRelationshipsCache === null)
+      this._allRelationshipsCache = Array.from(this._relationships.values());
     return this._allRelationshipsCache;
   }
 
-  getRelationships(fromId: string, type?: string, component?: string, version?: string): ItemRelationship[] {
+  getRelationships(
+    fromId: string,
+    type?: string,
+    component?: string,
+    version?: string,
+  ): ItemRelationship[] {
     const source = this.getItem(fromId, component, version);
     if (!source) return [];
     const index = this._relationshipIndex.get(itemIdentity(source));
-    return !index ? [] : type ? index.get(type) ?? [] : Array.from(index.values()).flat();
+    return !index
+      ? []
+      : type
+        ? (index.get(type) ?? [])
+        : Array.from(index.values()).flat();
   }
 
-  getReverseRelationships(targetId: string, type?: string, component?: string, version?: string): ItemRelationship[] {
+  getReverseRelationships(
+    targetId: string,
+    type?: string,
+    component?: string,
+    version?: string,
+  ): ItemRelationship[] {
     const target = this.getItem(targetId, component, version);
     if (!target) return [];
     const index = this._reverseRelationshipIndex.get(itemIdentity(target));
-    return !index ? [] : type ? index.get(type) ?? [] : Array.from(index.values()).flat();
+    return !index
+      ? []
+      : type
+        ? (index.get(type) ?? [])
+        : Array.from(index.values()).flat();
   }
 
   // ========================================================================
@@ -310,7 +425,10 @@ export class TraceabilityGraph {
    * relationship targets it.
    */
   isSuperseded(itemId: string, component?: string, version?: string): boolean {
-    return this.getReverseRelationships(itemId, SUPERSEDES, component, version).length > 0;
+    return (
+      this.getReverseRelationships(itemId, SUPERSEDES, component, version)
+        .length > 0
+    );
   }
 
   /**
@@ -360,28 +478,46 @@ export class TraceabilityGraph {
    * Relationships whose target item no longer exists.
    */
   getDanglingReferences(): ItemRelationship[] {
-    return Array.from(this._relationships.values()).filter((rel) => !rel.targetIdentity || !this._items.has(rel.targetIdentity));
+    return Array.from(this._relationships.values()).filter(
+      (rel) => !rel.targetIdentity || !this._items.has(rel.targetIdentity),
+    );
   }
 
   getSupersededItems(): Item[] {
-    return this.getAllItems().filter((item) => this.isSuperseded(item.id, item.component, item.version));
+    return this.getAllItems().filter((item) =>
+      this.isSuperseded(item.id, item.component, item.version),
+    );
   }
 
   /**
    * Get relationships by type
    */
   getRelationshipsByType(type: string): ItemRelationship[] {
-    return Array.from(this._relationships.values()).filter((rel) => rel.type === type);
+    return Array.from(this._relationships.values()).filter(
+      (rel) => rel.type === type,
+    );
   }
 
   /**
    * Get relationships filtered by source role and target role
    */
-  getRelationshipsByRoles(sourceRole: string, targetRole: string): ItemRelationship[] {
+  getRelationshipsByRoles(
+    sourceRole: string,
+    targetRole: string,
+  ): ItemRelationship[] {
     const result: ItemRelationship[] = [];
     for (const source of this.getItemsByRole(sourceRole)) {
-      for (const rel of this.getRelationships(source.id, undefined, source.component, source.version)) {
-        if (this._items.get(rel.targetIdentity ?? rel.targetId)?.role === targetRole) result.push(rel);
+      for (const rel of this.getRelationships(
+        source.id,
+        undefined,
+        source.component,
+        source.version,
+      )) {
+        if (
+          this._items.get(rel.targetIdentity ?? rel.targetId)?.role ===
+          targetRole
+        )
+          result.push(rel);
       }
     }
     return result;
@@ -394,18 +530,53 @@ export class TraceabilityGraph {
   /**
    * Get all items that have a specific relation to a given item
    */
-  getRelatedItems(itemId: string, relationType?: string, component?: string, version?: string): Item[] {
-    return this.getRelationships(itemId, relationType, component, version).map((rel) => this._items.get(rel.targetIdentity ?? rel.targetId)).filter((item): item is Item => item !== undefined);
+  getRelatedItems(
+    itemId: string,
+    relationType?: string,
+    component?: string,
+    version?: string,
+  ): Item[] {
+    return this.getRelationships(itemId, relationType, component, version)
+      .map((rel) => this._items.get(rel.targetIdentity ?? rel.targetId))
+      .filter((item): item is Item => item !== undefined);
   }
 
-  getItemsWithRelationTo(itemId: string, relationType?: string, component?: string, version?: string): Item[] {
-    return this.getReverseRelationships(itemId, relationType, component, version).map((rel) => this._items.get(rel.fromIdentity ?? rel.fromId)).filter((item): item is Item => item !== undefined);
+  getItemsWithRelationTo(
+    itemId: string,
+    relationType?: string,
+    component?: string,
+    version?: string,
+  ): Item[] {
+    return this.getReverseRelationships(
+      itemId,
+      relationType,
+      component,
+      version,
+    )
+      .map((rel) => this._items.get(rel.fromIdentity ?? rel.fromId))
+      .filter((item): item is Item => item !== undefined);
   }
 
-  getAllRelatedItems(itemId: string, component?: string, version?: string): Item[] {
+  getAllRelatedItems(
+    itemId: string,
+    component?: string,
+    version?: string,
+  ): Item[] {
     const result = new Map<string, Item>();
-    for (const item of this.getRelatedItems(itemId, undefined, component, version)) result.set(itemIdentity(item), item);
-    for (const item of this.getItemsWithRelationTo(itemId, undefined, component, version)) result.set(itemIdentity(item), item);
+    for (const item of this.getRelatedItems(
+      itemId,
+      undefined,
+      component,
+      version,
+    ))
+      result.set(itemIdentity(item), item);
+    for (const item of this.getItemsWithRelationTo(
+      itemId,
+      undefined,
+      component,
+      version,
+    ))
+      result.set(itemIdentity(item), item);
     return Array.from(result.values());
   }
 
@@ -415,7 +586,12 @@ export class TraceabilityGraph {
    * sources). Each result carries the shared neighbor IDs, the relation
    * types connecting them, and the sibling's supersession status.
    */
-  getSiblings(itemId: string, relationType?: string, component?: string, version?: string): Array<SiblingInfo> {
+  getSiblings(
+    itemId: string,
+    relationType?: string,
+    component?: string,
+    version?: string,
+  ): Array<SiblingInfo> {
     const item = this.getItem(itemId, component, version);
     if (!item) return [];
     const identity = itemIdentity(item);
@@ -426,41 +602,88 @@ export class TraceabilityGraph {
       types.add(type);
       neighborTypes.set(neighbor, types);
     };
-    for (const rel of this.getRelationships(itemId, relationType, component, version)) addNeighbor(rel.targetIdentity ?? rel.targetId, rel.type);
-    for (const rel of this.getReverseRelationships(itemId, relationType, component, version)) addNeighbor(rel.fromIdentity ?? rel.fromId, rel.type);
+    for (const rel of this.getRelationships(
+      itemId,
+      relationType,
+      component,
+      version,
+    ))
+      addNeighbor(rel.targetIdentity ?? rel.targetId, rel.type);
+    for (const rel of this.getReverseRelationships(
+      itemId,
+      relationType,
+      component,
+      version,
+    ))
+      addNeighbor(rel.fromIdentity ?? rel.fromId, rel.type);
 
     const siblings = new Map<string, { sibling: Item; shared: Set<string> }>();
     const addSibling = (siblingIdentity: string, neighborIdentity: string) => {
       if (siblingIdentity === identity) return;
       const sibling = this._items.get(siblingIdentity);
       if (!sibling) return;
-      const info = siblings.get(siblingIdentity) ?? { sibling, shared: new Set<string>() };
-      info.shared.add(this._items.get(neighborIdentity)?.id ?? neighborIdentity);
+      const info = siblings.get(siblingIdentity) ?? {
+        sibling,
+        shared: new Set<string>(),
+      };
+      info.shared.add(
+        this._items.get(neighborIdentity)?.id ?? neighborIdentity,
+      );
       siblings.set(siblingIdentity, info);
     };
     for (const neighbor of neighborTypes.keys()) {
       const types = relationType ? [relationType] : this.allEdgeTypes(neighbor);
       for (const type of types) {
-        for (const rel of this.getRelationships(this._items.get(neighbor)?.id ?? neighbor, type, this._items.get(neighbor)?.component, this._items.get(neighbor)?.version)) addSibling(rel.targetIdentity ?? rel.targetId, neighbor);
-        for (const rel of this.getReverseRelationships(this._items.get(neighbor)?.id ?? neighbor, type, this._items.get(neighbor)?.component, this._items.get(neighbor)?.version)) addSibling(rel.fromIdentity ?? rel.fromId, neighbor);
+        for (const rel of this.getRelationships(
+          this._items.get(neighbor)?.id ?? neighbor,
+          type,
+          this._items.get(neighbor)?.component,
+          this._items.get(neighbor)?.version,
+        ))
+          addSibling(rel.targetIdentity ?? rel.targetId, neighbor);
+        for (const rel of this.getReverseRelationships(
+          this._items.get(neighbor)?.id ?? neighbor,
+          type,
+          this._items.get(neighbor)?.component,
+          this._items.get(neighbor)?.version,
+        ))
+          addSibling(rel.fromIdentity ?? rel.fromId, neighbor);
       }
     }
-    return Array.from(siblings.values()).map(({ sibling, shared }) => ({
-      siblingId: sibling.id,
-      sharedTargets: Array.from(shared).sort(),
-      superseded: this.isSuperseded(sibling.id, sibling.component, sibling.version),
-      successorIds: this.isSuperseded(sibling.id, sibling.component, sibling.version) ? this.getSuccessors(sibling.id, sibling.component, sibling.version).map((successor) => successor.id) : [],
-    })).sort((a, b) => a.siblingId.localeCompare(b.siblingId));
+    return Array.from(siblings.values())
+      .map(({ sibling, shared }) => ({
+        siblingId: sibling.id,
+        sharedTargets: Array.from(shared).sort(),
+        superseded: this.isSuperseded(
+          sibling.id,
+          sibling.component,
+          sibling.version,
+        ),
+        successorIds: this.isSuperseded(
+          sibling.id,
+          sibling.component,
+          sibling.version,
+        )
+          ? this.getSuccessors(
+              sibling.id,
+              sibling.component,
+              sibling.version,
+            ).map((successor) => successor.id)
+          : [],
+      }))
+      .sort((a, b) => a.siblingId.localeCompare(b.siblingId));
   }
 
   /** All relation types on the item's edges, both directions. */
   private allEdgeTypes(identity: string): string[] {
     const types = new Set<string>();
-    for (const rels of this._relationshipIndex.get(identity)?.values() ?? []) for (const rel of rels) types.add(rel.type);
-    for (const rels of this._reverseRelationshipIndex.get(identity)?.values() ?? []) for (const rel of rels) types.add(rel.type);
+    for (const rels of this._relationshipIndex.get(identity)?.values() ?? [])
+      for (const rel of rels) types.add(rel.type);
+    for (const rels of this._reverseRelationshipIndex.get(identity)?.values() ??
+      [])
+      for (const rel of rels) types.add(rel.type);
     return Array.from(types);
   }
-
 
   /**
    * Get items by role that are related to a given item
@@ -521,47 +744,96 @@ export class TraceabilityGraph {
   validate(): ValidationResult {
     const errors: string[] = [];
     const warnings: GraphWarning[] = this._warnings.filter((warning) => {
-      if (warning.type === "duplicate_node") { errors.push(warning.message); return false; }
+      if (warning.type === "duplicate_node") {
+        errors.push(warning.message);
+        return false;
+      }
       // A pending-target/source warning is stale once that item appears later
       // in the same version. Read the ID off the warning itself — deriving it
       // from the message by regex meant an ID outside the regex's character
       // class (lowercase, say) kept a false "not found" warning forever.
-      if (warning.type === "unknown_role" && warning.id && this.getItem(warning.id)) return false;
+      if (
+        warning.type === "unknown_role" &&
+        warning.id &&
+        this.getItem(warning.id)
+      )
+        return false;
       return true;
     });
     for (const rel of this._relationships.values()) {
       const source = this._items.get(rel.fromIdentity ?? rel.fromId);
       const target = this._items.get(rel.targetIdentity ?? rel.targetId);
-      const location = rel.sourceFile ? ` at ${rel.sourceFile}${rel.line !== undefined ? `:${rel.line}` : ""}` : "";
+      const location = rel.sourceFile
+        ? ` at ${rel.sourceFile}${rel.line !== undefined ? `:${rel.line}` : ""}`
+        : "";
       const history = HISTORY_RELATION_TYPES.has(rel.type);
       if (!source) {
         const message = `Dangling reference${location}: '${rel.fromId}' declares ${rel.type} -> '${rel.targetId}' but source '${rel.fromId}' does not exist.`;
-        if (history) warnings.push({ type: "dangling_link", message, file: rel.sourceFile, line: rel.line }); else errors.push(message);
+        if (history)
+          warnings.push({
+            type: "dangling_link",
+            message,
+            file: rel.sourceFile,
+            line: rel.line,
+          });
+        else errors.push(message);
       }
       if (!target) {
         let expectedRole = "";
         if (source && this._configLoader) {
-          const sourceRelations = this._configLoader.getConfig().relations?.[source.role] ?? {};
+          const sourceRelations =
+            this._configLoader.getConfig().relations?.[source.role] ?? {};
           const expected = Object.entries(sourceRelations)
             .filter(([, typeMap]) => rel.type.toLowerCase() in typeMap)
             .map(([role]) => role);
-          if (expected.length) expectedRole = ` (expected target role: ${expected.join(" or ")})`;
+          if (expected.length)
+            expectedRole = ` (expected target role: ${expected.join(" or ")})`;
         }
         const message = `Dangling reference${location}: '${rel.fromId}'${source ? ` (role: ${source.role})` : ""} declares ${rel.type} -> '${rel.targetId}' but target '${rel.targetId}' does not exist${expectedRole}.`;
-        if (history) warnings.push({ type: "dangling_link", message, file: rel.sourceFile, line: rel.line }); else errors.push(message);
+        if (history)
+          warnings.push({
+            type: "dangling_link",
+            message,
+            file: rel.sourceFile,
+            line: rel.line,
+          });
+        else errors.push(message);
       }
-      if (source && target && this._configLoader && !this._configLoader.isRelationAllowed(source.role, target.role, rel.type)) {
+      if (
+        source &&
+        target &&
+        this._configLoader &&
+        !this._configLoader.isRelationAllowed(
+          source.role,
+          target.role,
+          rel.type,
+        )
+      ) {
         const roles = this._configLoader.getConfig().roles;
         if (roles.includes(source.role) && roles.includes(target.role)) {
-          const allowed = this._configLoader.getAllowedRelations(source.role, target.role);
-          const hint = allowed.length ? ` Allowed: [${allowed.join(", ")}]` : ` No relations allowed from '${source.role}' to '${target.role}'.`;
-          errors.push(`Invalid relation${location}: '${rel.fromId}' (${source.role}) declares ${rel.type} -> '${rel.targetId}' (${target.role}).${hint}`);
+          const allowed = this._configLoader.getAllowedRelations(
+            source.role,
+            target.role,
+          );
+          const hint = allowed.length
+            ? ` Allowed: [${allowed.join(", ")}]`
+            : ` No relations allowed from '${source.role}' to '${target.role}'.`;
+          errors.push(
+            `Invalid relation${location}: '${rel.fromId}' (${source.role}) declares ${rel.type} -> '${rel.targetId}' (${target.role}).${hint}`,
+          );
         }
       }
     }
     if (this._configLoader) {
       const roles = this._configLoader.getConfig().roles;
-      for (const item of this._items.values()) if (!roles.includes(item.role)) warnings.push({ type: "unknown_role", message: `Item '${item.id}' has unknown role '${item.role}'.`, file: item.sourceFile, line: item.sourceLine });
+      for (const item of this._items.values())
+        if (!roles.includes(item.role))
+          warnings.push({
+            type: "unknown_role",
+            message: `Item '${item.id}' has unknown role '${item.role}'.`,
+            file: item.sourceFile,
+            line: item.sourceLine,
+          });
     }
     errors.push(...this.getWorkflowValidationErrors());
     errors.push(...this.findCircularReferences());
@@ -590,7 +862,11 @@ export class TraceabilityGraph {
       const requiresRoles = rule?.requiresRoles;
       if (!requiresRoles?.length) continue;
       for (const requiredRole of requiresRoles) {
-        const related = this.getAllRelatedItems(item.id, item.component, item.version);
+        const related = this.getAllRelatedItems(
+          item.id,
+          item.component,
+          item.version,
+        );
         if (related.some((other) => other.role === requiredRole)) continue;
         const location = item.sourceFile
           ? ` at ${item.sourceFile}${item.sourceLine !== undefined ? `:${item.sourceLine}` : ""}`
@@ -712,15 +988,21 @@ export class TraceabilityGraph {
     const checkNode = (identity: string, path: string[]) => {
       if (recursionStack.has(identity)) {
         const cycleStart = path.indexOf(identity);
-        errors.push(`Circular reference detected: ${path.slice(cycleStart).join(" -> ")} -> ${identity}`);
+        errors.push(
+          `Circular reference detected: ${path.slice(cycleStart).join(" -> ")} -> ${identity}`,
+        );
         return;
       }
       if (visited.has(identity)) return;
       visited.add(identity);
       recursionStack.add(identity);
       path.push(identity);
-      for (const relationships of this._relationshipIndex.get(identity)?.values() ?? []) {
-        for (const rel of relationships) if (!rel.autoGenerated && !rel.bidirectional) checkNode(rel.targetIdentity ?? rel.targetId, [...path]);
+      for (const relationships of this._relationshipIndex
+        .get(identity)
+        ?.values() ?? []) {
+        for (const rel of relationships)
+          if (!rel.autoGenerated && !rel.bidirectional)
+            checkNode(rel.targetIdentity ?? rel.targetId, [...path]);
       }
       path.pop();
       recursionStack.delete(identity);
@@ -737,7 +1019,13 @@ export class TraceabilityGraph {
    * Finds a path between two item IDs using depth-limited DFS (iterative)
    * Uses iterative approach with explicit stack to avoid recursion limits
    */
-  findPath(fromId: string, toId: string, maxDepth: number = 5, component?: string, version?: string): string[] | null {
+  findPath(
+    fromId: string,
+    toId: string,
+    maxDepth: number = 5,
+    component?: string,
+    version?: string,
+  ): string[] | null {
     const from = this.getItem(fromId, component, version);
     const to = this.getItem(toId, component, version);
     if (!from || !to) return null;
@@ -745,19 +1033,27 @@ export class TraceabilityGraph {
     const destination = itemIdentity(to);
     if (start === destination) return [fromId];
     if (maxDepth < 0) return null;
-    const stack: { identity: string; path: string[]; depth: number }[] = [{ identity: start, path: [fromId], depth: 0 }];
+    const stack: { identity: string; path: string[]; depth: number }[] = [
+      { identity: start, path: [fromId], depth: 0 },
+    ];
     const visited = new Set([start]);
     while (stack.length > 0) {
       const { identity, path, depth } = stack.pop()!;
       if (depth > maxDepth) continue;
       if (identity === destination) return path;
-      const relationships = Array.from(this._relationshipIndex.get(identity)?.values() ?? []).flat();
+      const relationships = Array.from(
+        this._relationshipIndex.get(identity)?.values() ?? [],
+      ).flat();
       for (let index = relationships.length - 1; index >= 0; index--) {
         const rel = relationships[index];
         const target = rel.targetIdentity ?? rel.targetId;
         if (visited.has(target)) continue;
         visited.add(target);
-        stack.push({ identity: target, path: [...path, rel.targetId], depth: depth + 1 });
+        stack.push({
+          identity: target,
+          path: [...path, rel.targetId],
+          depth: depth + 1,
+        });
       }
     }
     return null;
@@ -766,36 +1062,61 @@ export class TraceabilityGraph {
   /**
    * Returns all item IDs reachable from the given ID in either direction (BFS)
    */
-  getImpactAnalysis(itemId: string, component?: string, version?: string, maxDepth?: number): string[] {
+  getImpactAnalysis(
+    itemId: string,
+    component?: string,
+    version?: string,
+    maxDepth?: number,
+  ): string[] {
     const item = this.getItem(itemId, component, version);
     if (!item) return [];
     const impacted = new Set<string>();
-    const queue: Array<{ identity: string; depth: number }> = [{ identity: itemIdentity(item), depth: 0 }];
+    const queue: Array<{ identity: string; depth: number }> = [
+      { identity: itemIdentity(item), depth: 0 },
+    ];
     while (queue.length > 0) {
       const { identity, depth } = queue.shift()!;
       // maxDepth bounds the walk to items within n hops; undefined means the
       // whole connected component (existing behavior).
       if (maxDepth !== undefined && depth >= maxDepth) continue;
-      for (const relationships of this._relationshipIndex.get(identity)?.values() ?? []) {
+      for (const relationships of this._relationshipIndex
+        .get(identity)
+        ?.values() ?? []) {
         for (const rel of relationships) {
           const target = rel.targetIdentity ?? rel.targetId;
-          if (!impacted.has(target)) { impacted.add(target); queue.push({ identity: target, depth: depth + 1 }); }
+          if (!impacted.has(target)) {
+            impacted.add(target);
+            queue.push({ identity: target, depth: depth + 1 });
+          }
         }
       }
-      for (const relationships of this._reverseRelationshipIndex.get(identity)?.values() ?? []) {
+      for (const relationships of this._reverseRelationshipIndex
+        .get(identity)
+        ?.values() ?? []) {
         for (const rel of relationships) {
           const source = rel.fromIdentity ?? rel.fromId;
-          if (!impacted.has(source)) { impacted.add(source); queue.push({ identity: source, depth: depth + 1 }); }
+          if (!impacted.has(source)) {
+            impacted.add(source);
+            queue.push({ identity: source, depth: depth + 1 });
+          }
         }
       }
     }
-    return Array.from(impacted, (identity) => this._items.get(identity)?.id ?? identity).filter((id) => id !== itemId);
+    return Array.from(
+      impacted,
+      (identity) => this._items.get(identity)?.id ?? identity,
+    ).filter((id) => id !== itemId);
   }
 
   /**
    * Return distinct items reachable through outgoing relationships with the requested role.
    */
-  getLinkedItems(itemId: string, role: string, component?: string, version?: string): Item[] {
+  getLinkedItems(
+    itemId: string,
+    role: string,
+    component?: string,
+    version?: string,
+  ): Item[] {
     const item = this.getItem(itemId, component, version);
     if (!item) return [];
     const linked: Item[] = [];
@@ -803,7 +1124,9 @@ export class TraceabilityGraph {
     const queue = [itemIdentity(item)];
     for (let index = 0; index < queue.length; index++) {
       const identity = queue[index];
-      for (const relationships of this._relationshipIndex.get(identity)?.values() ?? []) {
+      for (const relationships of this._relationshipIndex
+        .get(identity)
+        ?.values() ?? []) {
         for (const rel of relationships) {
           const target = rel.targetIdentity ?? rel.targetId;
           if (visited.has(target)) continue;
@@ -860,47 +1183,84 @@ export class TraceabilityGraph {
    * @param fromId The starting item ID
    * @param depth Maximum hops from the starting item (default 1)
    */
-  toDot(fromId: string, depth = 1, component?: string, version?: string): string {
+  toDot(
+    fromId: string,
+    depth = 1,
+    component?: string,
+    version?: string,
+  ): string {
     const startItem = this.getItem(fromId, component, version);
     if (!startItem) return "";
     const start = itemIdentity(startItem);
     const visited = new Set<string>([start]);
     const seenEdges = new Set<string>();
-    const edges: Array<{ from: string; to: string; label: string; relationship: ItemRelationship }> = [];
-    const queue: Array<{ identity: string; dist: number }> = [{ identity: start, dist: 0 }];
+    const edges: Array<{
+      from: string;
+      to: string;
+      label: string;
+      relationship: ItemRelationship;
+    }> = [];
+    const queue: Array<{ identity: string; dist: number }> = [
+      { identity: start, dist: 0 },
+    ];
     while (queue.length > 0) {
       const current = queue.shift()!;
       if (current.dist >= depth) continue;
-      for (const relationships of this._relationshipIndex.get(current.identity)?.values() ?? []) {
+      for (const relationships of this._relationshipIndex
+        .get(current.identity)
+        ?.values() ?? []) {
         for (const rel of relationships) {
           const from = rel.fromIdentity ?? rel.fromId;
           const to = rel.targetIdentity ?? rel.targetId;
           const edgeKey = `${from}|${to}|${rel.type}`;
-          if (!seenEdges.has(edgeKey)) { edges.push({ from, to, label: rel.type, relationship: rel }); seenEdges.add(edgeKey); }
-          if (!visited.has(to)) { visited.add(to); queue.push({ identity: to, dist: current.dist + 1 }); }
+          if (!seenEdges.has(edgeKey)) {
+            edges.push({ from, to, label: rel.type, relationship: rel });
+            seenEdges.add(edgeKey);
+          }
+          if (!visited.has(to)) {
+            visited.add(to);
+            queue.push({ identity: to, dist: current.dist + 1 });
+          }
         }
       }
-      for (const relationships of this._reverseRelationshipIndex.get(current.identity)?.values() ?? []) {
+      for (const relationships of this._reverseRelationshipIndex
+        .get(current.identity)
+        ?.values() ?? []) {
         for (const rel of relationships) {
           const from = rel.fromIdentity ?? rel.fromId;
           const to = rel.targetIdentity ?? rel.targetId;
           const edgeKey = `${from}|${to}|${rel.type}`;
-          if (!seenEdges.has(edgeKey)) { edges.push({ from, to, label: rel.type, relationship: rel }); seenEdges.add(edgeKey); }
-          if (!visited.has(from)) { visited.add(from); queue.push({ identity: from, dist: current.dist + 1 }); }
+          if (!seenEdges.has(edgeKey)) {
+            edges.push({ from, to, label: rel.type, relationship: rel });
+            seenEdges.add(edgeKey);
+          }
+          if (!visited.has(from)) {
+            visited.add(from);
+            queue.push({ identity: from, dist: current.dist + 1 });
+          }
         }
       }
     }
-    const lines = ["digraph Traceability {", "  rankdir=LR;", '  node [shape=box, style="rounded,filled", fontname="Helvetica"];', '  edge [fontname="Helvetica", fontsize=10];'];
+    const lines = [
+      "digraph Traceability {",
+      "  rankdir=LR;",
+      '  node [shape=box, style="rounded,filled", fontname="Helvetica"];',
+      '  edge [fontname="Helvetica", fontsize=10];',
+    ];
     for (const identity of visited) {
       const item = this._items.get(identity);
       if (!item) continue;
       const color = ROLE_COLORS[item.role] || "#AAAAAA";
       const label = `${item.id}\n${(item.title || "").substring(0, 40)}`;
-      lines.push(`  "${identity}" [fillcolor="${color}", fontcolor=white, label="${label}"];`);
+      lines.push(
+        `  "${identity}" [fillcolor="${color}", fontcolor=white, label="${label}"];`,
+      );
     }
     for (const edge of edges) {
       if (!visited.has(edge.from) || !visited.has(edge.to)) continue;
-      const attrs = edge.relationship.bidirectional ? `label="${edge.label}", dir=both, style=dashed` : `label="${edge.label}"`;
+      const attrs = edge.relationship.bidirectional
+        ? `label="${edge.label}", dir=both, style=dashed`
+        : `label="${edge.label}"`;
       lines.push(`  "${edge.from}" -> "${edge.to}" [${attrs}];`);
     }
     lines.push("}");
@@ -1057,13 +1417,16 @@ export class TraceabilityGraph {
   private _updateRelationshipIndex(relationship: ItemRelationship): void {
     const from = relationship.fromIdentity ?? relationship.fromId;
     const target = relationship.targetIdentity ?? relationship.targetId;
-    if (!this._relationshipIndex.has(from)) this._relationshipIndex.set(from, new Map());
+    if (!this._relationshipIndex.has(from))
+      this._relationshipIndex.set(from, new Map());
     const fromIndex = this._relationshipIndex.get(from)!;
     if (!fromIndex.has(relationship.type)) fromIndex.set(relationship.type, []);
     fromIndex.get(relationship.type)!.push(relationship);
-    if (!this._reverseRelationshipIndex.has(target)) this._reverseRelationshipIndex.set(target, new Map());
+    if (!this._reverseRelationshipIndex.has(target))
+      this._reverseRelationshipIndex.set(target, new Map());
     const targetIndex = this._reverseRelationshipIndex.get(target)!;
-    if (!targetIndex.has(relationship.type)) targetIndex.set(relationship.type, []);
+    if (!targetIndex.has(relationship.type))
+      targetIndex.set(relationship.type, []);
     targetIndex.get(relationship.type)!.push(relationship);
   }
 }

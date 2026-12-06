@@ -1379,8 +1379,10 @@ traceability:outgoing[]
       const warn = ctx.logs.filter(
         (l) => l.level === "warn" && l.message.includes("norole"),
       );
-      expect(warn, "expected one parser warning naming the file").to.have
-        .lengthOf(1);
+      expect(
+        warn,
+        "expected one parser warning naming the file",
+      ).to.have.lengthOf(1);
       expect(warn[0].message).to.include("norole:1");
       expect(warn[0].message).to.include("has no role attribute");
     });

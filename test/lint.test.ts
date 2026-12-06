@@ -15,7 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect } from "chai";
 import { ConfigLoader } from "../src/config/TraceabilityConfig.js";
-import { type Finding, lintGraph, LINT_RULES } from "../src/LintRules.js";
+import { type Finding, LINT_RULES, lintGraph } from "../src/LintRules.js";
 import { TraceabilityGraph } from "../src/TraceabilityGraph.js";
 import type { Item, ItemRelationship } from "../src/types.js";
 
@@ -31,11 +31,7 @@ function item(id: string, role: string, extra: Partial<Item> = {}): Item {
   };
 }
 
-function rel(
-  fromId: string,
-  targetId: string,
-  type: string,
-): ItemRelationship {
+function rel(fromId: string, targetId: string, type: string): ItemRelationship {
   return { id: `${fromId}-${type}-${targetId}`, fromId, targetId, type };
 }
 
@@ -140,9 +136,9 @@ describe("authoring lint catalogue", () => {
         graph.addItem(item("REQ-001", "requirement", { status: "approved" }));
         graph.addItem(item("ARC-001", "design", { status: "anything" }));
 
-        expect(rules(lintGraph({ graph, configLoader: loader }))).to.not.include(
-          "status-outside-workflow",
-        );
+        expect(
+          rules(lintGraph({ graph, configLoader: loader })),
+        ).to.not.include("status-outside-workflow");
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -173,7 +169,9 @@ describe("authoring lint catalogue", () => {
         graph.addItem(item("ARC-001", "design"));
 
         const found = lintGraph({ graph, configLoader: loader });
-        const hit = found.find((f) => f.rule === "coverage-relation-undeclared");
+        const hit = found.find(
+          (f) => f.rule === "coverage-relation-undeclared",
+        );
         expect(hit, "expected one coverage finding").to.exist;
         expect(hit!.severity).to.equal("error");
         expect(hit!.message).to.include("addressess");
@@ -465,9 +463,9 @@ describe("authoring lint catalogue", () => {
         const graph = new TraceabilityGraph(loader);
         graph.addItem(item("REQ-001", "requirement"));
 
-        expect(rules(lintGraph({ graph, configLoader: loader }))).to.not.include(
-          "role-no-relations",
-        );
+        expect(
+          rules(lintGraph({ graph, configLoader: loader })),
+        ).to.not.include("role-no-relations");
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

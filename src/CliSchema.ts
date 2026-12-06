@@ -64,10 +64,7 @@ function authoredChildren(command: Command): Command[] {
   return command.commands.filter((child) => child.name() !== "help");
 }
 
-function describeCommand(
-  command: Command,
-  path: string[],
-): CommandDescription {
+function describeCommand(command: Command, path: string[]): CommandDescription {
   const options = command.options.map(describeOption);
   return {
     name: command.name(),

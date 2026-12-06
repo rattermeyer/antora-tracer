@@ -27,7 +27,10 @@ function run(args: string[], cwd?: string) {
 
 /** A directory with one requirement item, for a graph the CLI can read. */
 function fixtureDir(): string {
-  const dir = join(tmpdir(), `antora-tracer-errcontract-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  const dir = join(
+    tmpdir(),
+    `antora-tracer-errcontract-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  );
   mkdirSync(dir, { recursive: true });
   writeFileSync(
     join(dir, "a.adoc"),
@@ -125,9 +128,9 @@ describe("CLI error contract", () => {
       try {
         const a = run(["query", "reverse", "X", "--json", "-i", dir]);
         const b = run(["query", "outgoing", "Y", "--json", "-i", dir]);
-        expect(JSON.parse(a.stderr.trim().split("\n").pop() ?? "").code).to.equal(
-          JSON.parse(b.stderr.trim().split("\n").pop() ?? "").code,
-        );
+        expect(
+          JSON.parse(a.stderr.trim().split("\n").pop() ?? "").code,
+        ).to.equal(JSON.parse(b.stderr.trim().split("\n").pop() ?? "").code);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }
@@ -191,7 +194,15 @@ describe("CLI error contract", () => {
     it("next-id --json emits the allocated ID", () => {
       const dir = fixtureDir();
       try {
-        const res = run(["next-id", "-p", "REQ", "-i", dir, "--local", "--json"]);
+        const res = run([
+          "next-id",
+          "-p",
+          "REQ",
+          "-i",
+          dir,
+          "--local",
+          "--json",
+        ]);
         expect(res.status, res.stderr).to.equal(0);
         expect(JSON.parse(res.stdout).id).to.equal("REQ-002");
       } finally {

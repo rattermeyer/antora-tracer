@@ -10,7 +10,7 @@ import { harvestSiteFiles } from "../src/SiteGraph.js";
 
 const __dirname = resolve(dirname(fileURLToPath(import.meta.url)));
 
-const REQ_BLOCK = '[#REQ-054, item, role=requirement]\n--\nContent.\n--\n';
+const REQ_BLOCK = "[#REQ-054, item, role=requirement]\n--\nContent.\n--\n";
 
 describe("getPrefixMaxima", () => {
   it("computes numeric max+1 per prefix with padding width", () => {
@@ -18,8 +18,8 @@ describe("getPrefixMaxima", () => {
     extension.process(
       [
         REQ_BLOCK,
-        '[#REQ-053, item, role=requirement]\n--\nContent.\n--\n',
-        '[#ARC-012, item, role=architecture]\n--\nContent.\n--\n',
+        "[#REQ-053, item, role=requirement]\n--\nContent.\n--\n",
+        "[#ARC-012, item, role=architecture]\n--\nContent.\n--\n",
       ].join("\n"),
       { sourceFile: "test.adoc" },
     );
@@ -46,10 +46,9 @@ describe("getPrefixMaxima", () => {
 
   it("ignores IDs without a numeric suffix", () => {
     const extension = new RequirementsTraceabilityExtension();
-    extension.process(
-      '[#INTRO, item, role=requirement]\n--\nContent.\n--\n',
-      { sourceFile: "test.adoc" },
-    );
+    extension.process("[#INTRO, item, role=requirement]\n--\nContent.\n--\n", {
+      sourceFile: "test.adoc",
+    });
     expect(extension.getPrefixMaxima().size).to.equal(0);
   });
 });
@@ -64,7 +63,7 @@ describe("seed command", () => {
       join(tmpDir, "items.adoc"),
       [
         REQ_BLOCK,
-        '[#ARC-012, item, role=architecture]\n--\nContent.\n--\n',
+        "[#ARC-012, item, role=architecture]\n--\nContent.\n--\n",
       ].join("\n"),
     );
     try {

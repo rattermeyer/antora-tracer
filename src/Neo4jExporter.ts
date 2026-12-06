@@ -6,7 +6,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { TraceabilityGraph } from "./TraceabilityGraph.js";
-import { itemIdentity, type Item, type ItemRelationship } from "./types.js";
+import { type Item, type ItemRelationship, itemIdentity } from "./types.js";
 
 /**
  * Options for Neo4j export
@@ -139,7 +139,16 @@ export class Neo4jExporter {
     includeContent: boolean,
     includeAllAttributes: boolean,
   ): void {
-    const headers = ["id", "identity", "component", "version", "title", "role", "status", "sourceFile"];
+    const headers = [
+      "id",
+      "identity",
+      "component",
+      "version",
+      "title",
+      "role",
+      "status",
+      "sourceFile",
+    ];
     const attributeKeys: string[] = [];
 
     // Collect all attribute keys if including all attributes
@@ -272,7 +281,9 @@ export class Neo4jExporter {
 
       const escapedIdentity = { ...props, identity: itemIdentity(item) };
       const escapedProps = this.formatCypherProperties(escapedIdentity);
-      lines.push(`MERGE (n:Item {identity: ${this.formatCypherValue(itemIdentity(item))}}) SET n += ${escapedProps};`);
+      lines.push(
+        `MERGE (n:Item {identity: ${this.formatCypherValue(itemIdentity(item))}}) SET n += ${escapedProps};`,
+      );
       lines.push("");
     }
 

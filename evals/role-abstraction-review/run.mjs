@@ -119,17 +119,13 @@ function score(verdict, c) {
   }
   // Expected findings: each case names the items it expects flagged, with
   // the exact verdict. Missing or extra findings both fail the case.
-  const expected = new Map(
-    (c.expect ?? []).map((e) => [e.id, e.verdict]),
-  );
+  const expected = new Map((c.expect ?? []).map((e) => [e.id, e.verdict]));
   const got = new Map(findings.map((f) => [f.id, f.verdict]));
   for (const [id, verdictName] of expected) {
     if (!got.has(id)) {
       fails.push(`expected finding for ${id}, none given`);
     } else if (got.get(id) !== verdictName) {
-      fails.push(
-        `expected ${id} -> ${verdictName}, got ${got.get(id)}`,
-      );
+      fails.push(`expected ${id} -> ${verdictName}, got ${got.get(id)}`);
     }
   }
   for (const id of got.keys()) {

@@ -40,7 +40,11 @@ interface SchemaDocument {
   commands: CommandDescription[];
 }
 
-function run(args: string[]): { stdout: string; stderr: string; status: number } {
+function run(args: string[]): {
+  stdout: string;
+  stderr: string;
+  status: number;
+} {
   const res = spawnSync("node", [CLI, ...args], { encoding: "utf8" });
   return {
     stdout: res.stdout ?? "",
@@ -57,10 +61,7 @@ function schema(): SchemaDocument {
 
 /** Flatten the nested command tree into every node. */
 function flatten(commands: CommandDescription[]): CommandDescription[] {
-  return commands.flatMap((command) => [
-    command,
-    ...flatten(command.commands),
-  ]);
+  return commands.flatMap((command) => [command, ...flatten(command.commands)]);
 }
 
 describe("schema command", () => {
@@ -135,11 +136,19 @@ describe("schema command", () => {
     const doc = schema();
     const accepts = flatten(doc.commands).filter((c) => c.acceptsJson);
     const names = accepts.map((c) => c.name);
-    for (const expected of ["query", "lint", "validate", "role-guidance", "schema"]) {
+    for (const expected of [
+      "query",
+      "lint",
+      "validate",
+      "role-guidance",
+      "schema",
+    ]) {
       expect(names, expected).to.include(expected);
     }
     // A command without a --json option is not marked.
-    const siteGraph = flatten(doc.commands).find((c) => c.name === "site-graph");
+    const siteGraph = flatten(doc.commands).find(
+      (c) => c.name === "site-graph",
+    );
     expect(siteGraph?.acceptsJson).to.equal(false);
   });
 

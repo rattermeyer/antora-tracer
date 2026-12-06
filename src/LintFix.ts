@@ -16,8 +16,8 @@
  * file holding the finding — a human should decide where the link belongs.
  */
 
-import { findVerbatimRanges } from "./ItemBlockBounds.js";
 import type { ConfigLoader } from "./config/TraceabilityConfig.js";
+import { findVerbatimRanges } from "./ItemBlockBounds.js";
 import type { Finding } from "./LintRules.js";
 
 /** `<PREFIX>-<digits>` — the shape the allocator reads. */
@@ -57,11 +57,16 @@ function targetWidth(widths: Map<number, string[]>): number {
 /** Replace `from` with `to` only where `from` is a whole ID token. */
 function replaceIdToken(text: string, from: string, to: string): string {
   const escaped = from.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return text.replace(new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`, "g"), to);
+  return text.replace(
+    new RegExp(`(?<![A-Za-z0-9_-])${escaped}(?![A-Za-z0-9_-])`, "g"),
+    to,
+  );
 }
 
 /** Text ranges that hold examples rather than authored data. */
-function protectedRanges(content: string): Array<{ start: number; end: number }> {
+function protectedRanges(
+  content: string,
+): Array<{ start: number; end: number }> {
   const ranges = [...findVerbatimRanges(content)];
   const backtick = /`[^`\n]*`/g;
   let match: RegExpExecArray | null;
@@ -113,7 +118,10 @@ export function applyLintFixes(
     for (const [, widthText, ids] of finding.message.matchAll(
       /(\d+)-digit \(([^)]*)\)/g,
     )) {
-      widths.set(Number(widthText), ids.split(",").map((s) => s.trim()));
+      widths.set(
+        Number(widthText),
+        ids.split(",").map((s) => s.trim()),
+      );
     }
   }
   for (const [prefix, widths] of widthsByPrefix) {

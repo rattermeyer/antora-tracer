@@ -153,14 +153,19 @@ function diffData(
   // Relationship deltas use canonical endpoints when a graph has resolved scope.
   const oldItemIdentities = new Set(prevItems.map(identityKey));
   const newItemIdentities = new Set(nextItems.map(identityKey));
-  const surviving = new Set([...oldItemIdentities].filter((id) => newItemIdentities.has(id)));
+  const surviving = new Set(
+    [...oldItemIdentities].filter((id) => newItemIdentities.has(id)),
+  );
   const oldRels = new Set(prevRels.map(relKey));
   const newRels = new Set(nextRels.map(relKey));
 
   const relationships: RelationshipDelta[] = [];
   for (const rel of nextRels) {
     const isHistory = HISTORY_RELATION_TYPES.has(rel.type);
-    if (!oldRels.has(relKey(rel)) && (surviving.has(rel.fromIdentity ?? rel.fromId) || isHistory)) {
+    if (
+      !oldRels.has(relKey(rel)) &&
+      (surviving.has(rel.fromIdentity ?? rel.fromId) || isHistory)
+    ) {
       relationships.push({ kind: "added", rel });
     }
   }

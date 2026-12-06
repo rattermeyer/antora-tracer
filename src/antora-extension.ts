@@ -222,7 +222,11 @@ export class AntoraTraceabilityExtension {
       ...antoraConfig?.config,
     };
     const pick = <T>(camel: string, lower: string, fallback: T): T =>
-      (authored[lower] ?? authored[camel] ?? rc[lower] ?? rc[camel] ?? fallback) as T;
+      (authored[lower] ??
+        authored[camel] ??
+        rc[lower] ??
+        rc[camel] ??
+        fallback) as T;
     this.config = {
       ...rawConfig,
       configPath: pick("configPath", "configpath", ""),

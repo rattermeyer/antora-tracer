@@ -4,7 +4,13 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { expect } from "chai";
@@ -499,7 +505,9 @@ describe("reverse-authored relations canonicalize regardless of harvest order", 
     for (let i = 0; i < 3; i += 1) {
       const files = await harvestSiteFiles(playbook);
       expect(files.length).to.be.greaterThan(50);
-      orders.add(files.map((f) => `${f.component}/${f.version}/${f.path}`).join("\n"));
+      orders.add(
+        files.map((f) => `${f.component}/${f.version}/${f.path}`).join("\n"),
+      );
     }
     expect(orders.size).to.equal(1);
   });

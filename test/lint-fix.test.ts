@@ -52,10 +52,9 @@ describe("lint fixes", () => {
         "",
       ].join("\n");
 
-      const result = applyLintFixes(
-        files(content),
-        [paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)")],
-      );
+      const result = applyLintFixes(files(content), [
+        paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)"),
+      ]);
 
       expect(result.edits).to.equal(1);
       const out = result.files[0].content;
@@ -67,11 +66,11 @@ describe("lint fixes", () => {
 
     it("refuses to rewrite an ID-like substring inside a longer token", () => {
       // `REQ-7` must not touch `XREQ-7` or `REQ-77`.
-      const content = '[#REQ-7, item]\n--\naddresses:XREQ-7[]\nsatisfies:REQ-77[]\n--\n';
-      const result = applyLintFixes(
-        files(content),
-        [paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)")],
-      );
+      const content =
+        "[#REQ-7, item]\n--\naddresses:XREQ-7[]\nsatisfies:REQ-77[]\n--\n";
+      const result = applyLintFixes(files(content), [
+        paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)"),
+      ]);
 
       expect(result.files[0].content).to.include("addresses:XREQ-7[]");
       expect(result.files[0].content).to.include("satisfies:REQ-77[]");
@@ -90,10 +89,9 @@ describe("lint fixes", () => {
         "",
       ].join("\n");
 
-      const result = applyLintFixes(
-        files(content),
-        [paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)")],
-      );
+      const result = applyLintFixes(files(content), [
+        paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)"),
+      ]);
 
       const out = result.files[0].content;
       // Header rewritten, example preserved.
@@ -110,10 +108,9 @@ describe("lint fixes", () => {
         "",
       ].join("\n");
 
-      const result = applyLintFixes(
-        files(content),
-        [paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)")],
-      );
+      const result = applyLintFixes(files(content), [
+        paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)"),
+      ]);
 
       const out = result.files[0].content;
       expect(out).to.include("`REQ-7`");
@@ -205,10 +202,9 @@ describe("lint fixes", () => {
 
     it("claims no edit when the target text never appears", () => {
       const content = '[#REQ-007, item, role=requirement, title="A"]\n--\n--\n';
-      const result = applyLintFixes(
-        files(content),
-        [paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)")],
-      );
+      const result = applyLintFixes(files(content), [
+        paddingFinding("REQ", "1-digit (REQ-7); 3-digit (REQ-007)"),
+      ]);
 
       expect(result.edits).to.equal(0);
       expect(result.unapplied).to.have.lengthOf(1);

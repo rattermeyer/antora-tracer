@@ -303,9 +303,9 @@ describe("TraceabilityGraph - Extended Queries", () => {
         createRel("R2", "IMP-001", "DES-001", "implements"),
       );
 
-      expect(graph.getImpactAnalysis("REQ-001", undefined, undefined, 1)).to.deep.equal([
-        "DES-001",
-      ]);
+      expect(
+        graph.getImpactAnalysis("REQ-001", undefined, undefined, 1),
+      ).to.deep.equal(["DES-001"]);
       expect(
         graph.getImpactAnalysis("REQ-001", undefined, undefined, 2).sort(),
       ).to.deep.equal(["DES-001", "IMP-001"]);
@@ -611,11 +611,7 @@ describe("TraceabilityGraph - Extended Queries", () => {
       return loader;
     }
 
-    function itemWithStatus(
-      id: string,
-      role: string,
-      status: string,
-    ): any {
+    function itemWithStatus(id: string, role: string, status: string): any {
       return { ...createItem(id, role), status };
     }
 
@@ -1446,12 +1442,8 @@ describe("RequirementsTraceabilityExtension - API Methods", () => {
       graph.addItem(createItem("PRQ-002", "process_requirement"));
       graph.addItem(createItem("REQ-087", "requirement"));
       graph.addItem(createItem("REQ-088", "requirement"));
-      graph.addRelationship(
-        createRel("R1", "PRQ-002", "REQ-087", "validates"),
-      );
-      graph.addRelationship(
-        createRel("R2", "PRQ-002", "REQ-088", "validates"),
-      );
+      graph.addRelationship(createRel("R1", "PRQ-002", "REQ-087", "validates"));
+      graph.addRelationship(createRel("R2", "PRQ-002", "REQ-088", "validates"));
 
       const siblings = graph.getSiblings("REQ-087");
       expect(siblings.map((s) => s.siblingId)).to.deep.equal(["REQ-088"]);
@@ -1515,9 +1507,7 @@ describe("RequirementsTraceabilityExtension - API Methods", () => {
       graph.addRelationship(createRel("R1", "OLD-1", "HUB", "validates"));
       graph.addRelationship(createRel("R2", "NEW-1", "HUB", "validates"));
       graph.addRelationship(createRel("R3", "CUR-1", "HUB", "validates"));
-      graph.addRelationship(
-        createRel("R4", "NEW-1", "OLD-1", "supersedes"),
-      );
+      graph.addRelationship(createRel("R4", "NEW-1", "OLD-1", "supersedes"));
 
       const siblings = graph.getSiblings("CUR-1");
       const old1 = siblings.find((s) => s.siblingId === "OLD-1")!;

@@ -724,38 +724,37 @@ describe("Query Command", () => {
       // superseded REQ-010 (by REQ-011) and REQ-020 (by REQ-021) excluded
       expect(ids).to.not.include("REQ-010");
       expect(ids).to.not.include("REQ-020");
-    it("filters by document with a path-segment suffix", () => {
-      const all = jsonOf(["by-role", "requirement", "--json", ...input()]);
-      const filtered = jsonOf([
-        "by-role",
-        "requirement",
-        "--document",
-        "sample.adoc",
-        "--json",
-        ...input(),
-      ]);
-      const filteredItems = (filtered as ByRoleResult).items;
-      // The fixture keeps all requirements in sample.adoc, so the filter
-      // must keep them all — and each must come from the matched file.
-      expect(filteredItems.length).to.equal(
-        (all as ByRoleResult).items.length,
-      );
-      for (const item of filteredItems) {
-        expect(item.sourceFile).to.include("sample.adoc");
-      }
-      // A non-matching document yields an empty slice.
-      const none = jsonOf([
-        "by-role",
-        "requirement",
-        "--document",
-        "nowhere.adoc",
-        "--json",
-        ...input(),
-      ]);
-      expect((none as ByRoleResult).items).to.deep.equal([]);
+      it("filters by document with a path-segment suffix", () => {
+        const all = jsonOf(["by-role", "requirement", "--json", ...input()]);
+        const filtered = jsonOf([
+          "by-role",
+          "requirement",
+          "--document",
+          "sample.adoc",
+          "--json",
+          ...input(),
+        ]);
+        const filteredItems = (filtered as ByRoleResult).items;
+        // The fixture keeps all requirements in sample.adoc, so the filter
+        // must keep them all — and each must come from the matched file.
+        expect(filteredItems.length).to.equal(
+          (all as ByRoleResult).items.length,
+        );
+        for (const item of filteredItems) {
+          expect(item.sourceFile).to.include("sample.adoc");
+        }
+        // A non-matching document yields an empty slice.
+        const none = jsonOf([
+          "by-role",
+          "requirement",
+          "--document",
+          "nowhere.adoc",
+          "--json",
+          ...input(),
+        ]);
+        expect((none as ByRoleResult).items).to.deep.equal([]);
+      });
     });
-    });
-
 
     it("emits context skeleton of other-role items without content", () => {
       const result = jsonOf([

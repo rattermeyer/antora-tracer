@@ -52,7 +52,9 @@ function interpolateEnv(value: string): string {
  * Parse a `{ prefix -> number | {width?, start?} }` map into prefix configs.
  * A bare number is shorthand for `{ width: number }`.
  */
-function parsePrefixes(raw: Record<string, unknown>): Map<string, PrefixConfig> {
+function parsePrefixes(
+  raw: Record<string, unknown>,
+): Map<string, PrefixConfig> {
   const prefixes = new Map<string, PrefixConfig>();
   for (const [prefix, value] of Object.entries(raw)) {
     if (typeof value === "number") {
@@ -88,7 +90,9 @@ export function loadConfig(configPath?: string): IdServerConfig {
     tokens.set(interpolateEnv(tenant), interpolateEnv(String(token)));
   }
 
-  const prefixes = parsePrefixes((data.prefixes ?? {}) as Record<string, unknown>);
+  const prefixes = parsePrefixes(
+    (data.prefixes ?? {}) as Record<string, unknown>,
+  );
 
   const tenantPrefixes = new Map<string, Map<string, PrefixConfig>>();
   const rawTenantPrefixes = (data.tenantPrefixes ?? {}) as Record<

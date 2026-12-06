@@ -18,13 +18,21 @@ import chalk from "chalk";
 import { CommanderError, Option, program } from "commander";
 import { config } from "dotenv";
 import { dump as yamlDump } from "js-yaml";
-
-import { resolveIdAllocationToken } from "./config/TraceabilityConfig.js";
-import { EXIT_CODE_MEANINGS, CliError, asCliError, fail, wantsJson } from "./CliError.js";
+import {
+  asCliError,
+  CliError,
+  EXIT_CODE_MEANINGS,
+  fail,
+  wantsJson,
+} from "./CliError.js";
 import { describeCommandTree } from "./CliSchema.js";
+import {
+  type CompletionShell,
+  completionShells,
+  generateCompletionScript,
+} from "./Completion.js";
+import { resolveIdAllocationToken } from "./config/TraceabilityConfig.js";
 import { itemBlockBoundsAtLine } from "./ItemBlockBounds.js";
-import { applyLintFixes } from "./LintFix.js";
-import { lintGraph } from "./LintRules.js";
 import {
   BUILT_IN_PRESETS,
   ConfigLoader,
@@ -35,6 +43,8 @@ import {
   RequirementsTraceabilityExtension,
   serializeSnapshot,
 } from "./index.js";
+import { applyLintFixes } from "./LintFix.js";
+import { lintGraph } from "./LintRules.js";
 import type { HarnessName } from "./SkillsInstaller.js";
 import {
   bundledSkillNames,
@@ -44,11 +54,6 @@ import {
   selectHarnesses,
 } from "./SkillsInstaller.js";
 import { resolveSourceFilePath } from "./SourcePath.js";
-import {
-  type CompletionShell,
-  completionShells,
-  generateCompletionScript,
-} from "./Completion.js";
 
 // Load a `.env` file from the working directory so `${VAR}` interpolation in
 // configuration resolves without manual shell setup.
@@ -2333,9 +2338,7 @@ program
     // gate a mutation — are skipped; report the plan and stop.
     if (isDryRun(options)) {
       console.log(
-        chalk.yellow(
-          `[DRY RUN] Would remove ${id} from ${item.sourceFile}`,
-        ),
+        chalk.yellow(`[DRY RUN] Would remove ${id} from ${item.sourceFile}`),
       );
       return;
     }

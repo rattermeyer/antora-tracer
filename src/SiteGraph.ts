@@ -203,11 +203,12 @@ export async function harvestSiteFiles(
   // Antora's `findBy` order is not guaranteed stable across runs, and the
   // caller's graph records edges in ingestion order. Sort by the fields that
   // scope a file so two harvests of the same tree ingest identically.
-  files.sort((a, b) =>
-    (a.component ?? "").localeCompare(b.component ?? "") ||
-    (a.version ?? "").localeCompare(b.version ?? "") ||
-    (a.module ?? "").localeCompare(b.module ?? "") ||
-    a.path.localeCompare(b.path),
+  files.sort(
+    (a, b) =>
+      (a.component ?? "").localeCompare(b.component ?? "") ||
+      (a.version ?? "").localeCompare(b.version ?? "") ||
+      (a.module ?? "").localeCompare(b.module ?? "") ||
+      a.path.localeCompare(b.path),
   );
   return files;
 }
