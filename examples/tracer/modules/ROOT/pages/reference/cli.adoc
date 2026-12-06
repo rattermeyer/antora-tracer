@@ -404,7 +404,24 @@ CSV relationships use canonical node identities in `source` and `target`; `sourc
 ----
 npx antora-tracer export neo4j -i docs/ --format csv -o ./neo4j-export/
 npx antora-tracer export neo4j antora-playbook.yml --format cypher -o ./neo4j-export/
+npx antora-tracer export neo4j -i docs/ -o ./neo4j-export/ --json
 ----
+
+Pass `--json` to emit the export result as one object on standard output — the format, the output directory, the node and relationship counts, and the paths of the files written — instead of the human receipt:
+
+[source,json]
+----
+{
+  "format": "csv",
+  "outputDir": "/path/to/neo4j-export",
+  "nodeCount": 522,
+  "relationshipCount": 635,
+  "nodesFile": "/path/to/neo4j-export/nodes.csv",
+  "relationshipsFile": "/path/to/neo4j-export/relationships.csv"
+}
+----
+
+With `--dry-run` as well, the object describes the planned export (format and output directory, no counts or paths) and no file is written.
 
 [width=100%, cols="25,15,60"]
 |===
@@ -427,6 +444,10 @@ Required when no playbook is given.
 | `-o, --output <path>`
 | string (required)
 | Output directory
+
+| `--json`
+| flag
+| Output the export result (or the `--dry-run` plan) as one JSON object instead of the receipt
 |===
 
 == stats

@@ -968,6 +968,7 @@ exportProgram
       .choices(["csv", "cypher"])
       .default("csv"),
   )
+  .option("--json", "Output the export result as a JSON object")
   .action(async (playbook, options) => {
     status(chalk.blue("Exporting to Neo4j..."));
     const extension = await createExtension(options);
@@ -983,6 +984,51 @@ exportProgram
           code: "source-required",
           message: "Error: Provide -i <dir> or a playbook path",
         });
+      }
+      if (options.json) {
+        // A rehearsal is still machine-readable: report the plan, not counts or
+        // paths that would not exist yet.
+        if (isDryRun(options)) {
+          console.log(
+            JSON.stringify(
+              {
+                format: options.format,
+                outputDir: resolve(process.cwd(), options.output),
+                dryRun: true,
+              },
+              null,
+              2,
+            ),
+          );
+          return;
+        }
+        ensureDirectory(options.output);
+        const outputDir = resolve(process.cwd(), options.output);
+        const { Neo4jExporter } = await import("./Neo4jExporter.js");
+        const result = new Neo4jExporter(extension.graph).export({
+          outputDir,
+          format: options.format as "csv" | "cypher",
+          includeContent: true,
+          includeAllAttributes: true,
+        });
+        console.log(
+          JSON.stringify(
+            {
+              format: options.format,
+              outputDir,
+              nodeCount: result.nodeCount,
+              relationshipCount: result.relationshipCount,
+              ...(result.nodesFile ? { nodesFile: result.nodesFile } : {}),
+              ...(result.relationshipsFile
+                ? { relationshipsFile: result.relationshipsFile }
+                : {}),
+              ...(result.cypherFile ? { cypherFile: result.cypherFile } : {}),
+            },
+            null,
+            2,
+          ),
+        );
+        return;
       }
       if (isDryRun(options)) {
         console.log(chalk.yellow("[DRY RUN] Would export to Neo4j"));

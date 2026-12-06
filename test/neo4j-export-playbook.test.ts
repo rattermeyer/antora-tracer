@@ -25,6 +25,16 @@ describe("export neo4j", () => {
     expect(res.status).to.equal(2);
   });
 
+  it("missing input under --json emits the envelope, no document", () => {
+    const res = spawnSync("node", [cliPath, "export", "neo4j", "--json"], {
+      encoding: "utf8",
+    });
+    expect(res.status).to.equal(2);
+    expect(res.stdout).to.equal("");
+    const envelope = JSON.parse(res.stderr.trim().split("\n").pop() ?? "");
+    expect(envelope.code).to.equal("source-required");
+  });
+
   it("exports a playbook's complete graph to Neo4j CSV", () => {
     const root = mkdtempSync(join(tmpdir(), "temp-playbook-export-"));
     const pages = join(root, "example", "modules/ROOT/pages");

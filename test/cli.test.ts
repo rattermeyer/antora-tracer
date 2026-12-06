@@ -1644,5 +1644,97 @@ Content.
       expect(res.stdout).to.match(/^page: .*guidance\/requirement\.adoc$/m);
       expect(res.stdout).to.match(/^idPrefix: REQ$/m);
     });
+
+    it("export neo4j --json emits the export result object", () => {
+      const dir = path.join(__dirname, "temp-export-json");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "a.adoc"),
+        '[#REQ-001, item, role=requirement, title="A"]\n--\nBody.\n--\n',
+      );
+      const out = "temp-export-json-out";
+      try {
+        const res = runCmd([
+          "export",
+          "neo4j",
+          "-i",
+          dir,
+          "-o",
+          `./${out}`,
+          "--json",
+        ]);
+        expect(res.status, res.stderr).to.equal(0);
+        const parsed = JSON.parse(res.stdout);
+        expect(parsed.format).to.equal("csv");
+        expect(parsed.nodeCount).to.equal(1);
+        expect(parsed.relationshipCount).to.equal(0);
+        expect(parsed.nodesFile).to.match(/nodes\.csv$/);
+        expect(parsed.relationshipsFile).to.match(/relationships\.csv$/);
+        // stdout is the document alone — no receipt lines.
+        expect(res.stdout).to.not.include("Exported to Neo4j");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(path.join(process.cwd(), out), {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("export neo4j --json --dry-run emits the plan and writes no file", () => {
+      const dir = path.join(__dirname, "temp-export-dry-json");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "a.adoc"),
+        '[#REQ-001, item, role=requirement, title="A"]\n--\nBody.\n--\n',
+      );
+      const out = "temp-export-dry-json-out";
+      try {
+        const res = runCmd([
+          "export",
+          "neo4j",
+          "-i",
+          dir,
+          "-o",
+          `./${out}`,
+          "--json",
+          "--dry-run",
+        ]);
+        expect(res.status, res.stderr).to.equal(0);
+        const parsed = JSON.parse(res.stdout);
+        expect(parsed.dryRun).to.equal(true);
+        expect(parsed).to.not.have.property("nodeCount");
+        expect(parsed).to.not.have.property("nodesFile");
+        expect(fs.existsSync(path.join(process.cwd(), out))).to.be.false;
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(path.join(process.cwd(), out), {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
+
+    it("export neo4j without --json keeps the receipt", () => {
+      const dir = path.join(__dirname, "temp-export-receipt");
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(
+        path.join(dir, "a.adoc"),
+        '[#REQ-001, item, role=requirement, title="A"]\n--\nBody.\n--\n',
+      );
+      const out = "temp-export-receipt-out";
+      try {
+        const res = runCmd(["export", "neo4j", "-i", dir, "-o", `./${out}`]);
+        expect(res.status, res.stderr).to.equal(0);
+        expect(res.stdout).to.include("Exported to Neo4j csv format");
+        expect(res.stdout).to.include("Nodes: 1");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+        fs.rmSync(path.join(process.cwd(), out), {
+          recursive: true,
+          force: true,
+        });
+      }
+    });
   });
 });
