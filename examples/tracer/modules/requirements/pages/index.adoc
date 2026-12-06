@@ -1028,6 +1028,7 @@ tracer:links[]
 [#REQ-268, item, role=requirement, title="CLI resolves and reports guidance"]
 --
 The CLI SHALL provide a `role-guidance <role>` command that resolves the guidance through the `extends` chain and reports the resolved page path and `idPrefix`.
+The command SHALL accept `--json`, writing a single JSON object with the role, the page path, and the `idPrefix` when one exists; `--content` SHALL add the page body to that object, while the prose output stays the default without the flag.
 
 Source: openspec/specs/role-guidance/spec.md
 
@@ -1729,6 +1730,45 @@ tracer:links[]
 The extension SHALL log every parser warning produced during content processing, naming the file and line, and SHALL continue the build.
 
 Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]
+--
+
+[#REQ-445, item, role=requirement, title="Exit code vocabulary"]
+--
+Every CLI command SHALL terminate with one of three exit codes that distinguish success, a completed run that found a problem, and an invocation rejected before it ran.
+The code SHALL be determined by the failure class, not by the individual command: `0` is success, including an empty result; `1` is an expected failure where the command ran and reported a problem (an unknown item ID, failing validation, a lint error, an unreachable configured allocator); `2` is a usage error where the invocation was rejected before the command ran (an unknown option, a missing required option, a value outside a declared choice set, two mutually exclusive graph sources combined).
+
+Source: openspec/specs/cli-error-contract/spec.md
+
+tracer:links[]
+--
+
+[#REQ-446, item, role=requirement, title="Structured error envelope"]
+--
+Every command that accepts `--json` SHALL, on a non-zero exit, write exactly one JSON object — the error envelope — to standard error and SHALL NOT write it to standard output.
+The envelope SHALL carry a stable `code` identifying the failure class, a human-readable `message`, and a `context` object whose keys are specific to that code; the `code` values SHALL form a fixed vocabulary, so a caller branches on `code` without matching message text.
+
+Source: openspec/specs/cli-error-contract/spec.md
+
+tracer:links[]
+--
+
+[#REQ-447, item, role=requirement, title="Failure does not disturb the success contract"]
+--
+A command's standard output SHALL carry only its success document, and failure output SHALL NOT change it or interleave with it.
+The error envelope goes to standard error, so a caller reading stdout parses success as documented and a caller checking the exit code then reads the envelope from stderr.
+
+Source: openspec/specs/cli-error-contract/spec.md
+
+tracer:links[]
+--
+
+[#REQ-448, item, role=requirement, title="--json on validation and inspection commands"]
+--
+The commands that report validation, statistics, and ID allocation — `validate`, `stats`, `seed`, and `next-id` — SHALL accept `--json`, following the same convention as the commands that already support it: on success, standard output is the JSON document alone.
+
+Source: openspec/specs/cli-error-contract/spec.md
 
 tracer:links[]
 --

@@ -24,3 +24,4 @@ Each record follows the https://github.com/architecture-decision-record/architec
 * xref:explanation/adr/0018-per-kind-traceability-ladder.adoc[ADR-018 — A per-kind traceability ladder]
 * xref:explanation/adr/0019-spec-requirements-are-items.adoc[ADR-019 — Spec requirements become items; the `Source:` mirror is transitional]
 * xref:explanation/adr/0020-shell-completion-value-completion.adoc[ADR-020 — Shell completion completes values without validating project-defined ones]
+* xref:explanation/adr/0021-cli-failure-contract.adoc[ADR-021 — The CLI failure contract is one handler, one class, one envelope]

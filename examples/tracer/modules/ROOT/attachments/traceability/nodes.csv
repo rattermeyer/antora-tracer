@@ -1276,6 +1276,7 @@ Source: openspec/specs/role-guidance/spec.md
 
 tracer:links[]"""
 REQ-268,REQ-268,,,REQ-268 — CLI resolves and reports guidance,requirement,,requirements.adoc,"""The CLI SHALL provide a `role-guidance <role>` command that resolves the guidance through the `extends` chain and reports the resolved page path and `idPrefix`.
+The command SHALL accept `--json`, writing a single JSON object with the role, the page path, and the `idPrefix` when one exists; `--content` SHALL add the page body to that object, while the prose output stays the default without the flag.
 
 Source: openspec/specs/role-guidance/spec.md
 
@@ -1542,6 +1543,28 @@ Source: openspec/specs/cli-query/spec.md
 
 traceability:links[]"""
 REQ-351,REQ-351,,,REQ-351 — Generate shell completion scripts,requirement,,requirements.adoc,"""The CLI SHALL provide a `completion` command that emits a completion script to standard output for each supported shell: Bash, Zsh, and Fish.
+The generated script SHALL offer candidates valid at the current cursor position: the subcommands and options registered for the command already entered on the line, rather than the full command tree.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]"""
+REQ-441,REQ-441,,,REQ-441 — Complete filesystem paths,requirement,,requirements.adoc,"""The generated completion SHALL complete filesystem paths for options that take a path, and SHALL fall back to path completion when no registered candidate matches the word being completed.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]"""
+REQ-442,REQ-442,,,REQ-442 — Complete option values with fixed choices,requirement,,requirements.adoc,"""The CLI SHALL declare a fixed set of choices on options and arguments whose values are not project-dependent, and the generated completion SHALL offer exactly those choices, for each supported shell.
+Declaring choices on such an option SHALL also reject a value outside the set.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]"""
+REQ-443,REQ-443,,,REQ-443 — Complete configurable option values as hints,requirement,,requirements.adoc,"""For options whose values are project-dependent and therefore cannot be validated, the generated completion SHALL offer known values as hints without restricting input, so a project-defined value remains accepted.
+
+Source: openspec/specs/cli-shell-completion/spec.md
+
+traceability:links[]"""
+REQ-444,REQ-444,,,REQ-444 — Fish completes options as options,requirement,,requirements.adoc,"""The generated Fish completion SHALL register options as option completions, so that long and short flags are offered as options rather than as bare arguments.
 
 Source: openspec/specs/cli-shell-completion/spec.md
 
@@ -1649,6 +1672,29 @@ tracer:links[]"""
 REQ-434,REQ-434,,,REQ-434 — The Antora build logs parser warnings,requirement,,requirements.adoc,"""The extension SHALL log every parser warning produced during content processing, naming the file and line, and SHALL continue the build.
 
 Source: openspec/specs/parser-diagnostics-surfacing/spec.md
+
+tracer:links[]"""
+REQ-445,REQ-445,,,REQ-445 — Exit code vocabulary,requirement,,requirements.adoc,"""Every CLI command SHALL terminate with one of three exit codes that distinguish success, a completed run that found a problem, and an invocation rejected before it ran.
+The code SHALL be determined by the failure class, not by the individual command: `0` is success, including an empty result; `1` is an expected failure where the command ran and reported a problem (an unknown item ID, failing validation, a lint error, an unreachable configured allocator); `2` is a usage error where the invocation was rejected before the command ran (an unknown option, a missing required option, a value outside a declared choice set, two mutually exclusive graph sources combined).
+
+Source: openspec/specs/cli-error-contract/spec.md
+
+tracer:links[]"""
+REQ-446,REQ-446,,,REQ-446 — Structured error envelope,requirement,,requirements.adoc,"""Every command that accepts `--json` SHALL, on a non-zero exit, write exactly one JSON object — the error envelope — to standard error and SHALL NOT write it to standard output.
+The envelope SHALL carry a stable `code` identifying the failure class, a human-readable `message`, and a `context` object whose keys are specific to that code; the `code` values SHALL form a fixed vocabulary, so a caller branches on `code` without matching message text.
+
+Source: openspec/specs/cli-error-contract/spec.md
+
+tracer:links[]"""
+REQ-447,REQ-447,,,REQ-447 — Failure does not disturb the success contract,requirement,,requirements.adoc,"""A command's standard output SHALL carry only its success document, and failure output SHALL NOT change it or interleave with it.
+The error envelope goes to standard error, so a caller reading stdout parses success as documented and a caller checking the exit code then reads the envelope from stderr.
+
+Source: openspec/specs/cli-error-contract/spec.md
+
+tracer:links[]"""
+REQ-448,REQ-448,,,REQ-448 — --json on validation and inspection commands,requirement,,requirements.adoc,"""The commands that report validation, statistics, and ID allocation — `validate`, `stats`, `seed`, and `next-id` — SHALL accept `--json`, following the same convention as the commands that already support it: on success, standard output is the JSON document alone.
+
+Source: openspec/specs/cli-error-contract/spec.md
 
 tracer:links[]"""
 REQ-275,REQ-275,,,REQ-275 — Allocator returns the next ID,requirement,,requirements.adoc,"""The service SHALL respond to `GET /next-id?prefix=<prefix>` with `200` and a JSON body `{""""id"""": """"<prefix>-NNN""""}`, where `NNN` is the next sequential value for that prefix.
@@ -3205,6 +3251,19 @@ addresses:REQ-439[]
 addresses:REQ-440[]
 
 tracer:links[]"""
+ARC-054,ARC-054,,,ARC-054 — A single failure handler owns exit code and envelope,design,,explanation/architecture.adoc,"""*One failure path, three classes*
+
+Every command failure — a raised `CliError`, a Commander usage error, or an unexpected exception — funnels through one top-level handler installed around `program.parseAsync`, so the exit code and the rendering come from exactly one place rather than from each command's own `try` blocks.
+The class (`usage` → `2`, `expected` → `1`, `internal` → `1`) decides the exit code; a stable `code` string carries the diagnostic, so adding a code never renumbers a process exit and a caller branches on `code` without matching message text.
+Under `--json` the handler writes one JSON envelope to stderr — `{code, message, context}` — and never touches stdout, keeping the success document parseable; without the flag it writes the plain message.
+
+`program.exitOverride()` plus `configureOutput` route Commander's own usage errors into that handler: `exitOverride` makes them throw instead of exiting, and `configureOutput` suppresses Commander's `error: …` line under `--json` so the envelope is the only object a caller parses.
+A command raises a typed error instead of calling `process.exit` itself; a command that reports findings (`validate`, `lint`) still prints them to stdout and exits `1` — a finding is a *result*, not a failure, and the envelope is reserved for a failure that prevented a result.
+
+The alternative — a numeric exit-code map at each call site — was rejected as today's scattered `console.error + process.exit(1)` with better comments; making `--json` a global flag was rejected because it changes the documented stdout contract of every command.
+See xref:explanation/adr/0021-cli-failure-contract.adoc[ADR-021].
+
+tracer:links[]"""
 ARC-053,ARC-053,,,"""ARC-053 — One identifier shape shared by allocator, parser, and graph""",design,,explanation/architecture.adoc,"""An item ID is the single name shared by four readers — a person, the ID allocator, an inline relationship macro, and a matrix cell — so the project fixes one shape and makes every reader agree on it.
 An ID of the form `<PREFIX>-<digits>` is recognized by `next-id` and the allocator seed, so numbering continues from an existing item rather than restarting at `001`.
 An inline relationship macro registers its target whatever the authored casing, so a lowercase ID in the prose is a target rather than a parse miss.
@@ -3597,7 +3656,7 @@ verifies:REQ-434[]
 tracer:links[]"""
 TST-003,TST-003,,,TST-003 — CLI Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/cli.test.ts`
 
-Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state, no-input fail-closed, an item-less directory passing), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout. Also covers the `--json` alias on `matrix` and `process`, `diff` requiring both `--from` and `--to`, and `site-graph` spelling its output flag `--output`.
+Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state, no-input fail-closed, an item-less directory passing), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout. Also covers the `--json` alias on `matrix` and `process`, `diff` requiring both `--from` and `--to`, `site-graph` spelling its output flag `--output`, and `role-guidance --json` (the resolved object, `--content`, a role that declares no `idPrefix`, and the unchanged prose path). Usage errors are asserted to exit `2` under the error contract.
 
 verifies:REQ-056[]
 verifies:REQ-150[]
@@ -3610,6 +3669,8 @@ verifies:REQ-423[]
 verifies:REQ-424[]
 verifies:REQ-425[]
 verifies:REQ-432[]
+verifies:REQ-445[]
+verifies:REQ-447[]
 
 tracer:links[]"""
 TST-004,TST-004,,,TST-004 — ConfigLoader Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/config-loader.test.ts`
@@ -3801,6 +3862,7 @@ Tests `roleGuidance` config resolution via `ConfigLoader`: preset default guidan
 verifies:REQ-265[]
 verifies:REQ-266[]
 verifies:REQ-267[]
+verifies:REQ-268[]
 
 tracer:links[]"""
 TST-019,TST-019,,,TST-019 — ID Allocation Server Tests,test,,self-traceability/test-plan.adoc,"""Test file: `id-server/test/server.test.ts`
@@ -3873,9 +3935,13 @@ verifies:REQ-377[]
 tracer:links[]"""
 TST-025,TST-025,,,TST-025 — Shell Completion Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/shell-completion.test.ts`
 
-Tests the `completion` command: script generation for Bash, Zsh, and Fish, installation to the per-user completion directory, and the activation steps printed by installation.
+Tests the `completion` command: script generation for Bash, Zsh, and Fish, position-aware candidates per subcommand, path completion for path-valued options, fixed-choice versus configurable-hint values, installation to the per-user completion directory, and the activation steps printed by installation.
 
 verifies:REQ-351[]
+verifies:REQ-441[]
+verifies:REQ-442[]
+verifies:REQ-443[]
+verifies:REQ-444[]
 verifies:REQ-350[]
 verifies:REQ-349[]
 
@@ -3976,6 +4042,16 @@ TST-035,TST-035,,,TST-035 — Lint Fix Tests,test,,self-traceability/test-plan.a
 Tests the mechanical lint fixes: an off-width ID is rewritten together with every reference to it, an ID-like substring inside a longer token is refused, a listing block and a backtick span are left exactly as written, casing normalizes to the exact spelling the configuration declares, reverse-authored relations are left as authored, and a finding the fixer cannot act on is reported with nothing written.
 
 verifies:REQ-431[]
+
+tracer:links[]"""
+TST-036,TST-036,,,TST-036 — CLI Error Contract Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/cli-error-contract.test.ts`
+
+Tests the CLI's failure contract end-to-end: the three exit codes (`0` success including an empty result, `1` a completed run that found a problem, `2` a rejected invocation — unknown option, missing required option, mutually exclusive graph sources), `--help` and `--version` exiting `0`, the structured error envelope written to stderr under `--json` with nothing on stdout, the absence of JSON on either stream without the flag, the envelope reaching a usage error, two failures of one class carrying the same `code`, and the findings-versus-envelope distinction (`validate --json` prints findings to stdout with exit `1` and no envelope). Also covers the `--json` success output of `stats`, `seed`, and `next-id`, and that prose output is unchanged without the flag.
+
+verifies:REQ-445[]
+verifies:REQ-446[]
+verifies:REQ-447[]
+verifies:REQ-448[]
 
 tracer:links[]"""
 PRQ-001,PRQ-001,,,PRQ-001 — CI workflows trigger on push and PR,process_requirement,,self-traceability/delivery-process.adoc,"""The GitHub Actions CI workflow SHALL trigger on every push to `main` and every pull request.

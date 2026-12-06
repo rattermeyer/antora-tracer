@@ -661,6 +661,23 @@ addresses:REQ-440[]
 tracer:links[]
 --
 
+[#ARC-054, item, role=design, title="A single failure handler owns exit code and envelope", addresses="REQ-445, REQ-446, REQ-447, REQ-448"]
+--
+*One failure path, three classes*
+
+Every command failure — a raised `CliError`, a Commander usage error, or an unexpected exception — funnels through one top-level handler installed around `program.parseAsync`, so the exit code and the rendering come from exactly one place rather than from each command's own `try` blocks.
+The class (`usage` → `2`, `expected` → `1`, `internal` → `1`) decides the exit code; a stable `code` string carries the diagnostic, so adding a code never renumbers a process exit and a caller branches on `code` without matching message text.
+Under `--json` the handler writes one JSON envelope to stderr — `{code, message, context}` — and never touches stdout, keeping the success document parseable; without the flag it writes the plain message.
+
+`program.exitOverride()` plus `configureOutput` route Commander's own usage errors into that handler: `exitOverride` makes them throw instead of exiting, and `configureOutput` suppresses Commander's `error: …` line under `--json` so the envelope is the only object a caller parses.
+A command raises a typed error instead of calling `process.exit` itself; a command that reports findings (`validate`, `lint`) still prints them to stdout and exits `1` — a finding is a *result*, not a failure, and the envelope is reserved for a failure that prevented a result.
+
+The alternative — a numeric exit-code map at each call site — was rejected as today's scattered `console.error + process.exit(1)` with better comments; making `--json` a global flag was rejected because it changes the documented stdout contract of every command.
+See xref:explanation/adr/0021-cli-failure-contract.adoc[ADR-021].
+
+tracer:links[]
+--
+
 [#ARC-053, item, role=design, title="One identifier shape shared by allocator, parser, and graph"]
 --
 An item ID is the single name shared by four readers — a person, the ID allocator, an inline relationship macro, and a matrix cell — so the project fixes one shape and makes every reader agree on it.

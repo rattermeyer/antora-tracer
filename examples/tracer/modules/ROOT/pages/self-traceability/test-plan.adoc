@@ -113,7 +113,7 @@ tracer:links[]
 --
 Test file: `test/cli.test.ts`
 
-Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state, no-input fail-closed, an item-less directory passing), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout. Also covers the `--json` alias on `matrix` and `process`, `diff` requiring both `--from` and `--to`, and `site-graph` spelling its output flag `--output`.
+Tests the Commander-based CLI — process command (valid content, empty content, invalid paths, malformed macros), matrix command (generation, empty graph), validate command (invalid graph state, no-input fail-closed, an item-less directory passing), export command (empty graph), stats command (empty statistics), preset commands (invalid names, init, listing), help command, and next-id command (sequential ID generation, padding preservation, prefix matching, remote allocation, fail-closed errors, authentication failures, and --local bypass), and that `matrix -f json`, `matrix -f csv`, and `seed` write only parseable data to stdout. Also covers the `--json` alias on `matrix` and `process`, `diff` requiring both `--from` and `--to`, `site-graph` spelling its output flag `--output`, and `role-guidance --json` (the resolved object, `--content`, a role that declares no `idPrefix`, and the unchanged prose path). Usage errors are asserted to exit `2` under the error contract.
 
 verifies:REQ-056[]
 verifies:REQ-150[]
@@ -126,6 +126,8 @@ verifies:REQ-423[]
 verifies:REQ-424[]
 verifies:REQ-425[]
 verifies:REQ-432[]
+verifies:REQ-445[]
+verifies:REQ-447[]
 
 tracer:links[]
 --
@@ -377,6 +379,7 @@ Tests `roleGuidance` config resolution via `ConfigLoader`: preset default guidan
 verifies:REQ-265[]
 verifies:REQ-266[]
 verifies:REQ-267[]
+verifies:REQ-268[]
 
 tracer:links[]
 --
@@ -624,6 +627,20 @@ Test file: `test/lint-fix.test.ts`
 Tests the mechanical lint fixes: an off-width ID is rewritten together with every reference to it, an ID-like substring inside a longer token is refused, a listing block and a backtick span are left exactly as written, casing normalizes to the exact spelling the configuration declares, reverse-authored relations are left as authored, and a finding the fixer cannot act on is reported with nothing written.
 
 verifies:REQ-431[]
+
+tracer:links[]
+--
+
+[#TST-036, item, role=test, title="CLI Error Contract Tests"]
+--
+Test file: `test/cli-error-contract.test.ts`
+
+Tests the CLI's failure contract end-to-end: the three exit codes (`0` success including an empty result, `1` a completed run that found a problem, `2` a rejected invocation — unknown option, missing required option, mutually exclusive graph sources), `--help` and `--version` exiting `0`, the structured error envelope written to stderr under `--json` with nothing on stdout, the absence of JSON on either stream without the flag, the envelope reaching a usage error, two failures of one class carrying the same `code`, and the findings-versus-envelope distinction (`validate --json` prints findings to stdout with exit `1` and no envelope). Also covers the `--json` success output of `stats`, `seed`, and `next-id`, and that prose output is unchanged without the flag.
+
+verifies:REQ-445[]
+verifies:REQ-446[]
+verifies:REQ-447[]
+verifies:REQ-448[]
 
 tracer:links[]
 --

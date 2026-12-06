@@ -1,0 +1,79 @@
+= ADR-021: The CLI failure contract is one handler, one class, one envelope
+:keywords: adr, architecture, decision, cli, error, exit-code, machine-readable
+
+*Status*: accepted +
+*Deciders*: Richard Attermeyer +
+*Date*: 2026-12-06
+
+== Context and Problem Statement
+
+The CLI grew a machine-readable surface — `--json` on `query`, `lint`, `matrix`, and more — but its failure path stayed human-only.
+Every command decided its own exit code and message: roughly forty `console.error(chalk.red(...))` sites, each followed by `process.exit(1)`, so an unknown option, an unknown item ID, and an unreadable file all exited `1` and differed only in English prose.
+The CLI's growing machine consumers — agent skills, CI wrappers, snapshot-diffing pipelines — had a documented success contract (stdout is the JSON document) and no failure contract at all.
+
+The question: how should a failed invocation report itself, so a caller can branch on the failure without parsing text?
+
+== Decision Drivers
+
+* A caller must distinguish "the command ran and found a problem" from "the invocation itself was wrong" without scraping English
+* The success contract is fixed: stdout carries the command's document alone, so failure output cannot go there
+* Adding a new failure kind must not renumber any process exit — scripts pin numbers
+* The CLI is 2,000+ lines with the failure logic inlined at each site; the fix must not add a second convention on top of the first
+
+== Considered Options
+
+* Scattered numeric codes at each site (the status quo, tidied)
+* A typed error carrying a class, one central handler mapping class to exit code, and a JSON envelope under `--json`
+* Make `--json` a global flag and route all failure formatting through Commander's `configureOutput`
+
+== Decision Outcome
+
+Chosen option: a typed `CliError` carrying a class (`usage | expected | internal`), a stable diagnostic `code`, a message, and a context, raised by command code and rendered by one top-level handler around `program.parseAsync`.
+
+The class maps to the exit code — `usage` → `2`, `expected` → `1`, `internal` → `1` — and the `code` is the diagnostic a caller branches on.
+Separating class from code is the point: a new `code` never moves a process exit, so scripts that pin `2` for a usage error keep working while new failure kinds appear.
+`2` matches Commander's own convention for a rejected invocation.
+
+Under `--json` the handler writes exactly one JSON object to stderr — `{code, message, context}` — and never touches stdout, so the success contract holds.
+`program.exitOverride()` makes Commander's parse failures throw into the same handler, and `configureOutput` suppresses Commander's own `error: …` line under `--json` so the envelope is the only object a caller parses.
+
+A command that *reports findings* — `validate`, `lint` — is not a failure: its findings go to stdout and it exits `1`, and the envelope is reserved for a failure that prevented a result.
+That distinction lives in the spec as two scenarios so an implementation cannot blur it.
+
+=== Positive Consequences
+
+* One place owns the exit code and the rendering; a command raises a typed error rather than calling `process.exit`
+* A caller branches on `code`; a shell branches on the class, and the two evolve independently
+* stdout is untouched by failure by construction — the failure path never writes to it — so the success contract needs no re-verification per command
+
+=== Negative Consequences
+
+* **Breaking** for a consumer that greps the red stderr text: under `--json` the human message is *replaced* by the envelope, not duplicated
+* Fifteen existing test assertions moved from exit `1` to `2` — every one a usage error, a visible behaviour change
+* Commander's error path now flows through `exitOverride`/`configureOutput`, a seam that must keep `--help` and `--version` exiting `0`
+
+== Pros and Cons of the Options
+
+=== Scattered numeric codes
+
+* Good, because no new type or handler
+* Bad, because it is the status quo with better comments — each site still picks its own number and text
+
+=== Typed error, one handler, class-to-code map
+
+* Good, because the class is chosen by the raiser and the number by one table
+* Good, because `helpDisplayed` and `version` pass through the same catch on exit `0`
+* Bad, because the top-level raw-argv `--json` scan is consulted on the failure path (a usage error has no parsed options yet) — a false positive only adds an envelope to stderr
+
+=== Global `--json` via Commander output hooks
+
+* Good, because one flag for every command
+* Bad, because it changes the documented stdout contract of every command and the help of every command — out of scope for a failure contract
+
+== Links
+
+* Requirements: `REQ-445` (exit code vocabulary), `REQ-446` (error envelope), `REQ-447` (success contract), `REQ-448` (`--json` coverage)
+* Architecture: ARC-054
+* Implementation: `src/CliError.ts`, the top-level handler in `src/cli.ts`
+* Reference: `reference/cli.adoc` — "Exit codes" and "Failure output"
+* Spec: `openspec/specs/cli-error-contract/spec.md`
