@@ -29,15 +29,20 @@ updates:
     groups:
       # The Antora core packages that must ship as one line — a site generator
       # refuses to mix 3.1 and 3.2, so a per-package PR would leave the graph
-      # split (e.g. cli 3.2 beside site-generator 3.1). One grouped PR moves
-      # them together. The patched pair (assembler, pdf-extension) and the
-      # patched lunr-extension are excluded here and ignored below: they are
-      # version-coupled to patch files and must move by hand.
+      # split (e.g. cli 3.2 beside site-generator 3.1). This covers the
+      # devDependencies and the optionalDependencies alike; omitting an
+      # optional one (content-aggregator, content-classifier,
+      # playbook-builder) lets it open as a split PR. The patched pair
+      # (assembler, pdf-extension) and lunr-extension are excluded here and
+      # ignored below: they are version-coupled to patch files.
       antora:
         patterns:
           - "@antora/asciidoc-loader"
           - "@antora/cli"
+          - "@antora/content-aggregator"
+          - "@antora/content-classifier"
           - "@antora/navigation-builder"
+          - "@antora/playbook-builder"
           - "@antora/site-generator"
     ignore:
       # @antora/asciidoc-loader (every Antora 3.x, up to 3.2.3) pins
