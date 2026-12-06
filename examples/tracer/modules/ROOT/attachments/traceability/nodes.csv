@@ -1697,6 +1697,22 @@ REQ-448,REQ-448,,,REQ-448 — --json on validation and inspection commands,requi
 Source: openspec/specs/cli-error-contract/spec.md
 
 tracer:links[]"""
+REQ-449,REQ-449,,,REQ-449 — A schema command dumps the command tree,requirement,,requirements.adoc,"""The CLI SHALL provide a `schema` command that writes one JSON document to standard output describing every registered command: its name, description, full command path, nested subcommands, positional arguments, options, and whether it accepts `--json`.
+`--json` SHALL be accepted for symmetry, with output identical to the default.
+
+Source: openspec/specs/cli-schema/spec.md
+
+tracer:links[]"""
+REQ-450,REQ-450,,,REQ-450 — The dump is derived from the registered command tree,requirement,,requirements.adoc,"""The schema document SHALL be produced by reading the command tree the CLI registers, not a second hand-maintained list, so it cannot drift from the commands that actually exist.
+
+Source: openspec/specs/cli-schema/spec.md
+
+tracer:links[]"""
+REQ-451,REQ-451,,,REQ-451 — The document carries the exit-code vocabulary,requirement,,requirements.adoc,"""The schema document SHALL state the exit-code vocabulary once at its root — the codes `0`, `1`, and `2` and what each means — so a consumer reading the dump learns how to interpret a run's exit status along with the commands.
+
+Source: openspec/specs/cli-schema/spec.md
+
+tracer:links[]"""
 REQ-275,REQ-275,,,REQ-275 — Allocator returns the next ID,requirement,,requirements.adoc,"""The service SHALL respond to `GET /next-id?prefix=<prefix>` with `200` and a JSON body `{""""id"""": """"<prefix>-NNN""""}`, where `NNN` is the next sequential value for that prefix.
 
 Source: openspec/specs/id-allocation-server/spec.md
@@ -1897,11 +1913,13 @@ Source: openspec/specs/supersession-overview/spec.md
 
 tracer:links[]"""
 REQ-235,REQ-235,,,REQ-235 — archive moves a superseded item to the module's superseded page,requirement,,requirements.adoc,"""The CLI SHALL provide `archive <ID>` that moves a superseded item's full block to a `superseded.adoc` page in the same module as the source file. When the archived block was the source file's only content, the CLI SHALL remove the now-empty source file, so the block is moved rather than copied.
+Under `--dry-run` the command SHALL report the planned move and make no file change.
 
 Source: openspec/specs/item-lifecycle/spec.md
 
 tracer:links[]"""
 REQ-236,REQ-236,,,REQ-236 — remove deletes an orphaned item,requirement,,requirements.adoc,"""The CLI SHALL provide `remove <ID>` that deletes an orphaned item's block after a normal confirmation prompt.
+Under `--dry-run` the command SHALL report the planned removal, make no file change, and not prompt.
 
 Source: openspec/specs/item-lifecycle/spec.md
 
@@ -1912,6 +1930,7 @@ Source: openspec/specs/item-lifecycle/spec.md
 
 tracer:links[]"""
 REQ-238,REQ-238,,,REQ-238 — Block extent is detected before mutation,requirement,,requirements.adoc,"""Before mutating a file, the CLI SHALL locate the item's full block from its `[#ID, item, …]` header to the matching closing `--` delimiter, and SHALL refuse to mutate when the extent is ambiguous.
+A dry run SHALL perform the same extent detection, so a rehearsal fails on a malformed block exactly as a real run would.
 
 Source: openspec/specs/item-lifecycle/spec.md
 
@@ -3211,8 +3230,9 @@ validation (`validate`), authoring lint (`lint`), Neo4j export (`export neo4j`),
 allocator seed export (`seed`),
 graph querying (`query`), supersession inspection (`supersession`),
 graph diffing (`diff`, `diff-graphs`), site-graph harvest (`site-graph`),
-and item lifecycle management (`archive`, `remove`).
-Global `--config` and `--preset` flags apply to all commands.
+item lifecycle management (`archive`, `remove`), and capability introspection
+(`schema`, which dumps the registered tree as JSON).
+Global `--config`, `--preset`, and `--dry-run` flags apply to all commands; `--dry-run` makes every writing command report what it would do and change nothing.
 The CLI
 operates standalone — it does not require an Antora build pipeline.
 
@@ -3279,6 +3299,7 @@ ARC-044,ARC-044,,,ARC-044 — Item lifecycle CLI: archive and remove,design,,exp
 Block extents come from the exported `ItemBlockBounds` accessor, the single scan shared with the parser and the extension, so a block's bounds cannot diverge between consumers.
 `archive <ID>` moves a superseded block to the module's `superseded.adoc`; `remove <ID>` deletes an orphaned block after a `y/N` prompt or an isolated block after typing the ID.
 Mutation lives in the CLI, never the extension, which remains read-only on source files.
+Both commands honor the global `--dry-run`: they report the planned move or removal, change no file, and skip the confirmation, so an author rehearses a lifecycle change before committing to it.
 
 addresses:REQ-235[]
 addresses:REQ-236[]
@@ -3818,7 +3839,7 @@ verifies:REQ-298[]
 tracer:links[]"""
 TST-013,TST-013,,,TST-013 — Item Lifecycle Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/item-lifecycle.test.ts`
 
-Tests the `archive` and `remove` CLI commands end-to-end: moving a superseded block to `superseded.adoc` with content preserved, rejecting non-superseded and unknown IDs, removing an orphaned item after confirmation, declining on a non-y answer, removing an isolated item only after typing the ID, declining on ID mismatch, and rejecting a non-orphaned/non-isolated item.
+Tests the `archive` and `remove` CLI commands end-to-end: moving a superseded block to `superseded.adoc` with content preserved, rejecting non-superseded and unknown IDs, removing an orphaned item after confirmation, declining on a non-y answer, removing an isolated item only after typing the ID, declining on ID mismatch, and rejecting a non-orphaned/non-isolated item. Also covers `--dry-run` for both commands: the planned move or removal is reported, the source file stays byte-identical, no `superseded.adoc` is created, and `remove --dry-run` does not prompt.
 
 verifies:REQ-235[]
 verifies:REQ-236[]
@@ -4052,6 +4073,15 @@ verifies:REQ-445[]
 verifies:REQ-446[]
 verifies:REQ-447[]
 verifies:REQ-448[]
+
+tracer:links[]"""
+TST-037,TST-037,,,TST-037 — CLI Schema Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/cli-schema.test.ts`
+
+Tests the `schema` capability dump: the document carries the version and the exit-code vocabulary, `--json` output is identical to the default, every registered command (including nested ones such as `preset show` and `query reverse`) appears with a matching path, the synthetic `help` command is excluded, positional arguments record their required-ness, a value-taking option is distinguished from a boolean flag, a constrained option lists its fixed choices, and each command's `acceptsJson` matches whether its own `--help` mentions `--json`.
+
+verifies:REQ-449[]
+verifies:REQ-450[]
+verifies:REQ-451[]
 
 tracer:links[]"""
 PRQ-001,PRQ-001,,,PRQ-001 — CI workflows trigger on push and PR,process_requirement,,self-traceability/delivery-process.adoc,"""The GitHub Actions CI workflow SHALL trigger on every push to `main` and every pull request.

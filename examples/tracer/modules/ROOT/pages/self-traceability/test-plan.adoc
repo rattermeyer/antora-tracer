@@ -319,7 +319,7 @@ tracer:links[]
 --
 Test file: `test/item-lifecycle.test.ts`
 
-Tests the `archive` and `remove` CLI commands end-to-end: moving a superseded block to `superseded.adoc` with content preserved, rejecting non-superseded and unknown IDs, removing an orphaned item after confirmation, declining on a non-y answer, removing an isolated item only after typing the ID, declining on ID mismatch, and rejecting a non-orphaned/non-isolated item.
+Tests the `archive` and `remove` CLI commands end-to-end: moving a superseded block to `superseded.adoc` with content preserved, rejecting non-superseded and unknown IDs, removing an orphaned item after confirmation, declining on a non-y answer, removing an isolated item only after typing the ID, declining on ID mismatch, and rejecting a non-orphaned/non-isolated item. Also covers `--dry-run` for both commands: the planned move or removal is reported, the source file stays byte-identical, no `superseded.adoc` is created, and `remove --dry-run` does not prompt.
 
 verifies:REQ-235[]
 verifies:REQ-236[]
@@ -641,6 +641,19 @@ verifies:REQ-445[]
 verifies:REQ-446[]
 verifies:REQ-447[]
 verifies:REQ-448[]
+
+tracer:links[]
+--
+
+[#TST-037, item, role=test, title="CLI Schema Tests"]
+--
+Test file: `test/cli-schema.test.ts`
+
+Tests the `schema` capability dump: the document carries the version and the exit-code vocabulary, `--json` output is identical to the default, every registered command (including nested ones such as `preset show` and `query reverse`) appears with a matching path, the synthetic `help` command is excluded, positional arguments record their required-ness, a value-taking option is distinguished from a boolean flag, a constrained option lists its fixed choices, and each command's `acceptsJson` matches whether its own `--help` mentions `--json`.
+
+verifies:REQ-449[]
+verifies:REQ-450[]
+verifies:REQ-451[]
 
 tracer:links[]
 --

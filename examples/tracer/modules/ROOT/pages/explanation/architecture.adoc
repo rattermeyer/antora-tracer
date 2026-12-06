@@ -611,8 +611,9 @@ validation (`validate`), authoring lint (`lint`), Neo4j export (`export neo4j`),
 allocator seed export (`seed`),
 graph querying (`query`), supersession inspection (`supersession`),
 graph diffing (`diff`, `diff-graphs`), site-graph harvest (`site-graph`),
-and item lifecycle management (`archive`, `remove`).
-Global `--config` and `--preset` flags apply to all commands.
+item lifecycle management (`archive`, `remove`), and capability introspection
+(`schema`, which dumps the registered tree as JSON).
+Global `--config`, `--preset`, and `--dry-run` flags apply to all commands; `--dry-run` makes every writing command report what it would do and change nothing.
 The CLI
 operates standalone — it does not require an Antora build pipeline.
 
@@ -699,6 +700,7 @@ The `archive` and `remove` commands are the first source-mutating CLI commands, 
 Block extents come from the exported `ItemBlockBounds` accessor, the single scan shared with the parser and the extension, so a block's bounds cannot diverge between consumers.
 `archive <ID>` moves a superseded block to the module's `superseded.adoc`; `remove <ID>` deletes an orphaned block after a `y/N` prompt or an isolated block after typing the ID.
 Mutation lives in the CLI, never the extension, which remains read-only on source files.
+Both commands honor the global `--dry-run`: they report the planned move or removal, change no file, and skip the confirmation, so an author rehearses a lifecycle change before committing to it.
 
 addresses:REQ-235[]
 addresses:REQ-236[]
