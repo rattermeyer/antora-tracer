@@ -34,7 +34,7 @@
   },
   "homepage": "https://antora-tracer.conemso.de",
   "dependencies": {
-    "dotenv": "^17.4.2",
+    "dotenv": "^18.0.10",
     "js-yaml": "^5.5.1"
   },
   "devDependencies": {
