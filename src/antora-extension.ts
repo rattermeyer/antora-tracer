@@ -133,6 +133,14 @@ type RelItem = {
 type RelationMacro = "outgoing" | "incoming" | "links";
 type RelationDirection = "outgoing" | "incoming";
 
+/** Nesting bound for `tracer:embed[]`, mirroring ItemBodyIncludes' include bound. */
+const EMBED_MAX_DEPTH = 8;
+
+/** Quote an AsciiDoc attribute value when it is not a bare word. */
+function quoteAttr(value: string): string {
+  return /^[A-Za-z0-9_.-]+$/.test(value) ? value : `"${value.replace(/"/g, '\\"')}"`;
+}
+
 type NavigationEntry = {
   content?: string;
   url?: string;
@@ -1663,6 +1671,7 @@ export class AntoraTraceabilityExtension {
           this.expandGraphMacros(file);
           this.expandCoverageMacros(file);
           this.expandConfigGraphMacros(file);
+          this.expandEmbedMacros(file);
         }
 
         // Expand macros on partials — mark them so expand methods default
@@ -1673,6 +1682,7 @@ export class AntoraTraceabilityExtension {
           this.expandGraphMacros(file);
           this.expandCoverageMacros(file);
           this.expandConfigGraphMacros(file);
+          this.expandEmbedMacros(file, true);
         }
 
         // Substitute relationship macros with xrefs — both pages and partials
@@ -1963,6 +1973,212 @@ export class AntoraTraceabilityExtension {
     } catch (error: any) {
       this.logger.warn(`Error processing ${file.src?.path}: ${error.message}`);
     }
+  }
+
+  /**
+   * Expand `tracer:embed[ID]` / `traceability:embed[ID]` block macros into a
+   * read-only copy of the named item's block.
+   *
+   * The copy carries NO `id`: the definition owns the item's anchor and a page
+   * must never render the same ID twice — that is what makes embedding safe
+   * where a second `include::` of the same partial is not. The copy is rebuilt
+   * from the `Item` the graph holds (title, body, role, status class); an ID not
+   * in this version's graph stays literal and warns, matching an unresolvable
+   * `include::` in an item body. Runs after relationship expansion (so the copy
+   * shows the same links as the definition) and before link substitution (so the
+   * copy's inline macros are stripped by the same pass as the rest of the page).
+   */
+  private expandEmbedMacros(file: ClassifiedFile, isPartial = false): void {
+    if (!this.traceability) return;
+    const contentsBuffer = file.contents || file.src?.contents;
+    if (!contentsBuffer) return;
+
+    let content: string;
+    try {
+      content = contentsBuffer.toString("utf8");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.warn(
+        `Error expanding embeds in ${file.src?.path}: ${message}`,
+      );
+      return;
+    }
+
+    if (!RENDERING_MACRO_NAMESPACES.some((ns) => content.includes(`${ns}:embed[`))) {
+      return;
+    }
+
+    const docAttrs = this.resolveDocAttributes(file, content);
+    const style = this.getLinksStyle(docAttrs);
+    const order = this.getLinksOrder(docAttrs);
+    const collapsible = this.getCollapsible(docAttrs);
+    const emptyStyle = this.getEmptyStyle(docAttrs);
+    const sourceFile = file.src?.path || file.path || "unknown";
+    const currentFile = this.normalizeSourceFile(sourceFile);
+    const currentComponent = file.src?.component || undefined;
+    const currentModule = file.src?.module || undefined;
+    const version = file.src?.version || undefined;
+    const linkDisplayPolicy = this.resolveLinkDisplayPolicy(docAttrs, sourceFile);
+
+    const skipRanges = [
+      ...this.findVerbatimRanges(content),
+      ...this.getInlineCodeRanges(content),
+    ];
+    const macroRegex = new RegExp(
+      `${RENDERING_MACRO_NS}:embed\\[([^\\]]+)\\]`,
+      "g",
+    );
+
+    const replacements: Array<{ start: number; end: number; text: string }> =
+      [];
+    let match: RegExpExecArray | null;
+    while ((match = macroRegex.exec(content)) !== null) {
+      if (this.isInsideRange(match.index, skipRanges)) continue;
+      const id = match[1].trim();
+      const macroEnd = match.index + match[0].length;
+      const text = this.renderEmbeddedItem(
+        id,
+        currentComponent,
+        version,
+        {
+          style,
+          order,
+          collapsible,
+          currentFile,
+          currentModule,
+          emptyStyle,
+          linkDisplayPolicy,
+          isPartial,
+          logger: this.logger,
+        },
+        0,
+        new Set<string>(),
+      );
+      if (text !== undefined) {
+        replacements.push({ start: match.index, end: macroEnd, text });
+      }
+    }
+
+    if (replacements.length === 0) return;
+    let modifiedContent = content;
+    for (let i = replacements.length - 1; i >= 0; i--) {
+      const r = replacements[i];
+      modifiedContent =
+        modifiedContent.slice(0, r.start) + r.text + modifiedContent.slice(r.end);
+    }
+    const buf = Buffer.from(modifiedContent, "utf8");
+    if (file.contents) file.contents = buf;
+    if (file.src?.contents) file.src.contents = buf;
+  }
+
+  /**
+   * Render one embedded item as AsciiDoc: a header with no `#ID` anchor plus
+   * the item's body, with relationship macros expanded as at the definition.
+   * Returns undefined when the ID is unknown (the macro stays literal), warning
+   * in that case and on a recursion bound.
+   */
+  private renderEmbeddedItem(
+    id: string,
+    component: string | undefined,
+    version: string | undefined,
+    ctx: {
+      style: "list" | "table" | "inline";
+      order: "target-id" | "target-title" | "relation-type";
+      collapsible: boolean;
+      currentFile: string;
+      currentModule?: string;
+      emptyStyle: "none" | "italic" | "admonition";
+      linkDisplayPolicy?: LinkDisplayPolicy;
+      isPartial: boolean;
+      logger: { warn: (m: string) => void };
+    },
+    depth: number,
+    visited: Set<string>,
+  ): string | undefined {
+    const item = this.traceability?.graph.getItem(id, component, version);
+    if (!item) {
+      ctx.logger.warn(
+        `Embedded item '${id}' not found in component '${component ?? "-"}', version '${version ?? "-"}'; leaving tracer:embed[${id}] literal.`,
+      );
+      return undefined;
+    }
+    if (depth >= EMBED_MAX_DEPTH || visited.has(id)) {
+      ctx.logger.warn(
+        `Embedded item '${id}' recurses beyond depth ${EMBED_MAX_DEPTH} or repeats; leaving tracer:embed[${id}] literal.`,
+      );
+      return undefined;
+    }
+    visited.add(id);
+
+    // Relationships are rendered for this item's own body once — the copy shows
+    // the same output as the definition (no per-site re-expansion).
+    let body = item.content ?? "";
+    const relRegex = new RegExp(
+      `(${RENDERING_MACRO_NS}):(links|outgoing|incoming)\\[\\]`,
+      "g",
+    );
+    body = body.replace(relRegex, (_m, _ns, macroName: RelationMacro) =>
+      this.buildRelationMacroOutput(
+        id,
+        macroName,
+        ctx.style,
+        ctx.order,
+        ctx.currentFile,
+        ctx.collapsible,
+        component,
+        ctx.currentModule,
+        ctx.emptyStyle,
+        undefined,
+        ctx.linkDisplayPolicy,
+        ctx.isPartial,
+      ),
+    );
+
+    // Nested embeds inside the copy expand too, with the recursion guard.
+    body = this.expandEmbedsInText(body, id, component, version, ctx, depth, visited);
+    visited.delete(id);
+
+    const className = statusClass(item.status);
+    const attrs: string[] = [];
+    if (className) attrs.push(`.${className}`);
+    attrs.push("item");
+    if (item.role) attrs.push(`role=${item.role}`);
+    if (item.title) attrs.push(`title=${quoteAttr(item.title)}`);
+    return `\n[${attrs.join(", ")}]\n--\n${body.trim()}\n--\n`;
+  }
+
+  /**
+   * Expand `tracer:embed[…]` occurrences inside an already-extracted body,
+   * guarding recursion with the shared depth/visited set.
+   */
+  private expandEmbedsInText(
+    body: string,
+    parentId: string,
+    component: string | undefined,
+    version: string | undefined,
+    ctx: Parameters<AntoraTraceabilityExtension["renderEmbeddedItem"]>[3],
+    depth: number,
+    visited: Set<string>,
+  ): string {
+    const re = new RegExp(`${RENDERING_MACRO_NS}:embed\\[([^\\]]+)\\]`, "g");
+    return body.replace(re, (whole, rawId: string) => {
+      const nested = rawId.trim();
+      const rendered = this.renderEmbeddedItem(
+        nested,
+        component,
+        version,
+        ctx,
+        depth + 1,
+        visited,
+      );
+      if (rendered === undefined) {
+        ctx.logger.warn(
+          `Nested embed '${nested}' inside '${parentId}' could not resolve; left literal.`,
+        );
+        return whole;
+      }
+      return rendered;
+    });
   }
 
   /**

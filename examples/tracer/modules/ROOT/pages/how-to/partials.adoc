@@ -123,6 +123,25 @@ It reads source files, so it runs for `-i` and a playbook but not for `--snapsho
 
 The rule counts only a real `include::` — one shown inside a code fence is documentation and does not count, so this page is not itself reported as an includer.
 
+=== Show one item on other pages
+
+Including the partial once gives the item one anchor, but what about the *other* pages that need to show it?
+Use `tracer:embed[ID]` to render the item there without a second definition and without a second anchor:
+
+[source,asciidoc]
+----
+// overview.adoc — does not include the partial
+== Solution Strategy
+
+tracer:embed[ARC-005]
+----
+
+The embedded copy shows the item's title and body, but carries **no** `id` — the definition keeps `id="ARC-005"`, so a page never renders the same anchor twice.
+A link to `ARC-005` therefore always resolves to the definition page, never to an embedding page.
+
+Embedding is not an `include::`, so it does not count as an including page: the include-once pattern holds, and `multiple-partial-includers` stays quiet.
+See xref:reference/traceability-macros.adoc[Traceability Macros Reference] for the full `tracer:embed[]` contract.
+
 == Do not cross-reference partial items
 
 Do not use `xref:partial$...` to reference items defined in partials.

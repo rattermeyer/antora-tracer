@@ -17,10 +17,60 @@ tracer:incoming[]
 tracer:links[]
 tracer:graph[]
 tracer:graph-coverage[]
+tracer:embed[]
 ----
 
 `tracer:` remains fully supported and is not deprecated.
 New content may use either prefix.
+
+== Embed Macro
+
+An item is defined once, in exactly one place.
+`tracer:embed[ID]` renders that item on another page as a read-only block, so the item's ID and relationships stay with its definition while other pages show it.
+
+[source,asciidoc]
+----
+== Overview
+
+tracer:embed[ARC-005]
+----
+
+Use it with the include-once pattern: include an item-defining partial from a single page (see xref:how-to/partials.adoc[How to use partial files with items]), then embed the items it defines on the pages that need them.
+
+.Live example — the quality scenario below is defined in `explanation/quality/no-side-effects.adoc` and rendered here from its ID
+[source,asciidoc]
+----
+tracer:embed[QS-005]
+----
+
+tracer:embed[QS-005]
+
+The rest of this section explains what that copy does and does not carry.
+
+=== The copy carries no anchor
+
+The definition owns the item's anchor: it renders `id="ID"`, which is what every link targets.
+An embedded copy renders **without** the `id`, because a page must never carry the same ID twice — that is what makes embedding safe where a second `include::` of the same partial is not.
+
+[NOTE]
+====
+A page that embeds an item has no `id="ID"` for it.
+A link to the item always resolves to its definition page, never to an embedding page.
+====
+
+The copy shows the item's title and body and carries its status class, so it looks like the definition.
+It does not re-run relationship rendering: `traceability:links[]` inside the item renders once, at the definition, and the copy shows that same output.
+
+=== An unknown ID
+
+An embed naming an ID that is not in the current component version is left as literal text and reported as a warning, so a typo never silently renders nothing.
+
+[source,asciidoc]
+----
+tracer:embed[NO-SUCH-ID]
+----
+
+The macro is scoped to the enclosing page's component version, like an xref: an item defined only in another version does not embed.
 
 == Relationship Link Macros
 
