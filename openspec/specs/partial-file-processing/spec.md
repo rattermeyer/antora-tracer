@@ -13,6 +13,11 @@ The system SHALL process items defined in AsciiDoc partial files alongside page 
 - **WHEN** a content catalog contains a partial file with a valid item declaration during `contentClassified`
 - **THEN** the item is registered in the traceability graph with its ID and role
 
+#### Scenario: A partial included by several pages registers its items once
+- **WHEN** two or more pages include the same partial file
+- **THEN** the partial's items are registered in the traceability graph exactly once
+- **AND** the build does not fail with a duplicate-ID error, because the item is defined once in the partial, not once per including page
+
 ### Requirement: Partial items use a repository source reference
 The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that traceability matrix links resolve into the source repository and no build-machine filesystem location is recorded.
 

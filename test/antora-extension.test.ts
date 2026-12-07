@@ -812,6 +812,74 @@ A requirement from a partial file.
       expect(partialItem!.sourceFile).to.include("github.com");
     });
 
+    it("registers a partial's items once when several pages include it", async () => {
+      const ctx = createMockContext({
+        playbook: { output: { dir: tempDir }, extensions: [] },
+      });
+      const ext = new AntoraTraceabilityExtension(
+        ctx as unknown as ConstructorParameters<
+          typeof AntoraTraceabilityExtension
+        >[0],
+      );
+      await waitForInit();
+
+      // Two pages include the same partial. The item is defined once — in the
+      // partial — so the build must not fail with a duplicate-ID error. The
+      // parser only reads files from the content catalog and does not expand a
+      // page's file-level include:: at contentClassified, so the page buffers
+      // still hold the literal include directive.
+      const pageFiles = [
+        {
+          src: {
+            path: "modules/ROOT/pages/a.adoc",
+            module: "ROOT",
+            component: "test",
+            version: "1.0",
+          },
+          contents: Buffer.from("= A\n\ninclude::partial$shared.adoc[]\n"),
+        },
+        {
+          src: {
+            path: "modules/ROOT/pages/b.adoc",
+            module: "ROOT",
+            component: "test",
+            version: "1.0",
+          },
+          contents: Buffer.from("= B\n\ninclude::partial$shared.adoc[]\n"),
+        },
+      ];
+      const partialFiles = [
+        {
+          src: {
+            path: "modules/ROOT/partials/shared.adoc",
+            module: "ROOT",
+            component: "test",
+            version: "1.0",
+          },
+          contents: Buffer.from(
+            `[#ARC-005, item, role=design, title="Zero overhead"]\n--\nBody.\n--\n`,
+          ),
+        },
+      ];
+
+      expect(() =>
+        ctx.fireEvent("contentClassified", {
+          contentCatalog: {
+            findBy: ({ family }: { family: string }) =>
+              family === "partial" ? partialFiles : pageFiles,
+            getComponentVersion: () => ({ asciidoc: { attributes: {} } }),
+          },
+        }),
+      ).to.not.throw();
+
+      const items = ext
+        .getTraceabilityExtension()
+        .getAllItems()
+        .filter((i) => i.id === "ARC-005");
+      expect(items, "ARC-005 should be registered exactly once").to.have
+        .lengthOf(1);
+    });
+
     it("records a repo-relative source path for local file:// view URLs", async () => {
       const ctx = createMockContext({
         playbook: { output: { dir: tempDir }, extensions: [] },

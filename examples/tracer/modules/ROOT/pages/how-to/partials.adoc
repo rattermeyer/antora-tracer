@@ -88,8 +88,8 @@ The item's ID and relationships stay in the page file; the partial provides the 
 | Relationships stay visible in the page
 
 | Content reused across multiple pages
-| Page-defines-item, partial-for-body
-| Avoids duplicate IDs
+| Partial-defines-item
+| The item is defined once; include the partial on each page that needs it
 |===
 
 == Do not cross-reference partial items
