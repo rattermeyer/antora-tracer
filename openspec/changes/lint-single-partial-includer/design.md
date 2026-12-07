@@ -93,11 +93,11 @@ message naming the partial path, its item IDs, and the including pages. This kee
   difference rather than unify: it mirrors how every other lint rule reads a
   concrete input.
 - **Version-scoped includers.** The extension keys includers per component version;
-  a flat file set has no versions. → For lint, key by partial path only; a
-  multi-version monorepo can produce a false "several includers" across versions.
-  Mitigation: match the extension's keying when the file set carries component/
-  version (the playbook harvest does), else fall back to path-only. Documented, not
-  guessed at — see Open Question.
+  a flat `-i` file set carries no version. → Keyed decision (resolved): the scan
+  keys by `component:module:path\0version`, so a playbook harvest (which carries
+  version) never counts a page in one version toward another version's set. A plain
+  `-i` run has no version, so all its files share one (empty) version and are keyed
+  by path — correct, because they are one tree with one version by construction.
 - **Cost.** One linear pass over page files, reusing the parse the CLI already does.
   No new I/O.
 
@@ -110,8 +110,6 @@ gets a warning it can silence with `--max-warnings` or by splitting the partial.
 
 ## Open Questions
 
-- **Cross-version keying.** Should the rule, given a file set that carries
-  component/version (playbook harvest), key includers by component:version:path
-  (matching the extension, no false positives across versions), and path-only
-  otherwise? Deferrable: the spec's scenarios use a single version; the task list
-  can start with path-only and refine.
+_None._ Cross-version keying is resolved under Decisions/Risks: the scan keys by
+`component:module:path\0version`, shared by the includer and item-defining scans so
+the two maps join by construction.

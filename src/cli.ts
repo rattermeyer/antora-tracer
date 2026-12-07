@@ -39,12 +39,15 @@ import {
   deserializeSnapshot,
   diffGraphs,
   diffSnapshots,
+  harvestFilesIntoGraph,
   harvestIntoGraph,
+  harvestSiteFiles,
   playbookConfigPath,
   RequirementsTraceabilityExtension,
   serializeSnapshot,
 } from "./index.js";
 import { applyLintFixes } from "./LintFix.js";
+import type { LintContext } from "./LintRules.js";
 import { lintGraph } from "./LintRules.js";
 import type { HarnessName } from "./SkillsInstaller.js";
 import {
@@ -1969,6 +1972,9 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
 
   const adocFiles = explicitInput ? collectAdocFiles(options.input) : undefined;
   const extension = await createExtension(options, playbook);
+  // The file set source-scoped rules read (include:: directives live in source
+  // text, not the graph). A snapshot has none, so those rules are skipped there.
+  let scanFiles: LintContext["files"];
   try {
     if (options.snapshot) {
       const data = deserializeSnapshot(
@@ -1980,8 +1986,10 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
       }
     } else if (adocFiles) {
       extension.processFiles(adocFiles);
+      scanFiles = adocFiles;
     } else {
-      await harvestIntoGraph(extension, playbook as string);
+      scanFiles = await harvestSiteFiles(playbook as string);
+      harvestFilesIntoGraph(extension, scanFiles);
     }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
@@ -1995,6 +2003,7 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
   let findings = lintGraph({
     graph: extension.graph,
     configLoader: extension.configLoader,
+    files: scanFiles,
   });
 
   if (options.fix) {

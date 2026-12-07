@@ -692,6 +692,7 @@ export {
   type HarvestDiagnostics,
   type HarvestedFile,
   type HarvestTarget,
+  harvestFilesIntoGraph,
   harvestIntoGraph,
   harvestSiteFiles,
   playbookConfigPath,

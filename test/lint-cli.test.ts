@@ -6,7 +6,13 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -271,6 +277,44 @@ describe("lint command", () => {
       ]);
       expect(status).to.equal(0);
       expect(stdout).to.not.match(/dangling/i);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reports a partial included by two pages, and skips it for a snapshot", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lint-cli-incl-"));
+    const write = (rel: string, content: string) => {
+      const full = join(dir, rel);
+      mkdirSync(dirname(full), { recursive: true });
+      writeFileSync(full, content);
+    };
+    try {
+      write("traceability.yml", "roles: [requirement, design]\n");
+      write(
+        "partials/shared.adoc",
+        '[#ARC-005, item, role=design, title="Shared"]\n--\nBody.\n--\n',
+      );
+      write("a.adoc", "include::partial$shared.adoc[]\n");
+      write("b.adoc", "include::partial$shared.adoc[]\n");
+
+      const config = join(dir, "traceability.yml");
+      const { stdout, status } = run([
+        "lint",
+        "-i",
+        dir,
+        "--config",
+        config,
+      ]);
+      expect(status).to.equal(0, "a warning does not fail the run");
+      expect(stdout).to.include("multiple-partial-includers");
+      expect(stdout).to.include("ARC-005");
+
+      // A snapshot carries no files, so the rule cannot run and must not
+      // report the partial as wrongly included.
+      write("graph.json", '{"items":[],"relationships":[]}');
+      const snap = run(["lint", "--snapshot", join(dir, "graph.json")]);
+      expect(snap.stdout).to.not.include("multiple-partial-includers");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

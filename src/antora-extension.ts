@@ -40,6 +40,7 @@ import {
   partialTargetKey,
 } from "./LinkResolver.js";
 import { MatrixGenerator } from "./MatrixGenerator.js";
+import { findPartialIncludes } from "./PartialIncluders.js";
 import { findTraceabilityExtensionEntry } from "./SiteGraph.js";
 import { TraceabilityGraph } from "./TraceabilityGraph.js";
 import {
@@ -1498,26 +1499,17 @@ export class AntoraTraceabilityExtension {
         const component = file.src?.component || undefined;
         const moduleName = file.src?.module || "ROOT";
         const version = file.src?.version || undefined;
-        const target: PartialPageTarget = {
+        const pageTarget: PartialPageTarget = {
           sourceFile: page,
           component,
           module: moduleName,
           version,
           pubUrl: file.pub?.url,
         };
-        // A fenced or inline-code `include::partial$…[]` is a documentation
-        // example, not a real include: the page does not render that partial,
-        // so it must not register as the partial's including page — otherwise a
-        // how-to that merely shows the directive becomes the item's link target.
-        const includeSkipRanges = [
-          ...this.findVerbatimRanges(content),
-          ...this.getInlineCodeRanges(content),
-        ];
-        for (const match of content.matchAll(
-          /^[ \t]*include::partial\$(.+?)\[(.*?)\]/gm,
-        )) {
-          if (this.isInsideRange(match.index, includeSkipRanges)) continue;
-          const key = partialTargetKey(component, moduleName, match[1]);
+        // The include scan is shared with the lint rule, so the fence/inline-code
+        // exclusion (a documented directive is not an include) has one home.
+        for (const includeTarget of findPartialIncludes(content)) {
+          const key = partialTargetKey(component, moduleName, includeTarget);
           const targets = partialPageMap.get(key) || [];
           // The same page path exists once per component version, so identity
           // must include the version. Deduplicating on sourceFile alone drops
@@ -1529,7 +1521,7 @@ export class AntoraTraceabilityExtension {
                 candidate.sourceFile === page && candidate.version === version,
             )
           ) {
-            targets.push(target);
+            targets.push(pageTarget);
             partialPageMap.set(key, targets);
           }
         }

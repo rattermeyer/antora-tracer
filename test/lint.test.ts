@@ -422,6 +422,82 @@ describe("authoring lint catalogue", () => {
     });
   });
 
+  describe("multiple-partial-includers", () => {
+    const partial = (path: string, content: string) => ({
+      path,
+      content,
+      component: "test",
+      module: "ROOT",
+      version: "1.0",
+    });
+    const page = (path: string, content: string) =>
+      partial(`modules/ROOT/pages/${path}`, content);
+
+    const DEFINING = `[#ARC-005, item, role=design, title="Zero overhead"]\n--\nBody.\n--\n`;
+
+    it("reports an item-defining partial included by two pages", () => {
+      const files = [
+        page("a.adoc", "include::partial$shared.adoc[]\n"),
+        page("b.adoc", "include::partial$shared.adoc[]\n"),
+        partial("modules/ROOT/partials/shared.adoc", DEFINING),
+      ];
+
+      const found = lintGraph({ graph: new TraceabilityGraph(), files });
+
+      expect(rules(found)).to.include("multiple-partial-includers");
+      const hit = found.find((f) => f.rule === "multiple-partial-includers")!;
+      expect(hit.severity).to.equal("warning");
+      expect(hit.message).to.include("ARC-005");
+      expect(hit.message).to.include("a.adoc");
+      expect(hit.message).to.include("b.adoc");
+    });
+
+    it("stays quiet with a single includer", () => {
+      const files = [
+        page("a.adoc", "include::partial$shared.adoc[]\n"),
+        partial("modules/ROOT/partials/shared.adoc", DEFINING),
+      ];
+      expect(
+        rules(lintGraph({ graph: new TraceabilityGraph(), files })),
+      ).to.not.include("multiple-partial-includers");
+    });
+
+    it("stays quiet for a partial that declares no items", () => {
+      const files = [
+        page("a.adoc", "include::partial$plain.adoc[]\n"),
+        page("b.adoc", "include::partial$plain.adoc[]\n"),
+        partial("modules/ROOT/partials/plain.adoc", "Just prose.\n"),
+      ];
+      expect(
+        rules(lintGraph({ graph: new TraceabilityGraph(), files })),
+      ).to.not.include("multiple-partial-includers");
+    });
+
+    it("does not count an include shown inside a code fence", () => {
+      const files = [
+        page(
+          "how-to.adoc",
+          "[source,asciidoc]\n----\ninclude::partial$shared.adoc[]\n----\n",
+        ),
+        page("real.adoc", "include::partial$shared.adoc[]\n"),
+        partial("modules/ROOT/partials/shared.adoc", DEFINING),
+      ];
+      // Only one real includer (real.adoc); how-to.adoc merely documents it.
+      expect(
+        rules(lintGraph({ graph: new TraceabilityGraph(), files })),
+      ).to.not.include("multiple-partial-includers");
+    });
+
+    it("does not run without a file set", () => {
+      // A --snapshot run has no files; the rule must be skipped, not report.
+      const graph = new TraceabilityGraph();
+      graph.addItem(item("ARC-005", "design"));
+      expect(rules(lintGraph({ graph }))).to.not.include(
+        "multiple-partial-includers",
+      );
+    });
+  });
+
   describe("role-no-relations", () => {
     it("reports a declared role no relations entry names", () => {
       const { loader, dir } = configFrom(

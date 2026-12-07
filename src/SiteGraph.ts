@@ -73,7 +73,18 @@ export async function harvestIntoGraph(
   target: HarvestTarget,
   playbookPath: string,
 ): Promise<HarvestDiagnostics> {
-  const files = await harvestSiteFiles(playbookPath);
+  return harvestFilesIntoGraph(target, await harvestSiteFiles(playbookPath));
+}
+
+/**
+ * Feed an already-harvested file set into the target's graph — the split from
+ * {@link harvestIntoGraph} so a caller that also needs the files (lint, for its
+ * source-scoped rules) harvests once and passes them here.
+ */
+export function harvestFilesIntoGraph(
+  target: HarvestTarget,
+  files: readonly HarvestedFile[],
+): HarvestDiagnostics {
   const diagnostics: HarvestDiagnostics = { warnings: [], errors: [] };
   for (const file of files) {
     const parsed = target.process(file.content, {

@@ -388,9 +388,15 @@ The command exits non-zero on any error, or when the number of warnings exceeds 
 | `relation-type-unused`
 | info
 | A relation type declared in `relations` that no item authors, so the declaration is never exercised
+
+| `multiple-partial-includers`
+| warning
+| A partial that declares items and is included by two or more pages, so its items render on every including page and links resolve to the first one
 |===
 
 Two conditions are deliberately not linted: an isolated item (`query isolated` already answers it) and a superseded item's status (ADR-0009 derives superseded state from the link, so an authored status would be a second source of truth).
+
+`multiple-partial-includers` reads source files, so it runs only for `-i` and a playbook — a `--snapshot` has no files and the rule is skipped. See xref:how-to/partials.adoc[How to use partial files with items] for the include-once convention.
 
 `role-no-relations` and `relation-type-unused` report the *declaration*, not the items: a role with no relations and a type nothing authors are both legal, so they are not `validate` errors, and `query isolated` answers the item-level question separately. A dead-end role is a warning and an unused type is informational, so neither fails a run unless the project raises `--max-warnings`.
 

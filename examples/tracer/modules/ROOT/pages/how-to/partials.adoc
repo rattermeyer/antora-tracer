@@ -90,10 +90,38 @@ The item's ID and relationships stay in the page file; the partial provides the 
 | Page-defines-item, partial-for-body
 | Relationships stay visible in the page
 
-| Content reused across multiple pages
+| Plain prose reused across multiple pages
+| Include the partial anywhere
+| No items, so no ID and no link target to lose
+
+| Items needed on several pages
 | Partial-defines-item
-| The item is defined once; include the partial on each page that needs it
+| Include the partial from **one** page (see below); the item is defined once, and links resolve to that page
 |===
+
+== Include an item-defining partial from one page
+
+An item's ID anchors its link target.
+When two pages include the same item-defining partial, the item is still registered once, but it renders on both pages and every link resolves to the *first* including page in content-catalog order — deterministic, but not what most authors expect.
+
+So include an item-defining partial from exactly one page:
+
+[source,asciidoc]
+----
+// architecture.adoc — the one page that includes it
+include::partial$04-solution-strategy.adoc[]
+----
+
+The `multiple-partial-includers` lint rule reports a partial that declares items and is included by two or more pages, naming the partial, its items, and the pages:
+
+[source,bash]
+----
+npx antora-tracer lint -i docs/ --config traceability.yml
+----
+
+It reads source files, so it runs for `-i` and a playbook but not for `--snapshot`.
+
+The rule counts only a real `include::` — one shown inside a code fence is documentation and does not count, so this page is not itself reported as an includer.
 
 == Do not cross-reference partial items
 

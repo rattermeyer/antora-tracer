@@ -14,15 +14,27 @@
 
 import { readFileSync } from "node:fs";
 import type { ConfigLoader } from "./config/TraceabilityConfig.js";
+import {
+  findIncluders,
+  findItemDefiningPartials,
+  type PartialScanFile,
+} from "./PartialIncluders.js";
 import type { TraceabilityGraph } from "./TraceabilityGraph.js";
 
 /** Severity of one finding. Lint exits non-zero only above a configured bar. */
 export type LintSeverity = "error" | "warning" | "info";
 
-/** What a rule needs to decide: the graph and the configuration. */
+/** What a rule needs to decide: the graph, the configuration, and the source. */
 export interface LintContext {
   graph: TraceabilityGraph;
   configLoader?: ConfigLoader;
+  /**
+   * The file set the graph was built from, for rules that read source text the
+   * graph does not carry (e.g. `include::` directives). Absent for a
+   * `--snapshot` run, which has no filesystem; a `source`-scoped rule is then
+   * skipped rather than reporting every input as absent.
+   */
+  files?: readonly PartialScanFile[];
 }
 
 /** One reported condition, before its rule identity is stamped on. */
@@ -39,8 +51,11 @@ export interface Finding extends LintFinding {
   severity: LintSeverity;
 }
 
-/** Which inputs a rule reads. Used only to decide whether it can run. */
-export type LintScope = "graph" | "config" | "both";
+/**
+ * Which inputs a rule reads. Used only to decide whether it can run: `config`
+ * and `both` need a configuration, `source` needs the file set.
+ */
+export type LintScope = "graph" | "config" | "both" | "source";
 
 export interface LintRule {
   name: string;
@@ -343,6 +358,39 @@ const unusedRelationType: LintRule = {
 };
 
 // ============================================================================
+// Source-only rules
+// ============================================================================
+
+const multiplePartialIncluders: LintRule = {
+  name: "multiple-partial-includers",
+  severity: "warning",
+  scope: "source",
+  check({ files }) {
+    if (!files || files.length === 0) return [];
+    const definers = findItemDefiningPartials(files);
+    if (definers.size === 0) return [];
+    const includers = findIncluders(files);
+
+    const findings: LintFinding[] = [];
+    for (const [key, partial] of definers) {
+      const pages = includers.get(key) ?? [];
+      if (pages.length < 2) continue;
+      const list = pages.map((p) => p.path).join(", ");
+      findings.push({
+        file: partial.path,
+        message:
+          `Partial '${partial.path}' defines ${partial.ids.length} item(s) ` +
+          `(${partial.ids.join(", ")}) and is included by ${pages.length} pages: ${list}. ` +
+          "The items are registered once but rendered on every including page, and links " +
+          "resolve to the first including page in catalog order. Include it from exactly " +
+          `one page and embed the item elsewhere.`,
+      });
+    }
+    return findings;
+  },
+};
+
+// ============================================================================
 // Catalogue
 // ============================================================================
 
@@ -359,17 +407,23 @@ export const LINT_RULES: readonly LintRule[] = [
   deadEndRole,
   unusedRelationType,
   prefixMismatch,
+  multiplePartialIncluders,
 ];
 
 /**
  * Run the catalogue. A rule whose scope needs a configuration runs only when
- * one is loaded; a snapshot has no filesystem, so the guidance-page check is
- * skipped rather than reporting every page as missing.
+ * one is loaded; a `source` rule runs only when the file set is present; a
+ * snapshot has no filesystem, so the guidance-page check is skipped rather than
+ * reporting every page as missing.
  */
 export function lintGraph(context: LintContext): Finding[] {
   const findings: Finding[] = [];
   for (const rule of LINT_RULES) {
-    if (rule.scope !== "graph" && !context.configLoader) continue;
+    if (rule.scope === "source") {
+      if (!context.files) continue;
+    } else if (rule.scope !== "graph" && !context.configLoader) {
+      continue;
+    }
     for (const found of rule.check(context)) {
       findings.push({
         rule: rule.name,
