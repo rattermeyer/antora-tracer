@@ -19,7 +19,11 @@ See xref:reference/configuration.adoc[Configuration Reference] for the schema.
 [source,bash]
 ----
 npx antora-tracer lint -i docs/ --config traceability.yml
+npx antora-tracer lint antora-playbook.yml
 ----
+
+With a playbook, `lint` reads the same configuration the site build does: the `configPath` the playbook's tracer extension declares, unless `--config` overrides it.
+That keeps a lint finding and a rendered matrix from disagreeing about which relations exist.
 
 Read the output before gating on it: a first run on an existing project usually reports findings that are true but not worth changing.
 Each finding names its rule, so a rule that is noise for your project is visible as such.

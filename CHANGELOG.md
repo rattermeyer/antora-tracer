@@ -2,6 +2,15 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [Unreleased]
+
+### Added
+- `next-id` accepts an optional `<playbook>` positional, computing the next ID from every component and repository the playbook aggregates — matching `seed`, `matrix`, `validate`, `stats`, and `export neo4j`. `-i <path>` and the remote-allocator path are unchanged; the two sources are mutually exclusive.
+
+### Fixed
+- `next-id` counted only unscoped items: `getNextId` scanned the graph's map keys, which are component-scoped identities (`component\0version\0id`) for any harvested item, so `next-id <playbook>` always answered `-001`. It now reads each item's identifier, matching `seed`'s `getPrefixMaxima`.
+- `lint`, `validate`, `matrix`, `stats`, `seed`, `export neo4j`, `site-graph`, `next-id`, and `query --playbook` now resolve traceability configuration from the `configPath` a playbook's tracer extension declares, resolved relative to the playbook's directory, before falling back to discovery and the preset. Previously the CLI loaded its configuration before reading the playbook, so a playbook whose extension set `configPath` — for example `../Doc/DesignControl/traceability.yml` — was linted and harvested with the default preset's roles and relations. An explicit `--config` still takes precedence; a playbook with no `configPath` keeps the existing discovery and preset fallback.
+
 ## [0.39.0] — 2026-12-06
 
 ### Added

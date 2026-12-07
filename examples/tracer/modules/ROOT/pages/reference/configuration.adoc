@@ -520,6 +520,21 @@ If neither → error
 
 The resolved configuration is memoized — loaded once and shared across all components.
 
+The CLI applies the same precedence, adding the playbook's own `configPath` before discovery:
+
+1.
+An explicit `--config <path>` → load that file
+2.
+Else, when a command is given a playbook → load the `configPath` its tracer extension declares, resolved relative to the playbook's directory
+3.
+Else, a discovered `traceability.yml`/`traceability.yaml` → load it
+4.
+Else `--preset` → load the built-in preset
+5.
+Else the extension's built-in default
+
+A playbook whose tracer extension declares no `configPath` falls through to discovery and then the preset, so a playbook and an explicit `--config` need not name the same file.
+
 == Related
 
 - xref:how-to/custom-domain-model.adoc[How to define a custom domain model] — practical configuration guide

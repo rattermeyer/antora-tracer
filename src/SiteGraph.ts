@@ -9,7 +9,7 @@
  * core parser. No `convertDocuments`/`composePage`/`publishFiles` runs.
  */
 
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { ParserError, ParserWarning } from "./DocumentParser.js";
 
 /** A harvested AsciiDoc file with its Antora scope metadata. */
@@ -126,6 +126,37 @@ export function findTraceabilityExtensionEntry(
     }
   }
   return undefined;
+}
+
+/**
+ * The `configPath` a playbook's tracer extension declares, resolved against the
+ * playbook's own directory. Undefined when the playbook declares no tracer
+ * extension or no path, so the caller keeps its own discovery order.
+ *
+ * The extension resolves its `configPath` relative to `playbook.dir`; the CLI
+ * must agree, or a playbook that names `../Doc/…` loads from the wrong root.
+ */
+export async function playbookConfigPath(
+  playbookPath: string,
+): Promise<string | undefined> {
+  const buildPlaybook = await loadAntoraModule<PlaybookBuilder>(
+    "@antora/playbook-builder",
+  );
+  const playbook = buildPlaybook(["--playbook", playbookPath]);
+  const entry = findTraceabilityExtensionEntry(playbook);
+  if (!entry) return undefined;
+  const config =
+    typeof entry.config === "object" && entry.config !== null
+      ? (entry.config as Record<string, unknown>)
+      : entry;
+  const declared = config.configPath ?? config.configpath;
+  if (typeof declared !== "string" || declared.length === 0) return undefined;
+  return isAbsolute(declared)
+    ? declared
+    : join(
+        typeof playbook.dir === "string" ? playbook.dir : process.cwd(),
+        declared,
+      );
 }
 
 async function loadAntoraModule<T>(name: string): Promise<T> {

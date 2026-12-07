@@ -16,6 +16,13 @@ npx antora-tracer <command> --help
 Global options (`--config`, `--preset`, `--dry-run`) are inherited by all commands.
 `--dry-run` makes every writing or mutating command report what it would do and change nothing.
 
+Configuration resolves in one order for every command that builds a graph, whether from a playbook or from `-i`.
+
+1.  An explicit `--config` wins.
+2.  Otherwise, when the command is given a playbook, the `configPath` its tracer extension declares is loaded, resolved relative to the playbook's directory — the same file the extension itself would read.
+3.  Otherwise a `traceability.yml`/`traceability.yaml` discovered from the working directory is loaded.
+4.  Otherwise `--preset` supplies the configuration.
+
 == Output streams
 
 Standard output carries only a command's primary output — the matrix, the
@@ -297,6 +304,8 @@ npx antora-tracer lint --snapshot graph.json
 ----
 
 Supply exactly one graph source — a playbook, `-i <path>`, or `--snapshot` — not more than one and not none.
+The configuration comes from `--config` if given; otherwise from the `configPath` the playbook's tracer extension declares, resolved relative to the playbook; otherwise from a discovered `traceability.yml`; otherwise from `--preset`.
+So `lint antora-playbook.yml` reads the same relations the extension renders with.
 
 Findings carry a severity of `error`, `warning`, or `info`.
 The command exits non-zero on any error, or when the number of warnings exceeds `--max-warnings`.
@@ -549,7 +558,12 @@ Get the next available sequential ID for a given prefix.
 npx antora-tracer next-id --prefix REQ -i docs/
 npx antora-tracer next-id --prefix TST -i test-plan.adoc
 npx antora-tracer next-id --prefix REQ --local -i docs/
+npx antora-tracer next-id --prefix REQ antora-playbook.yml
 ----
+
+Supply either `-i <path>` (a local file or directory) or a playbook path, not both.
+One of the two is required when no allocator is configured.
+The playbook form computes the next ID from every component and repository the playbook declares, so the answer is the same the site would give; it needs a git worktree with at least one commit, and the Antora modules must be installed.
 
 [width=100%, cols="25,15,60"]
 |===
@@ -558,6 +572,10 @@ npx antora-tracer next-id --prefix REQ --local -i docs/
 | `-p, --prefix <prefix>`
 | string (required)
 | ID prefix, e.g. `REQ`, `TST`, `ARC`
+
+| `[playbook]`
+| string
+| Antora playbook to harvest (all components/repos)
 
 | `-i, --input <path>`
 | string

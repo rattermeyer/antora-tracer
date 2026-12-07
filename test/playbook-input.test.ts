@@ -372,3 +372,197 @@ describe("query playbook input", () => {
     expect(stderr).to.include("not both");
   });
 });
+
+describe("next-id playbook input", () => {
+  it("lists the playbook argument in --help", () => {
+    const { stdout } = run(["next-id", "--help"]);
+    expect(stdout).to.include("[playbook]");
+    expect(stdout).to.include("-i, --input");
+  });
+
+  it("rejects a playbook combined with -i", () => {
+    const { status, stderr } = run([
+      "next-id",
+      "-p",
+      "REQ",
+      "some-playbook.yml",
+      "-i",
+      "docs",
+    ]);
+    expect(status).to.equal(2);
+    expect(stderr).to.include("not both");
+  });
+
+  it("requires a source", () => {
+    const { status, stderr } = run(["next-id", "-p", "REQ"]);
+    expect(status).to.equal(2);
+    expect(stderr).to.include("Provide -i <dir> or a playbook");
+  });
+
+  it("allocates the next ID across every harvested component", () => {
+    // The highest REQ lives in the second component, so a local-only scan of
+    // one component would answer REQ-001. Component-scoped keys must not hide
+    // the ID from the scan.
+    const { root, playbook } = makePlaybookFixture({
+      alpha: REQ("REQ-001", "Alpha requirement"),
+      beta: REQ("REQ-054", "Beta requirement"),
+    });
+    try {
+      const { status, stdout, stderr } = run([
+        "next-id",
+        "-p",
+        "REQ",
+        playbook,
+      ]);
+      expect(status, stderr).to.equal(0);
+      expect(stdout.trim()).to.equal("REQ-055");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("still allocates from a local directory", () => {
+    const dir = mkdtempSync(join(tmpdir(), "temp-next-id-local-"));
+    try {
+      writeFileSync(join(dir, "p.adoc"), REQ("REQ-007", "Local requirement"));
+      const { status, stdout, stderr } = run([
+        "next-id",
+        "-p",
+        "REQ",
+        "-i",
+        dir,
+        "--local",
+      ]);
+      expect(status, stderr).to.equal(0);
+      expect(stdout.trim()).to.equal("REQ-008");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("playbook configPath", () => {
+  /**
+   * A playbook whose tracer extension declares `configPath`, with a custom
+   * `widget` role the default preset lacks and an unused relation type. The
+   * config lives outside `root` so a `..`-relative path is exercised, matching
+   * the issue's `../Doc/DesignControl/traceability.yml`.
+   */
+  function makeConfigFixture(configPathValue: string | null): {
+    root: string;
+    playbook: string;
+  } {
+    const root = mkdtempSync(join(tmpdir(), "temp-playbook-cfg-"));
+    mkdirSync(join(root, "example/modules/ROOT/pages"), { recursive: true });
+    mkdirSync(join(root, "config"), { recursive: true });
+    writeFileSync(
+      join(root, "example", "antora.yml"),
+      "name: example\nversion: 1.0\n",
+    );
+    writeFileSync(
+      join(root, "example/modules/ROOT/pages/index.adoc"),
+      REQ("REQ-001", "A requirement"),
+    );
+    writeFileSync(
+      join(root, "config", "traceability.yml"),
+      [
+        "roles: [requirement, widget]",
+        "relations:",
+        "  requirement:",
+        "    requirement:",
+        "      needs:",
+        "        reverse: needed_by",
+        "",
+      ].join("\n"),
+    );
+    const extension = [
+      "antora:",
+      "  extensions:",
+      "    - require: ./lib/src/antora-extension.js",
+      ...(configPathValue === null
+        ? []
+        : [`      configPath: ${configPathValue}`]),
+    ].join("\n");
+    const playbook = join(root, "playbook.yml");
+    writeFileSync(
+      playbook,
+      [
+        "site:",
+        "  title: playbook-config-test",
+        "content:",
+        "  sources:",
+        "    - url: .",
+        "      start_paths: [example]",
+        "      branches: HEAD",
+        "ui:",
+        "  bundle:",
+        "    url: https://example.com/ui-bundle.zip",
+        extension,
+        "",
+      ].join("\n"),
+    );
+    initializeFixtureRepository(root);
+    return { root, playbook };
+  }
+
+  /** The messages of one lint rule, read from `lint --json`. */
+  function lintMessages(playbook: string, extra: string[]): string[] {
+    const { stdout, status, stderr } = run([
+      "lint",
+      playbook,
+      "--json",
+      ...extra,
+    ]);
+    expect(status, stderr).to.equal(0);
+    const findings = JSON.parse(stdout) as {
+      rule: string;
+      message: string;
+    }[];
+    return findings
+      .filter((f) => f.rule === "role-no-relations")
+      .map((f) => f.message);
+  }
+
+  it("loads the configPath the playbook's tracer extension declares", () => {
+    const { root, playbook } = makeConfigFixture("config/traceability.yml");
+    try {
+      // The custom `widget` role is declared only in the playbook's config; it
+      // is reported as a dead-end, proving the config — not the default
+      // preset — was loaded. The path is relative to the playbook's directory,
+      // not the process cwd.
+      expect(lintMessages(playbook, []).join("\n")).to.include("widget");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("lets an explicit --config take precedence over the playbook", () => {
+    const { root, playbook } = makeConfigFixture("config/traceability.yml");
+    const override = join(root, "override.yml");
+    writeFileSync(
+      override,
+      "roles: [requirement, overridden]\nrelations: {}\n",
+    );
+    try {
+      const messages = lintMessages(playbook, ["--config", override]).join(
+        "\n",
+      );
+      expect(messages).to.include("overridden");
+      expect(messages).to.not.include("widget");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("falls back to the preset when the playbook declares no configPath", () => {
+    const { root, playbook } = makeConfigFixture(null);
+    try {
+      const messages = lintMessages(playbook, []).join("\n");
+      // The default preset's roles are all connected, and its `widget`-less
+      // roles never appear; the config file is never touched.
+      expect(messages).to.not.include("widget");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});

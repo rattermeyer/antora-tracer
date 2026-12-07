@@ -694,6 +694,7 @@ export {
   type HarvestTarget,
   harvestIntoGraph,
   harvestSiteFiles,
+  playbookConfigPath,
 } from "./SiteGraph.js";
 // Source-path resolution
 export { resolveSourceFilePath } from "./SourcePath.js";

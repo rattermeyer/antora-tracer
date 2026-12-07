@@ -40,6 +40,7 @@ import {
   diffGraphs,
   diffSnapshots,
   harvestIntoGraph,
+  playbookConfigPath,
   RequirementsTraceabilityExtension,
   serializeSnapshot,
 } from "./index.js";
@@ -108,19 +109,34 @@ function internalError(error: unknown): CliError {
   });
 }
 
-// Helper to create the extension
-async function createExtension(options: any) {
+// Helper to create the extension. `playbookPath` names the playbook the
+// command is about to harvest, so the configPath its tracer extension declares
+// is honoured — the same file the extension itself would load.
+async function createExtension(options: any, playbookPath?: string) {
   const globalOpts = program.opts();
   const mergedOptions = { ...options, ...globalOpts };
 
   try {
-    // An explicit --config takes precedence. Without one, auto-discover a
-    // traceability.yml/yaml in the working directory so idAllocation and
-    // custom roles load; only fall back to the preset when none is found.
+    // Precedence: an explicit --config wins; then the configPath the named
+    // playbook declares (resolved against the playbook's directory, exactly as
+    // the extension resolves it); then auto-discovery; then the preset.
     if (mergedOptions.config) {
       const configLoader = new ConfigLoader();
       configLoader.load(mergedOptions.config);
       return new RequirementsTraceabilityExtension(configLoader);
+    }
+    if (playbookPath) {
+      // A playbook that cannot be built — the Antora modules are not installed
+      // — falls through here; the harvest reports that failure with its own
+      // message rather than a config-load error.
+      const declared = await playbookConfigPath(playbookPath).catch(
+        () => undefined,
+      );
+      if (declared) {
+        const configLoader = new ConfigLoader();
+        configLoader.load(declared);
+        return new RequirementsTraceabilityExtension(configLoader);
+      }
     }
     const configLoader = new ConfigLoader();
     if (configLoader.findConfigFile()) {
@@ -469,7 +485,7 @@ program
     }
     // `--json` names the format unambiguously, so it wins over `-f`.
     const format = options.json ? "json" : options.format;
-    const extension = await createExtension(options);
+    const extension = await createExtension(options, playbook);
     try {
       let output: string;
 
@@ -554,7 +570,7 @@ program
         message: "Error: Provide -i <dir> or a playbook path",
       });
     }
-    const extension = await createExtension(options);
+    const extension = await createExtension(options, playbook);
     try {
       let parserErrors: string[];
       // Parser warnings describe defects the graph cannot represent — a header
@@ -976,7 +992,7 @@ exportProgram
   .option("--json", "Output the export result as a JSON object")
   .action(async (playbook, options) => {
     status(chalk.blue("Exporting to Neo4j..."));
-    const extension = await createExtension(options);
+    const extension = await createExtension(options, playbook);
     try {
       if (options.input) {
         const adocFiles = collectAdocFiles(options.input);
@@ -1097,7 +1113,7 @@ program
         message: "Error: Provide -i <dir> or a playbook path",
       });
     }
-    const extension = await createExtension(options);
+    const extension = await createExtension(options, playbook);
     try {
       if (options.input) {
         const adocFiles = collectAdocFiles(options.input);
@@ -1158,14 +1174,22 @@ program
   .command("next-id")
   .description("Get the next available sequential ID for a given prefix")
   .requiredOption("-p, --prefix <prefix>", "ID prefix (e.g., REQ, ARC, TST)")
+  .argument("[playbook]", "Antora playbook to harvest (all components/repos)")
   .option(
     "-i, --input <path>",
     "Input file or directory to scan for existing IDs",
   )
   .option("--local", "Force a local scan, ignoring any configured idAllocation")
   .option("--json", "Output the allocated ID as a JSON object")
-  .action(async (options) => {
-    const extension = await createExtension(options);
+  .action(async (playbook: string | undefined, options) => {
+    if (options.input && playbook) {
+      throw new CliError({
+        cls: "usage",
+        code: "conflicting-sources",
+        message: "Error: Use either -i <dir> or a playbook, not both",
+      });
+    }
+    const extension = await createExtension(options, playbook);
     const idAllocation = extension.configLoader?.getConfig()?.idAllocation;
     try {
       if (idAllocation?.endpoint && !options.local) {
@@ -1178,15 +1202,18 @@ program
         console.log(options.json ? JSON.stringify({ id: nextId }) : nextId);
         return;
       }
-      if (!options.input) {
+      if (options.input) {
+        const adocFiles = collectAdocFiles(options.input);
+        extension.processFiles(adocFiles);
+      } else if (playbook) {
+        await harvestIntoGraph(extension, playbook);
+      } else {
         throw new CliError({
           cls: "usage",
-          code: "input-required",
-          message: "Error: Input file or directory is required",
+          code: "source-required",
+          message: "Error: Provide -i <dir> or a playbook path",
         });
       }
-      const adocFiles = collectAdocFiles(options.input);
-      extension.processFiles(adocFiles);
       const nextId = extension.getNextId(options.prefix);
       console.log(options.json ? JSON.stringify({ id: nextId }) : nextId);
     } catch (error: any) {
@@ -1217,7 +1244,7 @@ program
   .option("-o, --output <path>", "Output file (defaults to stdout)")
   .option("--json", "Output the seed map as a JSON object")
   .action(async (playbook: string | undefined, options: any) => {
-    const extension = await createExtension(options);
+    const extension = await createExtension(options, playbook);
     try {
       if (options.input) {
         extension.processFiles(collectAdocFiles(options.input));
@@ -1361,7 +1388,7 @@ async function resolveQueryGraph(
     });
   }
 
-  const extension = await createExtension({});
+  const extension = await createExtension({}, playbook);
 
   if (snapshot) {
     try {
@@ -1941,7 +1968,7 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
   }
 
   const adocFiles = explicitInput ? collectAdocFiles(options.input) : undefined;
-  const extension = await createExtension(options);
+  const extension = await createExtension(options, playbook);
   try {
     if (options.snapshot) {
       const data = deserializeSnapshot(
@@ -2013,7 +2040,7 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
       }
       // Report what remains, not what was just fixed: the corrected sources
       // are the graph the reader cares about.
-      const rerun = await createExtension(options);
+      const rerun = await createExtension(options, playbook);
       rerun.processFiles(fix.files);
       findings = lintGraph({
         graph: rerun.graph,
@@ -2125,7 +2152,7 @@ program
   )
   .action(async (playbook: string, options: any) => {
     try {
-      const extension = await createExtension({});
+      const extension = await createExtension({}, playbook);
       await harvestIntoGraph(extension, playbook);
       const snapshot = serializeSnapshot(extension.graph);
       if (options.output) {

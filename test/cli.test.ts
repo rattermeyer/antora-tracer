@@ -1141,6 +1141,28 @@ Content.
       const nextArc = extension.getNextId("ARC");
       expect(nextArc).to.equal("ARC-006");
     });
+
+    it("counts component-scoped items, whose map key is not the id", async () => {
+      // A harvested item's key is its scoped identity (`component\0version\0id`),
+      // so scanning map keys misses every playbook item and returns -001.
+      const { RequirementsTraceabilityExtension } = await import(
+        "../src/index.js"
+      );
+      const extension = new RequirementsTraceabilityExtension();
+
+      const content = `
+[#REQ-054, item, role=requirement, title="Scoped"]
+--
+Content.
+--
+`;
+      extension.process(content, {
+        sourceFile: "test.adoc",
+        component: "alpha",
+        version: "1.0",
+      });
+      expect(extension.getNextId("REQ")).to.equal("REQ-055");
+    });
   });
 
   describe("Next-ID Remote Allocation", () => {
