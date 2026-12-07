@@ -562,6 +562,9 @@ TST-033-verifies-REQ-429,TST-033,REQ-429,TST-033,REQ-429,verifies,self-traceabil
 TST-033-verifies-REQ-430,TST-033,REQ-430,TST-033,REQ-430,verifies,self-traceability/test-plan.adoc,false
 TST-033-verifies-REQ-438,TST-033,REQ-438,TST-033,REQ-438,verifies,self-traceability/test-plan.adoc,false
 TST-033-verifies-REQ-439,TST-033,REQ-439,TST-033,REQ-439,verifies,self-traceability/test-plan.adoc,false
+TST-033-verifies-REQ-452,TST-033,REQ-452,TST-033,REQ-452,verifies,self-traceability/test-plan.adoc,false
+TST-033-verifies-REQ-453,TST-033,REQ-453,TST-033,REQ-453,verifies,self-traceability/test-plan.adoc,false
+TST-033-verifies-REQ-459,TST-033,REQ-459,TST-033,REQ-459,verifies,self-traceability/test-plan.adoc,false
 TST-034-verifies-REQ-426,TST-034,REQ-426,TST-034,REQ-426,verifies,self-traceability/test-plan.adoc,false
 TST-034-verifies-REQ-427,TST-034,REQ-427,TST-034,REQ-427,verifies,self-traceability/test-plan.adoc,false
 TST-034-verifies-REQ-431,TST-034,REQ-431,TST-034,REQ-431,verifies,self-traceability/test-plan.adoc,false
@@ -573,6 +576,11 @@ TST-036-verifies-REQ-448,TST-036,REQ-448,TST-036,REQ-448,verifies,self-traceabil
 TST-037-verifies-REQ-449,TST-037,REQ-449,TST-037,REQ-449,verifies,self-traceability/test-plan.adoc,false
 TST-037-verifies-REQ-450,TST-037,REQ-450,TST-037,REQ-450,verifies,self-traceability/test-plan.adoc,false
 TST-037-verifies-REQ-451,TST-037,REQ-451,TST-037,REQ-451,verifies,self-traceability/test-plan.adoc,false
+TST-038-verifies-REQ-454,TST-038,REQ-454,TST-038,REQ-454,verifies,self-traceability/test-plan.adoc,false
+TST-038-verifies-REQ-455,TST-038,REQ-455,TST-038,REQ-455,verifies,self-traceability/test-plan.adoc,false
+TST-038-verifies-REQ-456,TST-038,REQ-456,TST-038,REQ-456,verifies,self-traceability/test-plan.adoc,false
+TST-038-verifies-REQ-457,TST-038,REQ-457,TST-038,REQ-457,verifies,self-traceability/test-plan.adoc,false
+TST-038-verifies-REQ-458,TST-038,REQ-458,TST-038,REQ-458,verifies,self-traceability/test-plan.adoc,false
 PRQ-001-considered_by-ARC-031,PRQ-001,ARC-031,PRQ-001,ARC-031,considered_by,self-traceability/delivery-process.adoc,false
 PRQ-002-validates-REQ-087,PRQ-002,REQ-087,PRQ-002,REQ-087,validates,self-traceability/delivery-process.adoc,false
 PRQ-002-validates-REQ-088,PRQ-002,REQ-088,PRQ-002,REQ-088,validates,self-traceability/delivery-process.adoc,false

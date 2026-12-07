@@ -1680,6 +1680,24 @@ Source: openspec/specs/authoring-lint/spec.md
 tracer:links[]
 --
 
+[#REQ-452, item, role=requirement, title="An item-defining partial included by several pages is reported"]
+--
+The lint catalogue SHALL report a warning when a partial that declares at least one item is included for real by two or more pages, naming the partial, the items it defines, and the including pages. The condition is legal, so it is a warning, not an error: the item is registered once and links resolve deterministically to the first including page, but the author has no other signal that a second page picked up the same items.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
+[#REQ-453, item, role=requirement, title="Source-level lint rules read the file set, and are skipped without one"]
+--
+A lint rule that needs source text the graph does not carry SHALL read it from the file set the graph was built from. When no file set is available — a `--snapshot` run has no filesystem — such a rule SHALL be skipped rather than reporting every input as absent.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]
+--
+
 [#REQ-438, item, role=requirement, title="A declared role with no relations is reported"]
 --
 The lint catalogue SHALL report a role declared in `roles` that no entry in `relations` names as either a source or a target, because no item of that role can ever carry a relationship.
@@ -3672,6 +3690,62 @@ tracer:links[]
 The system SHALL apply graph population, macro expansion, and link substitution passes to partial files in the same way as page files, because partial content is inlined into pages and reaches the browser.
 
 Source: openspec/specs/partial-file-processing/spec.md
+
+tracer:links[]
+--
+
+=== Item Embedding
+
+[#REQ-454, item, role=requirement, title="The embed macro renders an item defined elsewhere"]
+--
+The system SHALL provide a `tracer:embed[ID]` block macro, with the `traceability:` alias, that expands to the named item's rendered block — its title and body, with the item's status class applied — resolved from the completed traceability graph. The macro SHALL be recognized only inside the same component version as the containing page.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]
+--
+
+[#REQ-455, item, role=requirement, title="An embedded copy carries no anchor"]
+--
+An embedded copy SHALL NOT emit the `id` attribute, because the definition owns the item's anchor and a page must never carry the same ID twice. This is the property that distinguishes embedding from a second `include::` of the defining file.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]
+--
+
+[#REQ-456, item, role=requirement, title="An unresolved embed stays literal and warns"]
+--
+When the embedded ID is not in the graph, the system SHALL leave the macro in place as literal text and report a warning naming the ID and the file, so a typo or a missing item never silently renders nothing.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]
+--
+
+[#REQ-457, item, role=requirement, title="The embed scan skips verbatim content"]
+--
+The macro SHALL be expanded only where it is real markup: a `tracer:embed[…]` shown inside a verbatim fence or an inline code span SHALL NOT be expanded, so a page that documents the macro is unaffected.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]
+--
+
+[#REQ-458, item, role=requirement, title="An embed does not re-run relationship rendering"]
+--
+The embedded copy SHALL reflect the item as the graph stores it, and the system SHALL NOT re-run relationship-link expansion for the embed site. A single item has one relationship view, so `traceability:links[]` inside an embedded item renders as it does at the definition.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]
+--
+
+[#REQ-459, item, role=requirement, title="Embedding complements the include-once convention"]
+--
+The system SHALL leave `include::` include-once semantics unchanged, so an author can include an item-defining partial from one page and embed its items on others. The `multiple-partial-includers` lint rule SHALL continue to flag more than one real includer; embedding SHALL NOT count as an includer.
+
+Source: openspec/specs/item-embed-macro/spec.md
 
 tracer:links[]
 --

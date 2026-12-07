@@ -1644,6 +1644,16 @@ REQ-431,REQ-431,,,REQ-431 — Mechanical findings can be fixed,requirement,,requ
 Source: openspec/specs/authoring-lint/spec.md
 
 tracer:links[]"""
+REQ-452,REQ-452,,,REQ-452 — An item-defining partial included by several pages is reported,requirement,,requirements.adoc,"""The lint catalogue SHALL report a warning when a partial that declares at least one item is included for real by two or more pages, naming the partial, the items it defines, and the including pages. The condition is legal, so it is a warning, not an error: the item is registered once and links resolve deterministically to the first including page, but the author has no other signal that a second page picked up the same items.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
+REQ-453,REQ-453,,,"""REQ-453 — Source-level lint rules read the file set, and are skipped without one""",requirement,,requirements.adoc,"""A lint rule that needs source text the graph does not carry SHALL read it from the file set the graph was built from. When no file set is available — a `--snapshot` run has no filesystem — such a rule SHALL be skipped rather than reporting every input as absent.
+
+Source: openspec/specs/authoring-lint/spec.md
+
+tracer:links[]"""
 REQ-438,REQ-438,,,REQ-438 — A declared role with no relations is reported,requirement,,requirements.adoc,"""The lint catalogue SHALL report a role declared in `roles` that no entry in `relations` names as either a source or a target, because no item of that role can ever carry a relationship.
 
 Source: openspec/specs/lint-unused-declarations/spec.md
@@ -2713,6 +2723,36 @@ tracer:links[]"""
 REQ-330,REQ-330,,,REQ-330 — All processing passes apply to partial files,requirement,,requirements.adoc,"""The system SHALL apply graph population, macro expansion, and link substitution passes to partial files in the same way as page files, because partial content is inlined into pages and reaches the browser.
 
 Source: openspec/specs/partial-file-processing/spec.md
+
+tracer:links[]"""
+REQ-454,REQ-454,,,REQ-454 — The embed macro renders an item defined elsewhere,requirement,,requirements.adoc,"""The system SHALL provide a `tracer:embed[ID]` block macro, with the `traceability:` alias, that expands to the named item's rendered block — its title and body, with the item's status class applied — resolved from the completed traceability graph. The macro SHALL be recognized only inside the same component version as the containing page.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]"""
+REQ-455,REQ-455,,,REQ-455 — An embedded copy carries no anchor,requirement,,requirements.adoc,"""An embedded copy SHALL NOT emit the `id` attribute, because the definition owns the item's anchor and a page must never carry the same ID twice. This is the property that distinguishes embedding from a second `include::` of the defining file.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]"""
+REQ-456,REQ-456,,,REQ-456 — An unresolved embed stays literal and warns,requirement,,requirements.adoc,"""When the embedded ID is not in the graph, the system SHALL leave the macro in place as literal text and report a warning naming the ID and the file, so a typo or a missing item never silently renders nothing.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]"""
+REQ-457,REQ-457,,,REQ-457 — The embed scan skips verbatim content,requirement,,requirements.adoc,"""The macro SHALL be expanded only where it is real markup: a `tracer:embed[…]` shown inside a verbatim fence or an inline code span SHALL NOT be expanded, so a page that documents the macro is unaffected.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]"""
+REQ-458,REQ-458,,,REQ-458 — An embed does not re-run relationship rendering,requirement,,requirements.adoc,"""The embedded copy SHALL reflect the item as the graph stores it, and the system SHALL NOT re-run relationship-link expansion for the embed site. A single item has one relationship view, so `traceability:links[]` inside an embedded item renders as it does at the definition.
+
+Source: openspec/specs/item-embed-macro/spec.md
+
+tracer:links[]"""
+REQ-459,REQ-459,,,REQ-459 — Embedding complements the include-once convention,requirement,,requirements.adoc,"""The system SHALL leave `include::` include-once semantics unchanged, so an author can include an item-defining partial from one page and embed its items on others. The `multiple-partial-includers` lint rule SHALL continue to flag more than one real includer; embedding SHALL NOT count as an includer.
+
+Source: openspec/specs/item-embed-macro/spec.md
 
 tracer:links[]"""
 REQ-087,REQ-087,,,REQ-087 — Items inside verbatim blocks are not parsed,requirement,,requirements/partials/item-definition-and-parsing.adoc,"""The system SHALL NOT register item declarations (`[#ID, item, role=...]`) found inside AsciiDoc verbatim blocks (listing blocks delimited by `----` and literal blocks delimited by `....`) as traceability items.
@@ -4041,6 +4081,7 @@ tracer:links[]"""
 TST-033,TST-033,,,TST-033 — Authoring Lint Catalogue Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/lint.test.ts`
 
 Tests each lint rule against a fixture graph and configuration that makes it fire, plus the negative case that it stays quiet on a clean one: id-padding drift, relation-type casing, status outside the role's declared workflow states, an undeclared coverage relation, an undeclared relation behind a label, a role-guidance page that does not exist, an unreachable validation status, a matrix row whose role has no items, and an ID-prefix mismatch.
+Also covers the source-scoped `multiple-partial-includers` rule on a file set: an item-defining partial included by two pages warns, one includer or a partial with no items is silent, a fenced `include::` does not count, a `tracer:embed[]` does not count as an includer, and the rule is skipped when no file set is present.
 Two rules were removed after running the catalogue on the project's own site — matrix coverage (already rendered by the matrix) and supersession status (contradicts ADR-0009, where a predecessor's status is derived).
 
 verifies:REQ-428[]
@@ -4048,6 +4089,9 @@ verifies:REQ-429[]
 verifies:REQ-430[]
 verifies:REQ-438[]
 verifies:REQ-439[]
+verifies:REQ-452[]
+verifies:REQ-453[]
+verifies:REQ-459[]
 
 tracer:links[]"""
 TST-034,TST-034,,,TST-034 — Lint Command Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/lint-cli.test.ts`
@@ -4083,6 +4127,17 @@ Tests the `schema` capability dump: the document carries the version and the exi
 verifies:REQ-449[]
 verifies:REQ-450[]
 verifies:REQ-451[]
+
+tracer:links[]"""
+TST-038,TST-038,,,TST-038 — Item Embed Macro Tests,test,,self-traceability/test-plan.adoc,"""Test file: `test/embed-macro.test.ts`
+
+Tests `tracer:embed[ID]` end to end, asserting on the rendered HTML: the copy shows the item's title, body, and status class; `id=""""ID""""` appears exactly once on the definition's page and zero times on an embedding page; the `traceability:` alias resolves identically; an unknown ID stays literal and warns; a macro shown inside a code fence is not expanded; a self-embed terminates with a warning instead of looping; an item in another component version does not embed; the item's relationship macro is expanded on the copy once; and inline relationship macros are stripped from the copy exactly once.
+
+verifies:REQ-454[]
+verifies:REQ-455[]
+verifies:REQ-456[]
+verifies:REQ-457[]
+verifies:REQ-458[]
 
 tracer:links[]"""
 PRQ-001,PRQ-001,,,PRQ-001 — CI workflows trigger on push and PR,process_requirement,,self-traceability/delivery-process.adoc,"""The GitHub Actions CI workflow SHALL trigger on every push to `main` and every pull request.

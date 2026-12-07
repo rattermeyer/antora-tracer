@@ -496,6 +496,20 @@ describe("authoring lint catalogue", () => {
         "multiple-partial-includers",
       );
     });
+
+    it("does not count tracer:embed as an includer", () => {
+      // Embedding shows the item elsewhere without including the partial; only a
+      // real include:: registers a page, so the include-once pattern holds.
+      const files = [
+        page("a.adoc", "include::partial$shared.adoc[]\n"),
+        page("b.adoc", "tracer:embed[ARC-005]\n"),
+        page("c.adoc", "tracer:embed[ARC-005]\n"),
+        partial("modules/ROOT/partials/shared.adoc", DEFINING),
+      ];
+      expect(
+        rules(lintGraph({ graph: new TraceabilityGraph(), files })),
+      ).to.not.include("multiple-partial-includers");
+    });
   });
 
   describe("role-no-relations", () => {

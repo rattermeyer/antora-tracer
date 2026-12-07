@@ -596,6 +596,7 @@ tracer:links[]
 Test file: `test/lint.test.ts`
 
 Tests each lint rule against a fixture graph and configuration that makes it fire, plus the negative case that it stays quiet on a clean one: id-padding drift, relation-type casing, status outside the role's declared workflow states, an undeclared coverage relation, an undeclared relation behind a label, a role-guidance page that does not exist, an unreachable validation status, a matrix row whose role has no items, and an ID-prefix mismatch.
+Also covers the source-scoped `multiple-partial-includers` rule on a file set: an item-defining partial included by two pages warns, one includer or a partial with no items is silent, a fenced `include::` does not count, a `tracer:embed[]` does not count as an includer, and the rule is skipped when no file set is present.
 Two rules were removed after running the catalogue on the project's own site — matrix coverage (already rendered by the matrix) and supersession status (contradicts ADR-0009, where a predecessor's status is derived).
 
 verifies:REQ-428[]
@@ -603,6 +604,9 @@ verifies:REQ-429[]
 verifies:REQ-430[]
 verifies:REQ-438[]
 verifies:REQ-439[]
+verifies:REQ-452[]
+verifies:REQ-453[]
+verifies:REQ-459[]
 
 tracer:links[]
 --
@@ -654,6 +658,21 @@ Tests the `schema` capability dump: the document carries the version and the exi
 verifies:REQ-449[]
 verifies:REQ-450[]
 verifies:REQ-451[]
+
+tracer:links[]
+--
+
+[#TST-038, item, role=test, title="Item Embed Macro Tests"]
+--
+Test file: `test/embed-macro.test.ts`
+
+Tests `tracer:embed[ID]` end to end, asserting on the rendered HTML: the copy shows the item's title, body, and status class; `id="ID"` appears exactly once on the definition's page and zero times on an embedding page; the `traceability:` alias resolves identically; an unknown ID stays literal and warns; a macro shown inside a code fence is not expanded; a self-embed terminates with a warning instead of looping; an item in another component version does not embed; the item's relationship macro is expanded on the copy once; and inline relationship macros are stripped from the copy exactly once.
+
+verifies:REQ-454[]
+verifies:REQ-455[]
+verifies:REQ-456[]
+verifies:REQ-457[]
+verifies:REQ-458[]
 
 tracer:links[]
 --
