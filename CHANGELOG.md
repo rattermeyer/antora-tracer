@@ -2,6 +2,11 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [Unreleased]
+
+### Fixed
+- A page that merely *documents* `include::partial$…[]` — the directive inside a source/verbatim fence or an inline code span — was treated as the partial's including page, so matrix and relationship links pointed at the documentation page instead of the page that really includes the partial (or the item's own anchor when none does). The including-page scan now skips fenced and inline-code ranges, matching how the parser already skips them.
+
 ## [0.40.0] — 2026-12-07
 
 ### Added

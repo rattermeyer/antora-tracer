@@ -176,10 +176,15 @@ The partial source SHALL remain available for source metadata and tooltips but S
 - **THEN** its source tooltip SHALL identify the partial source
 - **AND** its href SHALL identify the including page rather than the partial source
 
-#### Scenario: Partial target is unavailable
+#### Scenario: Matrix target is unavailable
 - **WHEN** a matrix item comes from a partial with no discoverable including page
 - **THEN** the matrix SHALL not emit a file URL to the partial
 - **AND** existing no-link or safe fallback behavior SHALL be preserved
+
+#### Scenario: A fenced include directive is not an including page
+- **WHEN** a page shows an `include::partial$…[]` directive inside a verbatim/source fence or an inline code span, and no page includes that partial for real
+- **THEN** that page SHALL NOT be treated as the partial's including page
+- **AND** the partial-defined item's link SHALL fall back to the item's anchor
 
 #### Scenario: Matrix link resolves an include with attributes
 - **WHEN** an HTML matrix contains an item defined in a partial included with attributes

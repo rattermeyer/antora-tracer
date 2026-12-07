@@ -4841,6 +4841,80 @@ Description.
         "xref:tracer:ROOT:self-traceability/use-cases#UC-007[UC-007]",
       );
     });
+    it("ignores an include:: shown inside a code fence when choosing the including page", async () => {
+      const ctx = createMockContext({
+        playbook: { output: { dir: tempDir }, extensions: [] },
+      });
+      const ext = new AntoraTraceabilityExtension(
+        ctx as unknown as ConstructorParameters<
+          typeof AntoraTraceabilityExtension
+        >[0],
+      );
+      await waitForInit();
+
+      // The only place the partial's directive appears is inside a fenced
+      // example on `how-to.adoc` — documentation, not a real include. A real
+      // page (`real.adoc`) includes it for true. The item must resolve to the
+      // real including page, never to the page that merely documents it.
+      const docPage = {
+        src: {
+          path: "modules/ROOT/pages/how-to.adoc",
+          component: "tracer",
+          module: "ROOT",
+          version: "1.0",
+        },
+        contents: Buffer.from(
+          "= How-to\n\n[source,asciidoc]\n----\ninclude::partial$shared.adoc[]\n----\n",
+        ),
+      };
+      const realPage = {
+        src: {
+          path: "modules/ROOT/pages/real.adoc",
+          component: "tracer",
+          module: "ROOT",
+          version: "1.0",
+        },
+        contents: Buffer.from("include::partial$shared.adoc[]\n"),
+      };
+      const partial = {
+        src: {
+          path: "modules/ROOT/partials/shared.adoc",
+          component: "tracer",
+          module: "ROOT",
+          version: "1.0",
+          fileUri: "file:///repo/modules/ROOT/partials/shared.adoc",
+        },
+        contents: Buffer.from(
+          '[#REQ-300, item, role=requirement, title="Shared"]\n--\nShared.\n--\n',
+        ),
+      };
+
+      ctx.fireEvent("contentClassified", {
+        contentCatalog: {
+          findBy: ({ family }: { family: string }) =>
+            family === "partial" ? [partial] : [docPage, realPage],
+        },
+      });
+
+      const xref = (ext as any).buildXref(
+        {
+          id: "REQ-300",
+          title: "Shared",
+          sourceFile: "partials/shared.adoc",
+          component: "tracer",
+          module: "ROOT",
+          version: "1.0",
+        },
+        "consumer",
+        "REQ-300",
+        "demo",
+        "ROOT",
+      );
+
+      // Cross-component (consumer is `demo`, target `tracer`), so the prefix is
+      // `tracer:ROOT:`. The point is the target page: `real`, not `how-to`.
+      expect(xref).to.equal("xref:tracer:ROOT:real#REQ-300[REQ-300]");
+    });
     it("resolves partial includes with attributes and relative paths", async () => {
       const ctx = createMockContext();
       const ext = new AntoraTraceabilityExtension(ctx as any);

@@ -48,7 +48,8 @@ Define the selected policy under `linkDisplayPolicies` in `traceability.yml`; se
 - **Partial items** link to the page that includes the partial, with the item's ID as the fragment: `architecture.html#ARC-005`
 
 Partials don't produce their own HTML pages — Antora only renders pages — so the link resolves to an including page.
-When several pages include the partial, the item resolves to one of them.
+A real `include::` in a page registers that page as the target; an `include::` shown inside a code fence does not, so a how-to that merely documents the directive never becomes the link target.
+When several pages include the partial for real, the item resolves to the first of them in content-catalog (path) order.
 The item's source provenance (shown as the matrix cell's `Source:` tooltip) stays the partial's repository reference.
 When no including page is discoverable, the link falls back to the item's anchor (`#ARC-005`) and never to the partial source file.
 

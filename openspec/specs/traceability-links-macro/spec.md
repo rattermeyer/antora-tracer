@@ -331,6 +331,11 @@ If no including page is discoverable, the implementation SHALL retain the existi
 - **THEN** link generation SHALL NOT emit a link to the partial source file
 - **AND** the existing safe fallback SHALL be used
 
+#### Scenario: A fenced include directive is not an including page
+- **WHEN** a page shows an `include::partial$…[]` directive inside a verbatim/source fence or an inline code span, and no page includes that partial for real
+- **THEN** that page SHALL NOT be treated as the partial's including page
+- **AND** the relationship xref SHALL fall back to the item's anchor
+
 #### Scenario: Include attributes are present
 - **WHEN** a page includes `include::partial$use-cases/validation.adoc[opts=optional]`
 - **AND** a relationship targets an item defined in that partial
