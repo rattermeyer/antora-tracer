@@ -2,7 +2,7 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
-## [Unreleased]
+## [0.40.0] — 2026-12-07
 
 ### Added
 - `next-id` accepts an optional `<playbook>` positional, computing the next ID from every component and repository the playbook aggregates — matching `seed`, `matrix`, `validate`, `stats`, and `export neo4j`. `-i <path>` and the remote-allocator path are unchanged; the two sources are mutually exclusive.
