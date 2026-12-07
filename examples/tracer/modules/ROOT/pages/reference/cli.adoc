@@ -99,7 +99,7 @@ The document is built from the registered command tree, so it cannot drift from 
 ----
 {
   "name": "antora-tracer",
-  "version": "0.37.0",
+  "version": "0.39.0",
   "exitCodes": {
     "0": "success",
     "1": "expected failure — the command ran and reported a problem",
