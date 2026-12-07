@@ -45,14 +45,16 @@ Define the selected policy under `linkDisplayPolicies` in `traceability.yml`; se
 == Where links point
 
 - **Page items** link to the rendered HTML page: `architecture.html#ARC-001`
-- **Partial items** link to the source file in your content repository: `\https://github.com/.../blob/main/partials/04-solution-strategy.adoc#ARC-005`
+- **Partial items** link to the page that includes the partial, with the item's ID as the fragment: `architecture.html#ARC-005`
 
-Partials don't produce their own HTML pages — Antora only renders pages.
-The extension uses Antora's content source URL to build a view link into your repository.
+Partials don't produce their own HTML pages — Antora only renders pages — so the link resolves to an including page.
+When several pages include the partial, the item resolves to one of them.
+The item's source provenance (shown as the matrix cell's `Source:` tooltip) stays the partial's repository reference.
+When no including page is discoverable, the link falls back to the item's anchor (`#ARC-005`) and never to the partial source file.
 
 == Pattern: Page-defines-item, partial-for-body
 
-When you want matrix links to point to rendered HTML (not the repo), keep the `[item]` block in a page file and use a partial only for body text:
+When an item's ID and relationships belong with the page — not a shared fragment — keep the `[item]` block in a page file and use a partial only for body text:
 
 [source,asciidoc]
 ----

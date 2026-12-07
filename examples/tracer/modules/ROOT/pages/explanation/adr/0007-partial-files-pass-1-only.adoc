@@ -1,9 +1,29 @@
 = ADR-007: Partial files — graph population only (Pass 1)
 :keywords: adr, architecture, decision, partial files, graph population, parser
 
-*Status*: accepted +
+*Status*: superseded +
 *Deciders*: Richard Attermeyer +
 *Date*: 2026-08-04
+
+[NOTE]
+====
+Superseded: this record's decision was reversed, and both of its load-bearing
+claims are now false.
+
+The "Pass 1 only" decision was reversed by the `fix-partial-inline-macros`
+change: partial files are now processed through Pass 2 (macro expansion) and
+Pass 3 (link substitution) alongside pages, because partial content is inlined
+into pages and reaches the browser, so macros in a partial must be expanded and
+inline macros stripped.
+
+The link claim was reversed by the `partial-item-page-xrefs` change: matrix and
+relationship links to a partial-defined item resolve to the page that includes
+the partial (with the item's ID as the fragment), not to the partial source URL.
+The partial source is kept only as the item's source provenance and the matrix
+cell's `Source:` tooltip.
+
+This record is kept as the history of the original decision.
+====
 
 == Context and Problem Statement
 

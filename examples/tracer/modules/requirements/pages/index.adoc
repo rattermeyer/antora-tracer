@@ -3660,7 +3660,7 @@ tracer:links[]
 
 [#REQ-329, item, role=requirement, title="Partial items use a repository source reference"]
 --
-The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that traceability matrix links resolve into the source repository and no build-machine filesystem location is recorded.
+The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that the item's source provenance is a repository reference and no build-machine filesystem location is recorded.
 
 Source: openspec/specs/partial-file-processing/spec.md
 

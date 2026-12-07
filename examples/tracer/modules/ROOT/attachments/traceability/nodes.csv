@@ -158,12 +158,12 @@ UC-004,UC-004,,,UC-004 — Requirements Engineer organizes items in partial file
 . Requirements Engineer moves related `[item]` blocks from a page into the partial file
 . Requirements Engineer replaces the moved items in the page with `include::partial$...[]` directives
 . Requirements Engineer commits the changes And triggers an Antora build
-. The extension processes both the page and the partial — items from the partial are registered in the graph And matrix links point to the partial's source location in the repository
+. The extension processes both the page and the partial — items from the partial are registered in the graph And matrix links point to the page that includes the partial, with the item's ID as the fragment
 | Alternate Flows |
 . *Requirements Engineer includes a partial that defines no items:* The partial is included normally in the page output but contributes nothing to the traceability graph.
 . *Requirements Engineer includes a partial in multiple pages:* The partial's items are registered in the graph once, because the item is defined once in the partial. No duplicate-ID error is raised.
 . *Requirements Engineer references a partial item with `xref:`:* Asciidoctor reports """"target of xref not found"""" — partials do not produce HTML pages. Use inline relationship macros or `link:` URLs instead.
-| Postconditions | The traceability graph contains the items from the partial And matrix links point to the partial's source file in the repository And the page content is rendered with the partial included
+| Postconditions | The traceability graph contains the items from the partial And matrix links point to the including page with the item's ID as the fragment, while the partial source remains the cell's source tooltip And the page content is rendered with the partial included
 | Priority | Medium
 | Frequency | During initial documentation setup and periodically as the item count grows
 | Notes | ⚠ Actor """"Requirements Engineer"""" does not yet have a persona definition. The partial processing behavior is documented in the User Guide section """"Items in Partials"""".
@@ -2705,7 +2705,7 @@ REQ-328,REQ-328,,,REQ-328 — Items defined in partials are registered in the gr
 Source: openspec/specs/partial-file-processing/spec.md
 
 tracer:links[]"""
-REQ-329,REQ-329,,,REQ-329 — Partial items use a repository source reference,requirement,,requirements.adoc,"""The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that traceability matrix links resolve into the source repository and no build-machine filesystem location is recorded.
+REQ-329,REQ-329,,,REQ-329 — Partial items use a repository source reference,requirement,,requirements.adoc,"""The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that the item's source provenance is a repository reference and no build-machine filesystem location is recorded.
 
 Source: openspec/specs/partial-file-processing/spec.md
 
@@ -2745,7 +2745,7 @@ REQ-110,REQ-110,,,REQ-110 — Items defined in partials are registered in the gr
 Source: openspec/specs/partial-file-processing/spec.md
 
 tracer:links[]"""
-REQ-144,REQ-144,,,REQ-144 — Partial items use a repository source reference,requirement,,requirements/partials/item-definition-and-parsing.adoc,"""The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that traceability matrix links resolve into the source repository and no build-machine filesystem location is recorded.
+REQ-144,REQ-144,,,REQ-144 — Partial items use a repository source reference,requirement,,requirements/partials/item-definition-and-parsing.adoc,"""The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that the item's source provenance is a repository reference and no build-machine filesystem location is recorded.
 
 Source: openspec/specs/partial-file-processing/spec.md
 
@@ -2930,22 +2930,22 @@ Auto-generated inverse relationships
 are skipped to avoid false positives.
 
 tracer:links[]"""
-ARC-029,ARC-029,,,ARC-029 — Partial file processing with source-repo links,design,,explanation/architecture.adoc,"""The `registerContentClassifier()` handler processes both `family: page` and
+ARC-029,ARC-029,,,ARC-029 — Partial file processing with including-page links,design,,explanation/architecture.adoc,"""The `registerContentClassifier()` handler processes both `family: page` and
 `family: partial` files.
 Partial items use Antora's pre-computed `fileUri`
-as their `sourceFile` when it is an `http(s)` repository link, making
-traceability matrix links point directly to the partial source in the content
+as their `sourceFile` when it is an `http(s)` repository link, so the item's
+source provenance is the partial source in the content
 repository (for example, GitHub blob URL).
 A local content source yields a `file://` `fileUri` that points at the build
 machine's worktree, so in that case the repository-relative `file.src.path` is
 used instead and no build-machine directory enters the graph or its published
 snapshots.
-The
-`LinkResolver` detects URL `sourceFile` values and returns them unchanged,
-skipping the HTML path conversion.
-In `buildXref()`, URL-based items use
-AsciiDoc's `link:` macro instead of `xref:` since Asciidoctor cannot resolve
-external URLs as cross-references.
+Matrix and relationship links do not point at that source file: the extension
+discovers which page includes the partial and links to that page with the
+item's ID as the fragment, keeping the partial source only as the cell's
+`Source:` tooltip.
+When no including page is discoverable, the link falls back to the item's
+anchor rather than emitting a file URL to the partial.
 All three passes (graph population, macro
 expansion, and link substitution) apply to partials as well as pages, because
 partial content is inlined into pages and reaches the browser.

@@ -143,7 +143,8 @@ Description of how zero operational overhead is achieved.
 ----
 
 Partials are processed on equal footing with pages.
-Matrix links for partial items point to the source repository rather than rendered HTML (since partials don't produce their own pages).
+Matrix links for partial items point to the page that includes the partial, with the item's ID as the fragment, since partials don't produce their own pages.
+The partial's repository reference is kept as the cell's `Source:` tooltip.
 
 See xref:how-to/partials.adoc[How to use partial files with items] for the full patterns and tradeoffs.
 

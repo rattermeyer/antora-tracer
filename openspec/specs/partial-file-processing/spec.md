@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Process items defined in AsciiDoc partial files (`family: partial`) during the `contentClassified` event, alongside page files. Partial items are registered in the traceability graph with source references pointing into the repository — the view URL for hosted content sources, the repository-relative path otherwise — enabling matrix links to resolve to the source without exposing build-machine paths. Macro expansion and link substitution passes are skipped for partials since they do not produce rendered HTML output.
+Process items defined in AsciiDoc partial files (`family: partial`) during the `contentClassified` event, alongside page files. Partial items are registered in the traceability graph with source references pointing into the repository — the view URL for hosted content sources, the repository-relative path otherwise — so the item's source provenance and matrix tooltip are a repository reference rather than a build-machine path. All three passes — graph population, macro expansion, and link substitution — apply to partials, because partial content is inlined into pages and reaches the browser.
 
 ## Requirements
 
@@ -19,7 +19,7 @@ The system SHALL process items defined in AsciiDoc partial files alongside page 
 - **AND** the build does not fail with a duplicate-ID error, because the item is defined once in the partial, not once per including page
 
 ### Requirement: Partial items use a repository source reference
-The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that traceability matrix links resolve into the source repository and no build-machine filesystem location is recorded.
+The system SHALL derive the source file reference of an item defined in a partial file from the file's repository view URL when the content source provides an `http(s)` URL, and from the file's repository-relative source path otherwise, so that the item's source provenance is a repository reference and no build-machine filesystem location is recorded.
 
 #### Scenario: Partial item uses the source view URL
 - **WHEN** a partial item is registered and the partial has an `http(s)` repository view URL
@@ -49,8 +49,14 @@ The system SHALL apply graph population, macro expansion, and link substitution 
 
 #### Scenario: Partial items appear in matrices with source links
 - **WHEN** a matrix is generated that includes items from partials
-- **THEN** the matrix links to the partial item's source location in the repository
-- **AND** links use `link:` URLs (not `xref:`) since partials do not produce HTML pages
+- **AND** a page known to include the partial is discoverable
+- **THEN** the matrix links to that including page's rendered URL with the item's ID fragment
+- **AND** the partial source is retained only as the item's source provenance and tooltip, not as a navigable file URL
+
+#### Scenario: Partial item with no discoverable including page
+- **WHEN** a matrix is generated for a partial-defined item
+- **AND** no page that includes the partial is discoverable
+- **THEN** the matrix falls back to the item's anchor rather than emitting a file URL to the partial source
 
 #### Scenario: Inline macros in partials are stripped
 - **WHEN** a partial file contains `addresses:QA-055[]` inside an item block

@@ -197,24 +197,24 @@ are skipped to avoid false positives.
 tracer:links[]
 --
 
-[#ARC-029, item, role=design, title="Partial file processing with source-repo links"]
+[#ARC-029, item, role=design, title="Partial file processing with including-page links"]
 --
 The `registerContentClassifier()` handler processes both `family: page` and
 `family: partial` files.
 Partial items use Antora's pre-computed `fileUri`
-as their `sourceFile` when it is an `http(s)` repository link, making
-traceability matrix links point directly to the partial source in the content
+as their `sourceFile` when it is an `http(s)` repository link, so the item's
+source provenance is the partial source in the content
 repository (for example, GitHub blob URL).
 A local content source yields a `file://` `fileUri` that points at the build
 machine's worktree, so in that case the repository-relative `file.src.path` is
 used instead and no build-machine directory enters the graph or its published
 snapshots.
-The
-`LinkResolver` detects URL `sourceFile` values and returns them unchanged,
-skipping the HTML path conversion.
-In `buildXref()`, URL-based items use
-AsciiDoc's `link:` macro instead of `xref:` since Asciidoctor cannot resolve
-external URLs as cross-references.
+Matrix and relationship links do not point at that source file: the extension
+discovers which page includes the partial and links to that page with the
+item's ID as the fragment, keeping the partial source only as the cell's
+`Source:` tooltip.
+When no including page is discoverable, the link falls back to the item's
+anchor rather than emitting a file URL to the partial.
 All three passes (graph population, macro
 expansion, and link substitution) apply to partials as well as pages, because
 partial content is inlined into pages and reaches the browser.

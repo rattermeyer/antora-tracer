@@ -190,12 +190,12 @@ tracer:links[]
 . Requirements Engineer moves related `[item]` blocks from a page into the partial file
 . Requirements Engineer replaces the moved items in the page with `include::partial$...[]` directives
 . Requirements Engineer commits the changes And triggers an Antora build
-. The extension processes both the page and the partial — items from the partial are registered in the graph And matrix links point to the partial's source location in the repository
+. The extension processes both the page and the partial — items from the partial are registered in the graph And matrix links point to the page that includes the partial, with the item's ID as the fragment
 | Alternate Flows |
 . *Requirements Engineer includes a partial that defines no items:* The partial is included normally in the page output but contributes nothing to the traceability graph.
 . *Requirements Engineer includes a partial in multiple pages:* The partial's items are registered in the graph once, because the item is defined once in the partial. No duplicate-ID error is raised.
 . *Requirements Engineer references a partial item with `xref:`:* Asciidoctor reports "target of xref not found" — partials do not produce HTML pages. Use inline relationship macros or `link:` URLs instead.
-| Postconditions | The traceability graph contains the items from the partial And matrix links point to the partial's source file in the repository And the page content is rendered with the partial included
+| Postconditions | The traceability graph contains the items from the partial And matrix links point to the including page with the item's ID as the fragment, while the partial source remains the cell's source tooltip And the page content is rendered with the partial included
 | Priority | Medium
 | Frequency | During initial documentation setup and periodically as the item count grows
 | Notes | ⚠ Actor "Requirements Engineer" does not yet have a persona definition. The partial processing behavior is documented in the User Guide section "Items in Partials".
