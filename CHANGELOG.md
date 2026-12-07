@@ -2,7 +2,11 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
-## [Unreleased]
+## [0.41.0] — 2026-12-07
+
+### Added
+- `tracer:embed[ID]` (and the `traceability:` alias) renders an item defined elsewhere as a read-only block on another page. The copy carries no `id` — the definition keeps the anchor — so a page never renders the same ID twice and every link resolves to the definition. An unknown ID stays literal and warns; the scan skips fences and inline code; nested embeds are depth-bounded and resolution is scoped to the enclosing component version. Pairs with including an item-defining partial from a single page.
+- The `multiple-partial-includers` lint rule warns when a partial that declares items is included for real by two or more pages, naming the partial, its items, and the including pages. The lint context gained a `source` scope with the file set, so a rule can read source text the graph does not carry; the rule is skipped for `--snapshot`, which has no files.
 
 ### Fixed
 - A page that merely *documents* `include::partial$…[]` — the directive inside a source/verbatim fence or an inline code span — was treated as the partial's including page, so matrix and relationship links pointed at the documentation page instead of the page that really includes the partial (or the item's own anchor when none does). The including-page scan now skips fenced and inline-code ranges, matching how the parser already skips them.
