@@ -215,11 +215,13 @@ While <precondition>, when <trigger>, the <system> shall <response>.
 
 ## Creating a Requirement
 
-### Step 1: Get the Next ID
+### Step 1: Allocate the ID and run the write flow
 
-```bash
-antora-tracer next-id --prefix {{ID_PREFIX}} -i <docs-dir>
-```
+Follow the `write-item` skill for the mechanics: allocate the ID with
+`antora-tracer next-id` — a bare `-i <dir>` scan can miss the config that
+defines a remote allocator, so prefer the playbook or `--config` form — then
+read-only review, then explicit confirmation before writing. Apply the rubric
+below to the draft.
 
 ### Step 2: Write the Item Block
 
@@ -230,8 +232,7 @@ The system SHALL <observable behaviour or outcome>.
 
 <additional constraints, scope, or boundary conditions if needed.>
 
-traceability:outgoing[]
-traceability:incoming[]
+traceability:links[]
 --
 ```
 
@@ -253,6 +254,11 @@ Short, noun-phrase or outcome-phrase. Used in matrices and dashboards.
 
 - Good: "Relationship diagram for item", "Coverage chart", "Shortest path between items"
 - Bad: "GraphViz rendering", "Use Mustache partials", "LinkResolver indexify support"
+
+Verbs in title and in body should be aligned.
+- Good: title: "Report result" body: "The system shall report the outcome of the operation back to the user."
+- Bad: title: "Report result" body: "The system shall inform the user about the outcome"
+
 
 ## Reviewing a Requirement
 
@@ -346,8 +352,9 @@ When a baselined requirement must change, do not edit it in place. Create a new 
 
 ## Related Commands
 
+ID allocation and the write flow live in the `write-item` skill.
+
 ```bash
-antora-tracer next-id --prefix {{ID_PREFIX}} -i <docs-dir>
 antora-tracer validate -i <docs-dir>
 antora-tracer matrix -i <docs-dir>
 ```

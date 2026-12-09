@@ -1,6 +1,6 @@
 ---
 name: write-item
-description: Create a traceable item block of any role, guided by the role's authoring guidance from the project's traceability config. Use when the user asks to "write an item", "add a requirement", "add a design item", "add a test", "add a use case", or any role-specific item.
+description: Create a traceable item block of any role, guided by the role's authoring guidance from the project's traceability config. Use when the user asks to "write an item" or "add a traceable item", or for a role that has no dedicated authoring skill. For requirements use the requirements-writing skill; for use cases, use-case-engineering.
 ---
 
 # Write Item
@@ -37,9 +37,32 @@ antora-tracer role-guidance <role> --json --content
 
 ## 3. Get the ID
 
+Allocate the ID through the CLI — never hand-pick, copy, or reuse one. Load the
+project's configuration while doing it, so a configured remote allocator wins
+over any local scan. Use the first form that applies:
+
 ```bash
-antora-tracer next-id --prefix <PREFIX> --input <dir>
+# 1. Playbook form — loads the configPath the tracer extension declares
+antora-tracer next-id --prefix <PREFIX> <playbook>
+
+# 2. No usable playbook — name the config, then the scan source
+antora-tracer next-id --prefix <PREFIX> --config <traceability.yml> -i <docs-dir>
+
+# 3. No config at all — local scan, last resort
+antora-tracer next-id --prefix <PREFIX> -i <docs-dir>
 ```
+
+A bare `-i <dir>` scan reads configuration only from the working directory, so
+it can miss a config that sets `idAllocation` and silently return a local
+`max+1` ID. Prefer form 1.
+
+- **Do not pass `--local`** unless the user explicitly asks. It bypasses the
+  shared allocator and re-creates the collision the allocator prevents.
+- **Do not fall back on failure.** `next-id` fails closed — an unreachable
+  endpoint, a `401`/`403`, or an unset token exits non-zero. Report it and
+  stop; never substitute a local scan or a guessed ID.
+- When `idAllocation.endpoint` is set, the allocator is the only valid source
+  of the next ID; a local scan is not authoritative.
 
 The prefix is the role's `idPrefix` when reported. But the project's existing
 items win: if items of this role already use a different prefix, follow that.
@@ -52,7 +75,8 @@ If this is not possible or is ambiguous, ask.
 
 ## 5. Follow the guidance page's workflow
 
-Follow the guidance page's workflow for writing the item.
+Follow the guidance page's workflow for writing the item. Its own ID step is
+already done in step 3 — do not allocate a second ID.
 
 ## 6. Review the draft with another agent
 
@@ -90,5 +114,5 @@ re-attaching the skill, or staying silent is **not** confirmation. Treat it as
 ## Related
 
 - `antora-tracer role-guidance <role>` — resolve a role's guidance
-- `antora-tracer next-id --prefix <PREFIX>` — next available ID
+- `antora-tracer next-id --prefix <PREFIX> [playbook]` — next available ID (prefer the playbook form)
 - `antora-tracer validate -i <docs-dir>` : validate the traceability graph for dangling references

@@ -80,11 +80,11 @@ re-attaching the skill, or staying silent is **not** confirmation. Treat it as
 
 ## Creating a Use Case
 
-### Step 1: Get the Next ID
+### Step 1: Allocate the ID
 
-```bash
-antora-tracer next-id --prefix {{UC_PREFIX}} -i <docs-dir>
-```
+Follow the `write-item` skill for ID allocation. Never hand-pick one: a bare
+`-i <dir>` scan can miss the config that defines a remote allocator, so
+allocate with `antora-tracer next-id` using the playbook or `--config` form.
 
 ### Step 2: Define the Actor (Persona)
 
@@ -190,20 +190,12 @@ Describe the **state of the system after successful completion**, in past tense:
 - "The next sequential ID for the prefix is displayed on stdout" And "Exit code is 0"
 - "The extension's graph is unchanged" And "No files are modified on disk"
 
-### Step 4: Review the draft with another agent
+### Step 4: Review and confirm
 
-Do not self-review — delegate. Send the draft to a **read-only reviewer
-subagent** along with the "Reviewing a Use Case" checklist below. The
-reviewer reports findings only; it must not edit files. Apply the findings
-that matter before moving on. This is mandatory, not optional.
-
-### Step 5: Get explicit confirmation before writing
-
-Everything above produces a **draft**, not a file edit. Show the draft to the
-user and wait for an explicit go-ahead (for example, "yes", "write it",
-"looks good"). Write the block to the file **only after** that confirmation.
-If anything is still TBD or ambiguous, present it as a question and wait for
-the answer — do not fill in the blanks yourself.
+Follow the `write-item` flow: hand the draft to a read-only reviewer subagent
+against the "Reviewing a Use Case" checklist below, then wait for the user's
+explicit go-ahead before writing. Do not self-review, and never write without
+that confirmation.
 
 ## Reviewing a Use Case
 
@@ -280,7 +272,8 @@ If they are not, add them to the project's config first — do not write use cas
 
 ## Related Commands
 
+ID allocation and the write flow live in the `write-item` skill.
+
 ```bash
-antora-tracer next-id --prefix {{UC_PREFIX}} -i <docs-dir>
 antora-tracer validate -i <docs-dir>
 ```
