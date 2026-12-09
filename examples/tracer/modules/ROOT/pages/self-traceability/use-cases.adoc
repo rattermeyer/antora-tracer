@@ -118,7 +118,7 @@ tracer:links[]
 | Trigger | Team member opens an `.adoc` file in their editor to add or update a traceable item
 | Basic Flow |
 . Team member identifies a concept that needs to be traceable — a requirement, a design decision, a test specification, or a dependency
-. Team member determines the next available ID for the item's prefix using the CLI: `antora-tracer next-id --prefix <PREFIX> -i <path>`
+. Team member determines the next available ID for the item's prefix using the CLI: `antora-tracer next-id --prefix <PREFIX> <playbook>`
 . Team member assigns the concept to a role defined in the project's traceability domain model (requirement, design, test, etc.)
 . Team member writes the item using the `[#ID, item, role=...]` block macro with a description between `--` delimiters
 . Team member links the concept to related items already in the traceability graph using inline relationship macros (e.g., `addresses:REQ-001[]`)
@@ -222,7 +222,7 @@ tracer:links[]
 | Trigger | Requirements Engineer identifies a user workflow that needs to be documented as a use case
 | Basic Flow |
 . Requirements Engineer resolves the `use_case` authoring guidance with `antora-tracer role-guidance use_case` to obtain the item template
-. Requirements Engineer determines the next available ID with `antora-tracer next-id --prefix UC -i <path>`
+. Requirements Engineer determines the next available ID with `antora-tracer next-id --prefix UC <playbook>`
 . Requirements Engineer writes the use case item block (`[#UC-NNN, item, role=use_case, ...]`) following the Karl Wiegers template — actor, goal, preconditions, postconditions, main flow, and alternate flows
 . Requirements Engineer links the use case to the requirements it motivates with `leads_to:REQ-NNN[]` inline macros
 . Requirements Engineer includes `tracer:links[]` to render the relationship list

@@ -73,11 +73,15 @@ Use the `next-id` CLI command to get the next available ID without scanning the 
 
 [source,bash]
 ----
-npx antora-tracer next-id --prefix REQ -i docs/
+npx antora-tracer next-id --prefix REQ antora-playbook.yml
 # → REQ-004
 ----
 
 The command auto-detects padding from existing IDs.
+
+Pass the playbook so the project's configuration loads.
+A bare `-i docs/` scan reads configuration only from the working directory and can miss an `idAllocation` endpoint, silently returning a local `max+1` ID that another branch may also produce.
+When `idAllocation.endpoint` is configured, `next-id` requests the ID from the shared allocator and fails closed if it is unreachable — see xref:how-to/run-id-server.adoc[Run the ID allocation server].
 
 == Add status and priority
 

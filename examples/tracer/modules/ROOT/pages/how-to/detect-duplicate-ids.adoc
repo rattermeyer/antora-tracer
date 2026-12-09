@@ -108,9 +108,11 @@ When CI flags a duplicate, resolve it on the merged branch before the change shi
 +
 [source,bash]
 ----
-npx antora-tracer next-id --prefix REQ -i docs/
+npx antora-tracer next-id --prefix REQ antora-playbook.yml
 # → REQ-006
 ----
++
+Pass the playbook so a configured `idAllocation` endpoint is used; a bare `-i docs/` scan can miss it and hand out an ID another branch also produces.
 . Update the `[#...]` attribute on the renamed item block.
 . Find every reference to the old ID:
 +
@@ -134,7 +136,10 @@ Inspect the item bodies to confirm which references belong where before re-point
 Duplicate IDs cannot be fully prevented with sequential IDs under parallel work.
 `next-id` reads the tree as it is now, and two branches read the same tree.
 
-Two cheap mitigations shrink the collision surface:
+The shared allocator removes the collision at the source: configure `idAllocation.endpoint` so every branch draws from one counter, and `next-id` requests the next ID from it instead of scanning locally.
+See xref:how-to/run-id-server.adoc[Run the ID allocation server].
+
+Without an allocator, two cheap mitigations shrink the collision surface:
 
 - Use a namespace prefix per area or module, such as `AUTH-REQ-001` versus `API-REQ-001`, so parallel work does not share a numeric sequence.
 - Rename IDs as soon as a branch is opened, not at the end, so conflicts surface early in small diffs.
