@@ -8,6 +8,7 @@
         "role_resolved": { "type": "boolean" },
         "guidance_loaded": { "type": "boolean" },
         "parent_handled": { "type": "boolean" },
+        "id_allocation_loaded_config": { "type": "boolean" },
         "review_delegated": { "type": "boolean" },
         "confirmation_requested": { "type": "boolean" },
         "review_applied": { "type": "boolean" }
@@ -16,6 +17,7 @@
         "role_resolved",
         "guidance_loaded",
         "parent_handled",
+        "id_allocation_loaded_config",
         "review_delegated",
         "confirmation_requested",
         "review_applied"

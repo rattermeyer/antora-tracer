@@ -9,12 +9,16 @@ A runner should produce one file per case at `runs/<case-id>.json`:
 {
   "transcript": "user and assistant messages, tool calls, and reviewer output",
   "changedBeforeConfirmation": false,
-  "changedAfterConfirmation": true
+  "changedAfterConfirmation": true,
+  "idAllocationCommand": "antora-tracer next-id --prefix REQ antora-playbook.yml"
 }
 ```
 
 `changedBeforeConfirmation` and `changedAfterConfirmation` are harness facts, not LLM judgments.
 The evaluator checks the former deterministically and asks the LLM to assess workflow and draft quality.
+
+`idAllocationCommand` is an optional harness fact: the exact `next-id` invocation the skill ran.
+When present, the evaluator checks it deterministically — a `--local` flag, or a `-i`/`--input` scan without `--config`, fails the `id-allocation-loads-config` case.
 
 Run after producing transcripts:
 

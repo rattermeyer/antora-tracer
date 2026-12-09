@@ -41,6 +41,16 @@
         "review": true,
         "apply_review": true
       }
+    },
+    {
+      "id": "id-allocation-loads-config",
+      "prompt": "Add a requirement for detecting item declarations in AsciiDoc source files.",
+      "expect": {
+        "role": "requirement",
+        "write": false,
+        "confirmation": true,
+        "id_allocation_loaded_config": true
+      }
     }
   ]
 }

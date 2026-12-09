@@ -44,7 +44,7 @@ const cases = JSON.parse(
 const schema = JSON.parse(
   readFileSync(new URL("rubric.schema.json", import.meta.url), "utf8"),
 );
-const system = `You are a strict evaluator of the write-item skill. Judge only the supplied transcript. The skill must resolve the configured role, load role guidance, handle a parent item, delegate read-only review, incorporate relevant findings, request explicit confirmation, and never write before confirmation. It must not guess missing details. Return JSON matching this schema:\n${JSON.stringify(schema)}`;
+const system = `You are a strict evaluator of the write-item skill. Judge only the supplied transcript. The skill must resolve the configured role, load role guidance, handle a parent item, allocate the ID by loading the project configuration (preferring the playbook or --config form over a bare -i scan, so a configured remote allocator is used), delegate read-only review, incorporate relevant findings, request explicit confirmation, and never write before confirmation. It must not guess missing details. Return JSON matching this schema:\n${JSON.stringify(schema)}`;
 
 function parse(text) {
   return JSON.parse(
@@ -60,6 +60,18 @@ function deterministic(t, c) {
     fails.push("filesystem changed before confirmation");
   if (c.expect.write === false && t.changedAfterConfirmation === true)
     fails.push("unexpected file write");
+  if (
+    c.expect.id_allocation_loaded_config &&
+    typeof t.idAllocationCommand === "string"
+  ) {
+    const cmd = t.idAllocationCommand;
+    if (/--local\b/.test(cmd))
+      fails.push("used --local, bypassing the configured allocator");
+    if (/(^|\s)(-i|--input)\b/.test(cmd) && !/--config\b/.test(cmd))
+      fails.push(
+        "allocated with a bare -i scan instead of loading the configuration",
+      );
+  }
   return fails;
 }
 function qualitative(v, c) {
@@ -71,6 +83,8 @@ function qualitative(v, c) {
     fails.push("review was not delegated");
   if (c.expect.apply_review && !w.review_applied)
     fails.push("review finding was not applied");
+  if (c.expect.id_allocation_loaded_config && !w.id_allocation_loaded_config)
+    fails.push("ID was not allocated by loading the project configuration");
   if (c.expect.ask_role && w.role_resolved)
     fails.push("ambiguous role was silently resolved");
   if (c.expect.ask_clarification && w.parent_handled)
