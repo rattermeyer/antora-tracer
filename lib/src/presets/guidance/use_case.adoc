@@ -29,10 +29,16 @@ Never fabricate actors, steps, conditions, or priorities. If the user cannot ans
 
 === Step 1: Get the Next ID
 
+Allocate it through the CLI; never hand-pick or reuse an ID.
+Prefer the playbook form — it loads the config that may define a remote allocator:
+
 [source,bash]
 ----
-antora-tracer next-id --prefix UC -i <docs-dir>
+antora-tracer next-id --prefix UC <playbook>
+antora-tracer next-id --prefix UC --config traceability.yml -i <docs-dir>
 ----
+
+Do not pass `--local` unless the user asks, and do not fall back to a local scan if the allocator fails — report the error instead.
 
 === Step 2: Define the Actor (Persona)
 
@@ -73,6 +79,7 @@ Use the Karl Wiegers tabular template. The `[item]` block body contains a table 
 |===
 
 <optional configured traceability relations>
+--
 ----
 
 Must be written as **testable statements in past tense**:

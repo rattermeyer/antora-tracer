@@ -28,10 +28,16 @@ Never fabricate relation or target IDs. If no target ID was given, leave the tra
 
 === Step 1: Get the Next ID
 
+Allocate it through the CLI; never hand-pick or reuse an ID.
+Prefer the playbook form — it loads the config that may define a remote allocator:
+
 [source,bash]
 ----
-antora-tracer next-id --prefix REQ -i <docs-dir>
+antora-tracer next-id --prefix REQ <playbook>
+antora-tracer next-id --prefix REQ --config traceability.yml -i <docs-dir>
 ----
+
+Do not pass `--local` unless the user asks, and do not fall back to a local scan if the allocator fails — report the error instead.
 
 === Step 2: Write the Item Block
 

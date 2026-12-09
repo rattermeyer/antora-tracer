@@ -22,11 +22,13 @@ If there is no consequential choice to preserve, do not create an ADR just to do
 === Step 2: Get the Next ID
 
 Use the ID prefix and allocation method established by the project.
-For the `spec-driven-development` preset, the prefix is `ADR`:
+For the `spec-driven-development` preset, the prefix is `ADR`.
+Prefer the playbook form, which loads the config that may define a remote allocator:
 
 [source,bash]
 ----
-antora-tracer next-id --prefix ADR -i <docs-dir>
+antora-tracer next-id --prefix ADR <playbook>
+antora-tracer next-id --prefix ADR --config traceability.yml -i <docs-dir>
 ----
 
 === Step 3: Write the ADR in MADR Form

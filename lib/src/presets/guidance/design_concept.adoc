@@ -61,10 +61,12 @@ Use existing IDs and include a link only when the relationship is real.
 == Get the Next ID
 
 Use the prefix established by the project; the `spec-driven-development` preset uses `DES`.
+Prefer the playbook form, which loads the config that may define a remote allocator:
 
 [source,bash]
 ----
-antora-tracer next-id --prefix DES -i <docs-dir>
+antora-tracer next-id --prefix DES <playbook>
+antora-tracer next-id --prefix DES --config traceability.yml -i <docs-dir>
 ----
 
 == Item Template
