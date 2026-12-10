@@ -340,8 +340,9 @@ When a baselined requirement must change, do not edit it in place. Create a new 
 1. Create the successor with a fresh ID.
 2. Declare the link in the successor: `supersedes:{{ID_PREFIX}}-OLD[]`.
 3. Do not mark the old item `status=superseded` by hand — the graph derives it from the `supersedes` link.
-4. Run `antora-tracer supersession check {{ID_PREFIX}}-OLD` and review every functional link (`addresses`, `verifies`, `depends_on`) that still targets the old item.
-5. For each link, decide explicitly and record the decision: revise the linked artifact, supersede it too, repoint it when the change is non-semantic, or retain it if the old item still applies.
+4. Run `antora-tracer supersession check {{ID_PREFIX}}-OLD --inherited` and review every functional link (`addresses`, `verifies`, `depends_on`) that touches the old item.
+   Links a successor already carries are reported `inherited`; the ones reported `action` are the only records of that relationship and each needs a decision.
+5. For each `action` link, decide explicitly and record the decision: revise the linked artifact, supersede it too, repoint it when the change is non-semantic, or retain it if the old item still applies.
 6. Never auto-repoint. The superseded item stays in the graph and its source page for audit.
 
 ### Splits and merges

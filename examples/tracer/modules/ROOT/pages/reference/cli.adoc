@@ -880,6 +880,7 @@ The `check` subcommand reports whether an item has been superseded, its direct s
 npx antora-tracer supersession check REQ-042
 npx antora-tracer supersession check REQ-042 -i docs/
 npx antora-tracer supersession check REQ-042 --impact
+npx antora-tracer supersession check REQ-042 --inherited
 npx antora-tracer supersession check REQ-042 --json
 ----
 
@@ -898,11 +899,20 @@ npx antora-tracer supersession check REQ-042 --json
 | `--impact`
 | flag
 | Also report the transitive impact radius
+
+| `--inherited`
+| flag
+| Classify each functional link as `inherited` (a successor already carries the same edge) or `action` (no successor carries it, so the link needs a decision)
 |===
 
 The command is read-only: it never modifies source files.
 A superseded item is identified by an incoming `supersedes` relationship, not by a `status` attribute.
 History relationships (`supersedes` / `superseded_by`) are excluded from the review list.
+
+`--inherited` narrows the review list to the links that need attention.
+An edge is identified by its relation type and its other endpoint, because storage direction is normalized per configuration rather than by which item authored the macro — a test that writes `verifies:REQ-042[]` is stored as `REQ-042 --verified_by--> TST-001`.
+When a successor of the superseded item carries the same edge, the superseded item's copy is redundant (`inherited`); when no successor carries it, the link is the only record of that relationship and needs a decision (`action`) — relink it to a successor, or adjust the item on the other end.
+Links that are `action` are the ones to work through after a requirement change; the summary line reports both counts.
 
 == archive
 

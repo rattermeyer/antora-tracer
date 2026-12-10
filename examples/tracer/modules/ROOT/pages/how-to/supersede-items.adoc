@@ -31,14 +31,16 @@ Anything that still references the old item needs attention:
 [source,bash]
 ----
 npx antora-tracer query reverse REQ-042
-npx antora-tracer supersession check REQ-042
+npx antora-tracer supersession check REQ-042 --inherited
 ----
 
-The check names the successor and every functional link that still targets the old item.
+The check names the successor and every functional link that touches the old item.
+With `--inherited`, each link is classified: `inherited` when a successor already carries the same edge (the old item's copy is redundant), and `action` when no successor carries it — that link is the only record of the relationship and needs a decision.
+Work through the `action` links; the `inherited` ones are already covered by the successor.
 
 == Re-point or supersede the referrers
 
-For each referrer, either:
+For each `action` referrer, either:
 
 - *Re-point it* to the successor when the relationship is unaffected, or
 - *Supersede it too* when the referrer is itself obsolete.
