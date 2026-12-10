@@ -118,6 +118,12 @@ export const SUPERSEDES = "supersedes";
 export const SUPERSEDED_BY = "superseded_by";
 
 /**
+ * The lifecycle state a superseded item carries. A role whose declared
+ * workflow omits this state opts out of supersession.
+ */
+export const SUPERSEDED_STATUS = "superseded";
+
+/**
  * Relation types that record history rather than current-state links.
  * These are excluded from stale-link warnings and impact review worklists.
  */

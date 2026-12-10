@@ -291,9 +291,11 @@ const deadEndRole: LintRule = {
   name: "role-no-relations",
   severity: "warning",
   scope: "both",
-  // A role no `relations` entry names as a source or a target can never carry
-  // an edge, so every item of that role is unreachable by traceability. Legal,
-  // and no other surface reports the declaration.
+  // A role no `relations` entry names as a source or a target can carry no
+  // functional edge, so every item of that role is unreachable by
+  // traceability. Legal, and no other surface reports the declaration.
+  // Implicit supersession does not count: it records history, not a functional
+  // relationship, so a role reachable only through it is still a dead end.
   check({ configLoader }) {
     const config = configLoader?.getConfig();
     const relations = config?.relations;
@@ -310,7 +312,7 @@ const deadEndRole: LintRule = {
     return config.roles
       .filter((role) => !connected.has(role.toLowerCase()))
       .map((role) => ({
-        message: `Role '${role}' is declared but no 'relations' entry names it as a source or a target, so no item of that role can carry a relationship.`,
+        message: `Role '${role}' is declared but no 'relations' entry names it as a source or a target, so no item of that role can carry a functional relationship (supersession alone does not count).`,
       }));
   },
 };

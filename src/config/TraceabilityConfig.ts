@@ -8,7 +8,12 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { load as yamlLoad } from "js-yaml";
 import { compileRowFilter } from "../RowFilter.js";
-import { ROLE_COLORS } from "../types.js";
+import {
+  ROLE_COLORS,
+  SUPERSEDED_BY,
+  SUPERSEDED_STATUS,
+  SUPERSEDES,
+} from "../types.js";
 
 // ============================================================================
 // Configuration Interfaces
@@ -1137,6 +1142,25 @@ export class ConfigLoader {
   }
 
   /**
+   * Whether a role may author `supersedes` (and its reverse `superseded_by`)
+   * to itself.
+   *
+   * Supersession is a structural operation of the tool, not an ordinary
+   * modelling choice: `isSuperseded` and the history-relation set are
+   * hardcoded, and every role's items can be replaced. So the relation is
+   * implicit for every role, same-role only, and needs no `relations` entry.
+   *
+   * A role opts out by declaring a lifecycle whose states exclude
+   * `superseded` — a `change` is closed or rejected, never superseded. A role
+   * with no `workflow` entry keeps supersession (the requirement role in the
+   * built-in presets declares no workflow but is the primary user of it).
+   */
+  maySupersede(role: string): boolean {
+    const states = this.getWorkflowStates(role);
+    return states.size === 0 || states.has(SUPERSEDED_STATUS);
+  }
+
+  /**
    * Check if a relation is allowed between two roles
    */
   isRelationAllowed(
@@ -1151,6 +1175,15 @@ export class ConfigLoader {
 
     // If either role is unknown, we can't validate (return true for graceful degradation)
     if (!config.roles.includes(source) || !config.roles.includes(target)) {
+      return true;
+    }
+
+    // Implicit same-role supersession, unless the role opts out.
+    if (
+      source === target &&
+      (relation === SUPERSEDES || relation === SUPERSEDED_BY) &&
+      this.maySupersede(source)
+    ) {
       return true;
     }
 
@@ -1182,6 +1215,12 @@ export class ConfigLoader {
     const target = targetRole.toLowerCase();
 
     const allowed = new Set<string>();
+
+    // Implicit same-role supersession, unless the role opts out.
+    if (source === target && this.maySupersede(source)) {
+      allowed.add(SUPERSEDES);
+      allowed.add(SUPERSEDED_BY);
+    }
 
     const direct = config.relations?.[source]?.[target];
     if (direct) {
@@ -1215,6 +1254,16 @@ export class ConfigLoader {
     const source = sourceRole.toLowerCase();
     const target = targetRole.toLowerCase();
     const relation = type.toLowerCase();
+
+    // Implicit same-role supersession: `superseded_by` is the reverse of the
+    // canonical `supersedes`; `supersedes` is already canonical.
+    if (
+      source === target &&
+      relation === SUPERSEDED_BY &&
+      this.maySupersede(source)
+    ) {
+      return { primary: SUPERSEDES, sourceRole: target, targetRole: source };
+    }
 
     // Primary in the authored direction? Already canonical.
     const direct = config.relations?.[source]?.[target];

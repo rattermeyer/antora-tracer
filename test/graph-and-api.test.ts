@@ -1047,7 +1047,8 @@ describe("RequirementsTraceabilityExtension - API Methods", () => {
         );
       extension.graph.addItem(createItem("REQ-001", "requirement"));
       extension.graph.addItem(createItem("REQ-002", "requirement"));
-      // requirement->requirement only allows refines, depends_on, conflicts_with
+      // requirement->requirement allows the declared relations plus the
+      // implicit same-role supersession.
       extension.graph.addRelationship({
         id: "R1",
         fromId: "REQ-001",
@@ -1064,19 +1065,19 @@ describe("RequirementsTraceabilityExtension - API Methods", () => {
       expect(invalidError).to.exist;
       expect(invalidError).to.include("at test.adoc:7");
       expect(invalidError).to.include("(requirement) declares addresses ->");
-      expect(invalidError).to.include(
-        "Allowed: [refines, depends_on, conflicts_with",
-      );
+      expect(invalidError).to.include("Allowed: [supersedes, superseded_by");
+      expect(invalidError).to.include("refines, depends_on, conflicts_with");
     });
 
-    it("should report no relations allowed when none defined between roles", async () => {
+    it("should report only implicit supersession allowed between undeclared roles", async () => {
       const extension =
         await RequirementsTraceabilityExtension.createWithPreset(
           "requirements-engineering",
         );
       extension.graph.addItem(createItem("TST-001", "test"));
       extension.graph.addItem(createItem("TST-002", "test"));
-      // The preset defines no test->test relations at all
+      // The preset declares no test->test relations; implicit same-role
+      // supersession is the only edge test may carry.
       extension.graph.addRelationship({
         id: "R1",
         fromId: "TST-001",
@@ -1090,9 +1091,7 @@ describe("RequirementsTraceabilityExtension - API Methods", () => {
         e.includes("Invalid relation"),
       );
       expect(invalidError).to.exist;
-      expect(invalidError).to.include(
-        "No relations allowed from 'test' to 'test'",
-      );
+      expect(invalidError).to.include("Allowed: [supersedes, superseded_by]");
     });
   });
 
