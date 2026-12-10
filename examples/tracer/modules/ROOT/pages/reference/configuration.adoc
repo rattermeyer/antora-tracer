@@ -331,8 +331,8 @@ Splits (one predecessor, several successors) and merges (one successor, several 
 Self-supersession, duplicate links, and cycles are validation errors.
 
 Current-state matrices omit superseded items.
-Functional links to a superseded item remain visible and are marked for review.
-See xref:reference/cli.adoc[`supersession check`] for the read-only impact report.
+A functional link to a superseded item is marked for review unless a successor already carries the same link (same relation type and other endpoint) — that redundant copy is silent, since the successor owns the relationship.
+See xref:reference/cli.adoc[`supersession check`] for the read-only impact report, including the `--inherited` classification.
 
 === `labels`
 
