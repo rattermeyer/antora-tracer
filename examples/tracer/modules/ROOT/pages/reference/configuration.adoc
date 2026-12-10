@@ -317,6 +317,23 @@ Unknown document policy names report the source file; unknown matrix policy name
 A baselined item is superseded rather than edited in place.
 The successor declares `supersedes` (reverse `superseded_by`) to the item it replaces.
 
+Supersession is implicit for every role — it is a structural operation of the tool, not a modelling choice — so it needs no `relations` entry.
+Every role may author `supersedes` / `superseded_by` to **itself** (a requirement supersedes a requirement, an architecture item supersedes an architecture item); it is never allowed across roles.
+A role opts out by declaring a `workflow` whose states exclude `superseded`:
+
+[source,yaml]
+----
+roles: [requirement, change]
+
+workflow:
+  change:
+    states: [proposed, closed]   # no `superseded` → change cannot supersede
+----
+
+A role with no `workflow` entry keeps supersession (the `requirement` role in the built-in presets declares no workflow but is its primary user).
+
+Declaring the relation explicitly still works and is equivalent:
+
 [source,yaml]
 ----
 relations:
