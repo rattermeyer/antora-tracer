@@ -58,6 +58,8 @@ import {
   selectHarnesses,
 } from "./SkillsInstaller.js";
 import { resolveSourceFilePath } from "./SourcePath.js";
+import type { TraceabilityGraph } from "./TraceabilityGraph.js";
+import type { ItemRelationship } from "./types.js";
 
 // Load a `.env` file from the working directory so `${VAR}` interpolation in
 // configuration resolves without manual shell setup.
@@ -1841,12 +1843,43 @@ const supersessionProgram = program
   .option("-i, --input <path>", "Input file or directory to scan", ".")
   .option("--json", "Output machine-readable JSON");
 
+/**
+ * Whether a successor of a superseded item carries the same functional edge.
+ *
+ * Storage direction is normalized per config, not by who authored the macro
+ * (`TST-008 verifies REQ-062` is stored `REQ-062 → TST-008 verified_by`), so
+ * the edge is identified by its relation type and its *other* endpoint. A
+ * successor linking to that same endpoint with the same type already owns the
+ * edge and the superseded item's copy is redundant. When no successor carries
+ * it, the link is the only record of that relationship and needs a decision:
+ * relink to a successor, or adjust the item on the other end.
+ */
+function classifyStaleLink(
+  graph: TraceabilityGraph,
+  rel: ItemRelationship,
+  other: string,
+  successorIds: string[],
+): { verdict: "inherited" | "action"; carriers: string[] } {
+  const carriers = successorIds.filter((succId) =>
+    graph.getFunctionalLinksInvolving(succId).some((r) => {
+      if (r.type !== rel.type) return false;
+      const rOther = r.fromId === succId ? r.targetId : r.fromId;
+      return rOther === other;
+    }),
+  );
+  return { verdict: carriers.length > 0 ? "inherited" : "action", carriers };
+}
+
 supersessionProgram
   .command("check <id>")
   .description(
     "Report successors and functional links requiring review for an item",
   )
   .option("--impact", "Include the transitive impact radius")
+  .option(
+    "--inherited",
+    "Classify each functional link as inherited by a successor or requiring a decision",
+  )
   .action(async (id: string, options: any, cmd: any) => {
     const { json } = cmd.parent.opts();
     const extension = await resolveQueryGraph(cmd);
@@ -1861,6 +1894,7 @@ supersessionProgram
     }
 
     const successors = graph.getSuccessors(id);
+    const successorIds = successors.map((s) => s.id);
     // A functional link may store the superseded item as source or target; the
     // "other" endpoint is the item that still points at the superseded one.
     const staleRels = graph.getFunctionalLinksInvolving(id).map((rel) => {
@@ -1868,17 +1902,33 @@ supersessionProgram
       return { rel, other };
     });
 
+    const classified = options.inherited
+      ? staleRels.map(({ rel, other }) => ({
+          rel,
+          other,
+          ...classifyStaleLink(graph, rel, other, successorIds),
+        }))
+      : [];
+
     if (json) {
       console.log(
         JSON.stringify(
           {
             id,
             superseded: graph.isSuperseded(id),
-            successors: successors.map((s) => s.id),
+            successors: successorIds,
             staleLinks: staleRels.map(({ rel, other }) => ({
               from: other,
               type: rel.type,
             })),
+            inherited: options.inherited
+              ? classified.map(({ rel, other, verdict, carriers }) => ({
+                  from: other,
+                  type: rel.type,
+                  verdict,
+                  carriers,
+                }))
+              : undefined,
             impact: options.impact ? graph.getImpactAnalysis(id) : undefined,
           },
           null,
@@ -1889,23 +1939,49 @@ supersessionProgram
       console.log(chalk.bold(`Supersession check: ${id}`));
       console.log(`Superseded: ${graph.isSuperseded(id) ? "yes" : "no"}`);
       if (successors.length > 0) {
-        console.log(`Successors: ${successors.map((s) => s.id).join(", ")}`);
+        console.log(`Successors: ${successorIds.join(", ")}`);
       }
       if (staleRels.length > 0) {
-        console.log(chalk.yellow("Functional links requiring review:"));
-        const rows = staleRels.map(({ rel, other }) => {
-          const item = graph.getItem(other);
-          return [
-            other,
-            item?.role ?? "",
-            rel.type,
-            rel.sourceFile ?? "",
-            rel.line !== undefined ? String(rel.line) : "",
-          ];
-        });
-        console.log(
-          formatTable(["ID", "Role", "Relation", "File", "Line"], rows),
-        );
+        if (options.inherited) {
+          console.log(
+            chalk.yellow("Functional links (classified by inheritance):"),
+          );
+          const rows = classified.map(({ rel, other, verdict, carriers }) => {
+            const item = graph.getItem(other);
+            return [
+              other,
+              item?.role ?? "",
+              rel.type,
+              verdict,
+              carriers.length > 0 ? carriers.join(",") : "",
+            ];
+          });
+          console.log(
+            formatTable(
+              ["ID", "Role", "Relation", "Verdict", "Carried by"],
+              rows,
+            ),
+          );
+          const action = classified.filter((c) => c.verdict === "action");
+          console.log(
+            `${action.length} require a decision, ${classified.length - action.length} inherited by a successor.`,
+          );
+        } else {
+          console.log(chalk.yellow("Functional links requiring review:"));
+          const rows = staleRels.map(({ rel, other }) => {
+            const item = graph.getItem(other);
+            return [
+              other,
+              item?.role ?? "",
+              rel.type,
+              rel.sourceFile ?? "",
+              rel.line !== undefined ? String(rel.line) : "",
+            ];
+          });
+          console.log(
+            formatTable(["ID", "Role", "Relation", "File", "Line"], rows),
+          );
+        }
       } else {
         console.log("No functional links require review.");
       }
