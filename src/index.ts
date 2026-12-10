@@ -652,9 +652,12 @@ export type {
 } from "./DocumentParser.js";
 // Graph diff
 export {
+  diffGraphLike,
   diffGraphs,
   diffSnapshots,
+  immutabilityViolations,
   type GraphDiff,
+  type ImmutabilityViolation,
   type ItemDelta,
   type RelationshipDelta,
 } from "./GraphDiff.js";

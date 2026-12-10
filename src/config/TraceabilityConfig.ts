@@ -122,6 +122,12 @@ export interface RoleGuidance {
 export interface WorkflowDefinition {
   states: string[];
   transitions?: Record<string, string[]>;
+  /**
+   * States whose items are frozen: a change to such an item's body requires a
+   * new superseding item, never an in-place edit. Absent, no state is frozen
+   * and the immutability rule is inert.
+   */
+  baselined?: string[];
 }
 
 /**
@@ -878,6 +884,37 @@ export class ConfigLoader {
       }
     }
 
+    // Validate `workflow.<role>.baselined`: a state it names that the role's
+    // `states` does not declare can never be reached, so the immutability rule
+    // would be silently inert for it. Fail loudly instead.
+    if (config.workflow) {
+      for (const [role, definition] of Object.entries(config.workflow)) {
+        if (!definition || typeof definition !== "object") continue;
+        const baselined = definition.baselined;
+        if (baselined === undefined) continue;
+        if (!Array.isArray(baselined)) {
+          errors.push(`workflow.${role}.baselined must be a list of states`);
+          continue;
+        }
+        const states = new Set(
+          (definition.states ?? []).map((s) => String(s).toLowerCase()),
+        );
+        for (const state of baselined) {
+          if (typeof state !== "string" || state.trim() === "") {
+            errors.push(
+              `workflow.${role}.baselined must contain non-empty state names`,
+            );
+            continue;
+          }
+          if (!states.has(state.toLowerCase())) {
+            errors.push(
+              `workflow.${role}.baselined names '${state}', which is not a declared state for role '${role}'`,
+            );
+          }
+        }
+      }
+    }
+
     if (errors.length > 0) {
       const prefix = context ? `Configuration '${context}':` : "Configuration";
       throw new Error(`${prefix}\n${errors.map((e) => `  - ${e}`).join("\n")}`);
@@ -1354,6 +1391,16 @@ export class ConfigLoader {
   getWorkflowStates(role: string): Set<string> {
     const definition = this.getConfig().workflow?.[role.toLowerCase()];
     return new Set((definition?.states ?? []).map((s) => s.toLowerCase()));
+  }
+
+  /**
+   * The states declared frozen for a role, lowercased, or an empty set when the
+   * role declares no `workflow` entry or no `baselined` list. An item in one of
+   * these states is immutable: a body change requires a superseding successor.
+   */
+  getBaselinedStates(role: string): Set<string> {
+    const definition = this.getConfig().workflow?.[role.toLowerCase()];
+    return new Set((definition?.baselined ?? []).map((s) => s.toLowerCase()));
   }
 
   /**

@@ -972,23 +972,30 @@ Under `--dry-run` the command reports what it would remove, skips the confirmati
 
 Diff two sets of AsciiDoc sources into a traceability delta.
 Builds two graphs (baseline and changed) and reports items added, removed, and modified, plus relationship changes on surviving items.
+When the configuration declares `baselined` workflow states, it also reports items edited in place after being baselined.
 
 [source,bash]
 ----
 npx antora-tracer diff --from docs-v1 --to docs-v2
+npx antora-tracer diff --baseline snapshot.json --to docs-v2
 npx antora-tracer diff --from docs-v1 --to docs-v2 --json
 ----
 
-Both paths are required.
-With either missing — or neither — the command exits non-zero naming the missing option, rather than diffing the current directory against itself.
+`--to` is required, and one of `--from` (a source directory) or `--baseline` (a JSON graph snapshot) is required.
+Giving neither, or both, exits non-zero rather than diffing the current directory against itself.
+`--baseline` accepts a `site-graph` output, so a run without a git worktree can compare against a published snapshot.
 
 [width=100%, cols="25,15,60"]
 |===
 | Option | Type | Description
 
 | `--from <path>`
-| string (required)
+| string
 | Baseline input file or directory
+
+| `--baseline <path>`
+| string
+| Baseline JSON graph snapshot, as produced by `site-graph` (alternative to `--from`)
 
 | `--to <path>`
 | string (required)
@@ -1003,6 +1010,10 @@ Items are matched by stable ID, so the diff works with any role or relation voca
 A `modified` item lists the changed fields (`title`, `content`, `role`, `status`, `attributes`).
 Relationship changes are reported only for items that survive the diff, except `supersedes` history links.
 The command never modifies source files.
+
+When `workflow.<role>.baselined` names frozen states, an item that was in one of them in the baseline, whose `content` or `title` changed, and that no item supersedes, is reported under a `Baselined items edited in place` heading.
+The report is advisory: the command still exits `0`, and `validate` is unaffected — a structurally valid in-place edit is a semantic finding, not a graph error.
+Under `--json`, the document carries a `violations` array of `{ id, role, changedFields }`.
 
 == site-graph
 

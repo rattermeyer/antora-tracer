@@ -79,9 +79,24 @@ npx antora-tracer remove REQ-042
 `remove` confirms before deleting an orphaned item.
 Git preserves the history.
 
+== Catch an in-place edit before it ships
+
+If the configuration marks a state as frozen (`workflow.<role>.baselined`), an item that was baselined and then edited in place — without a superseding successor — is a change of meaning that lost its lineage.
+`diff` reports it against a baseline:
+
+[source,bash]
+----
+npx antora-tracer diff --from <baseline> --to <current>
+npx antora-tracer diff --baseline snapshot.json --to <current>
+----
+
+An item edited in place appears under `Baselined items edited in place`.
+The report is advisory — it does not fail the command — so a deliberate typo fix can be confirmed and left; a real change of meaning should be reworked into a supersession instead.
+
 == Related
 
-- xref:reference/cli.adoc[CLI Reference] — `archive`, `remove`, and `supersession check`
+- xref:reference/cli.adoc[CLI Reference] — `archive`, `remove`, `diff`, and `supersession check`
+- xref:reference/configuration.adoc[Configuration Reference] — the `workflow.baselined` key
 - xref:reference/item-macro.adoc[Item Macro Reference] — the `supersedes` relationship
 - xref:how-to/query-graph.adoc[How to Query the Graph] — `query reverse` and `query orphaned`
 - xref:explanation/adr/0009-supersede-not-mutate.adoc[ADR-009] — why items are superseded, never mutated

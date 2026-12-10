@@ -367,7 +367,7 @@ If a type has no `labels` entry, the humanized type name is used: underscores be
 
 === `workflow`
 
-Optional map of `role → { states, transitions }`, declaring the lifecycle states an item of that role may hold and the legal moves between them.
+Optional map of `role → { states, transitions, baselined }`, declaring the lifecycle states an item of that role may hold, the legal moves between them, and which states are frozen.
 
 [source,yaml]
 ----
@@ -378,9 +378,18 @@ workflow:
       proposed: [refined, rejected]
       refined: [accepted, proposed]
       accepted: [implemented, rejected]
+  requirement:
+    states: [draft, approved, superseded]
+    baselined: [approved]
 ----
 
 `workflow` is declarative data: it documents the lifecycle for readers and presets. The extension does not enforce transitions — the graph alone cannot see the authoring order a transition check would need.
+
+`baselined` names the states whose items are frozen: a change to such an item's body requires a new item that `supersedes` it, never an in-place edit.
+`antora-tracer diff` reports an item that was in a `baselined` state in the baseline, whose `content` or `title` changed, and that no item supersedes — as an advisory section, without failing the command.
+A change confined to `attributes` or `tags` is not a change of meaning and is not reported.
+A state named in `baselined` that the role's `states` does not declare is rejected when the configuration loads.
+A role with no `workflow` entry, or a `workflow` without `baselined`, has no frozen states and the rule is inert.
 
 === `validation`
 

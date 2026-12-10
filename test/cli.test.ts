@@ -1455,7 +1455,10 @@ Content.
       const res = runDiff([]);
       const out = `${res.stdout}${res.stderr}`;
       expect(res.status, out).to.equal(2);
-      expect(out).to.include("--from");
+      // `--to` is still a commander required option, so it is named first; the
+      // handler's own check names `--from` when `--to` is satisfied but no
+      // baseline source is given.
+      expect(out).to.include("--to");
     });
 
     it("exits non-zero with only --from, naming --to", () => {
@@ -1475,6 +1478,62 @@ Content.
     it("accepts an explicit self-comparison", () => {
       const res = runDiff(["--from", ".", "--to", "."]);
       expect(res.status, `${res.stdout}${res.stderr}`).to.equal(0);
+    });
+
+    it("rejects --from combined with --baseline", () => {
+      const res = runDiff(["--from", ".", "--baseline", "x.json", "--to", "."]);
+      const out = `${res.stdout}${res.stderr}`;
+      expect(res.status, out).to.equal(2);
+      expect(out).to.include("not both");
+    });
+
+    it("reports a baselined in-place edit without failing", () => {
+      const dir = fs.mkdtempSync(path.join(tmpdir(), "diff-immut-"));
+      const base = path.join(dir, "base");
+      const cur = path.join(dir, "cur");
+      fs.mkdirSync(base);
+      fs.mkdirSync(cur);
+      const config = [
+        "roles: [requirement]",
+        "workflow:",
+        "  requirement:",
+        "    states: [draft, approved, superseded]",
+        "    baselined: [approved]",
+        "",
+      ].join("\n");
+      fs.writeFileSync(path.join(base, "config.yml"), config);
+      fs.writeFileSync(path.join(cur, "config.yml"), config);
+      const body = (text: string) =>
+        `[#REQ-001, item, role=requirement, status=approved, title="R"]\n--\n${text}\n--\n`;
+      fs.writeFileSync(
+        path.join(base, "a.adoc"),
+        body("The system SHALL do A."),
+      );
+      fs.writeFileSync(
+        path.join(cur, "a.adoc"),
+        body("The system SHALL do B."),
+      );
+      try {
+        const res = spawnSync(
+          "node",
+          [
+            cliPath,
+            "diff",
+            "--from",
+            base,
+            "--to",
+            cur,
+            "--config",
+            path.join(cur, "config.yml"),
+          ],
+          { encoding: "utf8" },
+        );
+        expect(res.status, res.stderr).to.equal(0);
+        expect(res.stdout).to.include("edited in place");
+        expect(res.stdout).to.include("REQ-001");
+      } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
     });
   });
 

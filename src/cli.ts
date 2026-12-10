@@ -38,10 +38,14 @@ import {
   ConfigLoader,
   deserializeSnapshot,
   diffGraphs,
+  diffGraphLike,
   diffSnapshots,
+  type GraphDiff,
   harvestFilesIntoGraph,
   harvestIntoGraph,
   harvestSiteFiles,
+  immutabilityViolations,
+  type ImmutabilityViolation,
   playbookConfigPath,
   RequirementsTraceabilityExtension,
   serializeSnapshot,
@@ -2155,19 +2159,55 @@ lintCommand.action(async (playbook: string | undefined, options: any) => {
 program
   .command("diff")
   .description("Diff two sets of AsciiDoc sources into a traceability delta")
-  .requiredOption("--from <path>", "Baseline input file or directory")
+  .option("--from <path>", "Baseline input file or directory")
+  .option(
+    "--baseline <path>",
+    "Baseline JSON graph snapshot (instead of --from)",
+  )
   .requiredOption("--to <path>", "Changed input file or directory")
   .option("--json", "Output machine-readable JSON")
   .action(async (options: any) => {
+    if (options.from && options.baseline) {
+      throw new CliError({
+        cls: "usage",
+        code: "conflicting-sources",
+        message:
+          "Error: Use either --from <dir> or --baseline <snapshot.json>, not both",
+      });
+    }
+    if (!options.from && !options.baseline) {
+      throw new CliError({
+        cls: "usage",
+        code: "source-required",
+        message: "Error: Provide --from <dir> or --baseline <snapshot.json>",
+      });
+    }
+
     const fromExtension = await createExtension({});
-    fromExtension.processFiles(collectAdocFiles(options.from));
     const toExtension = await createExtension({});
     toExtension.processFiles(collectAdocFiles(options.to));
 
-    const delta = diffGraphs(fromExtension.graph, toExtension.graph);
+    let delta: GraphDiff;
+    let violations: ImmutabilityViolation[];
+    const config = toExtension.configLoader?.getConfig();
+    if (options.baseline) {
+      const prevSnapshot = deserializeSnapshot(
+        readFileSync(resolve(process.cwd(), options.baseline), "utf8"),
+      );
+      delta = diffGraphLike(prevSnapshot, toExtension.graph);
+      violations = config
+        ? immutabilityViolations(prevSnapshot, toExtension.graph, config)
+        : [];
+    } else {
+      fromExtension.processFiles(collectAdocFiles(options.from));
+      delta = diffGraphs(fromExtension.graph, toExtension.graph);
+      violations = config
+        ? immutabilityViolations(fromExtension.graph, toExtension.graph, config)
+        : [];
+    }
 
     if (options.json) {
-      console.log(JSON.stringify(delta, null, 2));
+      console.log(JSON.stringify({ ...delta, violations }, null, 2));
       return;
     }
 
@@ -2193,6 +2233,21 @@ program
         `${r.rel.fromId} --${r.rel.type}--> ${r.rel.targetId}`,
       ]);
       console.log(formatTable(["Kind", "Relationship"], relRows));
+    }
+
+    if (violations.length > 0) {
+      console.log("");
+      console.log(
+        chalk.yellow(
+          "Baselined items edited in place (supersede them instead):",
+        ),
+      );
+      const rows = violations.map((v) => [
+        v.id,
+        v.role,
+        v.changedFields.join(", "),
+      ]);
+      console.log(formatTable(["ID", "Role", "Changed fields"], rows));
     }
   });
 
