@@ -2,6 +2,18 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [0.42.0] — 2026-12-10
+
+### Added
+- Supersession is implicit for every role. A role may author `supersedes` / `superseded_by` to itself without a `relations` entry, because replacing an item is a structural operation of the tool rather than a modelling choice; a role opts out by declaring a `workflow` whose states exclude `superseded`. Previously a role that declared `superseded` as a state but no `supersedes` relation — the example site's `architecture` role — could not supersede at all, and a hand-set `status=superseded` was invisible to the graph.
+- `workflow.<role>.baselined` declares the states whose items are frozen: a change to such an item's body requires a new item that supersedes it, never an in-place edit. A state named in `baselined` that the role's `states` does not declare fails configuration loading.
+- `diff` reports a baselined item whose `content` or `title` changed without a superseding successor, under a `Baselined items edited in place` heading and in the `--json` `violations` array. The report is advisory: the command still exits `0`, and `validate` is unchanged — a structurally valid in-place edit is a semantic finding, not a graph error. A change confined to `attributes` or `tags` is not reported.
+- `diff --baseline <snapshot.json>` accepts a JSON graph snapshot — a `site-graph` output — as the baseline instead of `--from <dir>`, so a run without a git worktree can compare against a published snapshot. The two are mutually exclusive; one of them is now required rather than `--from` alone.
+- `supersession check --inherited` classifies each functional link touching a superseded item as `inherited` (a successor already carries the same edge) or `action` (no successor carries it, so the link is the only record of the relationship and needs a decision). An edge is identified by its relation type and its other endpoint, since storage direction is normalized per configuration.
+
+### Changed
+- `validate` no longer warns about a functional link to a superseded item when a successor already carries the same link. The successor owns the edge, so warning on the superseded item's redundant copy buried the links that need a decision. On the example site this reduced the stale-link warnings from 19 to the 4 that genuinely require review.
+
 ## [0.41.0] — 2026-12-07
 
 ### Added
