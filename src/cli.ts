@@ -58,8 +58,6 @@ import {
   selectHarnesses,
 } from "./SkillsInstaller.js";
 import { resolveSourceFilePath } from "./SourcePath.js";
-import type { TraceabilityGraph } from "./TraceabilityGraph.js";
-import type { ItemRelationship } from "./types.js";
 
 // Load a `.env` file from the working directory so `${VAR}` interpolation in
 // configuration resolves without manual shell setup.
@@ -1843,33 +1841,6 @@ const supersessionProgram = program
   .option("-i, --input <path>", "Input file or directory to scan", ".")
   .option("--json", "Output machine-readable JSON");
 
-/**
- * Whether a successor of a superseded item carries the same functional edge.
- *
- * Storage direction is normalized per config, not by who authored the macro
- * (`TST-008 verifies REQ-062` is stored `REQ-062 → TST-008 verified_by`), so
- * the edge is identified by its relation type and its *other* endpoint. A
- * successor linking to that same endpoint with the same type already owns the
- * edge and the superseded item's copy is redundant. When no successor carries
- * it, the link is the only record of that relationship and needs a decision:
- * relink to a successor, or adjust the item on the other end.
- */
-function classifyStaleLink(
-  graph: TraceabilityGraph,
-  rel: ItemRelationship,
-  other: string,
-  successorIds: string[],
-): { verdict: "inherited" | "action"; carriers: string[] } {
-  const carriers = successorIds.filter((succId) =>
-    graph.getFunctionalLinksInvolving(succId).some((r) => {
-      if (r.type !== rel.type) return false;
-      const rOther = r.fromId === succId ? r.targetId : r.fromId;
-      return rOther === other;
-    }),
-  );
-  return { verdict: carriers.length > 0 ? "inherited" : "action", carriers };
-}
-
 supersessionProgram
   .command("check <id>")
   .description(
@@ -1906,7 +1877,7 @@ supersessionProgram
       ? staleRels.map(({ rel, other }) => ({
           rel,
           other,
-          ...classifyStaleLink(graph, rel, other, successorIds),
+          ...graph.linkInheritance(rel, id),
         }))
       : [];
 

@@ -320,4 +320,104 @@ describe("Supersession", () => {
     );
     expect(matrix.rows.map((r) => r.rowId)).to.deep.equal(["REQ-043"]);
   });
+
+  it("does not warn about a stale link a successor already carries", () => {
+    const { graph } = setup();
+    add(graph, "REQ-042", "requirement");
+    add(graph, "REQ-043", "requirement");
+    add(graph, "REQ-044", "requirement");
+    graph.addRelationship({
+      id: "r1",
+      fromId: "REQ-043",
+      targetId: "REQ-042",
+      type: "supersedes",
+    });
+    // The superseded item refines REQ-044, and its successor refines it too:
+    // the successor owns the edge, so the redundant copy is not flagged.
+    graph.addRelationship({
+      id: "r2",
+      fromId: "REQ-042",
+      targetId: "REQ-044",
+      type: "refines",
+    });
+    graph.addRelationship({
+      id: "r3",
+      fromId: "REQ-043",
+      targetId: "REQ-044",
+      type: "refines",
+    });
+
+    const stale = graph
+      .validate()
+      .warnings.filter((w) => w.type === "stale_link");
+    expect(stale).to.have.lengthOf(0);
+  });
+
+  it("still warns when no successor carries the stale link", () => {
+    const { graph } = setup();
+    add(graph, "REQ-042", "requirement");
+    add(graph, "REQ-043", "requirement");
+    add(graph, "REQ-044", "requirement");
+    add(graph, "REQ-045", "requirement");
+    graph.addRelationship({
+      id: "r1",
+      fromId: "REQ-043",
+      targetId: "REQ-042",
+      type: "supersedes",
+    });
+    // The superseded item refines REQ-044, but the successor refines REQ-045
+    // instead: REQ-042's edge is the only record of the REQ-044 link.
+    graph.addRelationship({
+      id: "r2",
+      fromId: "REQ-042",
+      targetId: "REQ-044",
+      type: "refines",
+    });
+    graph.addRelationship({
+      id: "r3",
+      fromId: "REQ-043",
+      targetId: "REQ-045",
+      type: "refines",
+    });
+
+    const stale = graph
+      .validate()
+      .warnings.filter((w) => w.type === "stale_link");
+    expect(stale).to.have.lengthOf(1);
+    expect(stale[0].message).to.include("REQ-044");
+  });
+
+  it("reports the same inheritance verdict through linkInheritance", () => {
+    const { graph } = setup();
+    add(graph, "REQ-042", "requirement");
+    add(graph, "REQ-043", "requirement");
+    add(graph, "REQ-044", "requirement");
+    graph.addRelationship({
+      id: "r1",
+      fromId: "REQ-043",
+      targetId: "REQ-042",
+      type: "supersedes",
+    });
+    graph.addRelationship({
+      id: "r2",
+      fromId: "REQ-042",
+      targetId: "REQ-044",
+      type: "refines",
+    });
+    graph.addRelationship({
+      id: "r3",
+      fromId: "REQ-043",
+      targetId: "REQ-044",
+      type: "refines",
+    });
+
+    const edge = graph
+      .getFunctionalLinksInvolving("REQ-042")
+      .find((r) => r.type === "refines");
+    expect(edge).to.not.be.undefined;
+    expect(graph.linkInheritance(edge!, "REQ-042")).to.deep.equal({
+      verdict: "inherited",
+      carriers: ["REQ-043"],
+    });
+  });
 });
