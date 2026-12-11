@@ -262,8 +262,8 @@ importers:
         specifier: ^26.1.1
         version: 26.6.11
       asciidoctor-kroki:
-        specifier: ^0.18.1
-        version: 0.18.1(@asciidoctor/core@2.2.9)
+        specifier: ^0.19.0
+        version: 0.19.0(@asciidoctor/core@2.2.9)
       c8:
         specifier: ^12.0.0
         version: 12.0.0
@@ -946,8 +946,8 @@ packages:
   argparse@3.0.4:
     resolution: {integrity: sha512-fwWK3Zq22l4XJJjx5mcBHGikIk+hJqO+32dPm0Jur7+rtG5x1scOjSfdT9ZKeWHPpsya/l0HHK4tDImBkTrtvA==}
 
-  asciidoctor-kroki@0.18.1:
-    resolution: {integrity: sha512-eQxbBCaPTbyNoJtk62Gp+6h4LlJp2147g7eS0QIVjqaLpFa8sseH0BlMiBoATrJUYv1w3nR+FTzvloBJ/MioYg==}
+  asciidoctor-kroki@0.19.0:
+    resolution: {integrity: sha512-8PGIIrcVQ/lNZWAfH5DjT2vUnTdu93aOHgSb6CYNphV9eCONQ79/Zpm1ufiW1E79/5Q2/9S0fCoWUZyfqdHhig==}
     engines: {node: '>=10'}
     peerDependencies:
       '@asciidoctor/core': '>=2.2 <4.0'
@@ -2572,7 +2572,7 @@ snapshots:
 
   argparse@3.0.4: {}
 
-  asciidoctor-kroki@0.18.1(@asciidoctor/core@2.2.9):
+  asciidoctor-kroki@0.19.0(@asciidoctor/core@2.2.9):
     dependencies:
       '@asciidoctor/core': 2.2.9
       json5: 2.2.3
