@@ -72,7 +72,7 @@
     "@types/node": "^26.1.1",
     "asciidoctor-kroki": "^0.18.1",
     "c8": "^12.0.0",
-    "chai": "^5.1.1",
+    "chai": "^6.3.0",
     "chalk": "^6.0.1",
     "commander": "^15.1.0",
     "downdoc": "^1.1.0-stable",
