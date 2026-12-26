@@ -20,6 +20,11 @@ jobs:
           node-version: '26'
           cache: 'pnpm'
 
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+
       - run: pnpm install --frozen-lockfile
 
       # Advisory guard for the transitive pins in pnpm-workspace.yaml that
@@ -58,6 +63,15 @@ jobs:
       # UI bundle is fetched from the playbook's URL and cached by Antora.
       - name: Build example site (Antora integration)
         run: pnpm exec antora antora-playbook.yml
+
+      # The PDF/DOCX profiles assemble each navigation section into a book and
+      # convert it with ruby + pandoc (adoc-to-docx: asciidoctor -b docbook |
+      # pandoc). That path ran only in pages.yml on push to main, so a page
+      # whose markup is not well-formed XML — a bare HTML attribute in a
+      # passthrough block, say — passed every PR and broke the deploy. Run it
+      # here so the pull request is what fails.
+      - name: Build example PDF/DOCX (docbook integration)
+        run: KROKI_IMAGE_FORMAT=png pnpm exec antora antora-playbook-pdf.yml
 
       - name: Lint
         run: pnpm run lint
