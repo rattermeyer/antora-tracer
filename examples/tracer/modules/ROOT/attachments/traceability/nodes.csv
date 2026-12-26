@@ -2648,7 +2648,7 @@ REQ-076,REQ-076,,,REQ-076 — Minimal tooling,requirement,,requirements.adoc,"""
 Source: openspec/specs/landing-page/spec.md
 
 tracer:links[]"""
-REQ-077,REQ-077,,,REQ-077 — Landing page uses conemso color palette,requirement,,requirements.adoc,"""The landing page SHALL use a consistent brand color palette for all brand-colored elements. Primary brand elements (buttons, links, icons, section backgrounds) SHALL use the primary brand color for interactive elements and a darker variant for headings and dark backgrounds.
+REQ-077,REQ-077,,,REQ-077 — Landing page uses the brand color palette,requirement,,requirements.adoc,"""The landing page SHALL use a consistent brand color palette for all brand-colored elements. Primary brand elements (buttons, links, icons, section backgrounds) SHALL use the primary brand color for interactive elements and a darker variant for headings and dark backgrounds.
 
 Source: openspec/specs/landing-page/spec.md
 
@@ -3637,7 +3637,7 @@ addresses:REQ-099[]
 tracer:links[]"""
 ARC-031,ARC-031,,,ARC-031 — Static landing page at GitHub Pages root,design,,explanation/architecture.adoc,"""A static `landing/index.html` page with Tailwind CSS loaded from CDN
 serves as the project landing page at the GitHub Pages root (`/`).
-The page uses conemso branding (teal palette `#108193`, Roboto font)
+The page uses the project's branding (teal palette `#108193`, Roboto font)
 and targets two personas: developers/architects (docs-as-code) and
 requirements engineers/PMs (traceability/compliance).
 The Antora
