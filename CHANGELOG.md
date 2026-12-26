@@ -2,6 +2,11 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [Unreleased]
+
+### Changed
+- The example site renders with the `antora-tracer-ui` theme — the fork of `antora-ui-conemso` that carries the status-glyph rules — instead of the upstream `antora-ui-conemso` v1.2.4 bundle. Both example playbooks pin its v1.4.0 release; the site gains a Comment Overview page (a site-wide comment list with JSON export/import); and the reference pages, ADR-017, and the landing-page spec now name `antora-tracer-ui` rather than conemso.
+
 ## [0.44.0] — 2026-12-21
 
 ### Added
@@ -162,7 +167,7 @@ All notable changes to the Antora Requirements Traceability Extension.
 ## [0.33.0] — 2026-11-11
 
 ### Added
-- Item blocks carry a `tracer-status-<value>` CSS class derived from the item's `status`, so a site stylesheet can attach badges or state icons without the extension emitting presentational markup. The class is emitted unconditionally and carries no decoration by itself; the value is lowercased with non-alphanumeric runs collapsed to `-`, and no class is emitted for an absent or empty status. The `antora-tracer-ui` theme appends a glyph to the title for `draft`, `review`, `approved`, `deprecated`, and `superseded`, and the example site's playbook pins that theme release.
+- Item blocks carry a `tracer-status-<value>` CSS class derived from the item's `status`, so a site stylesheet can attach badges or state icons without the extension emitting presentational markup. The class is emitted unconditionally and carries no decoration by itself; the value is lowercased with non-alphanumeric runs collapsed to `-`, and no class is emitted for an absent or empty status. The `antora-ui-conemso` theme appends a glyph to the title for `draft`, `review`, `approved`, `deprecated`, and `superseded`, and the example site's playbook pins that theme release.
 - Item headers accept any role class, not only `.tracer`: `[.tracer.status-draft#REQ-001, item, ...]` is recognized as an item declaration in the parser, macro expansion, superseded-block stripping, and CLI item location.
 
 ### Fixed
