@@ -10,5 +10,7 @@ This page is provided by the `antora-tracer-ui` theme: the markup below is the
 mount point, and the theme's `js/comments-overview.js` renders into it.
 
 ++++
-<div data-comments-overview class="comments-overview"></div>
+<!-- The attribute needs a value: a bare attribute is invalid XML, which fails the
+     docbook step of the PDF/DOCX pipeline (pandoc: "Invalid XML: ParseError"). -->
+<div data-comments-overview="true" class="comments-overview"></div>
 ++++
