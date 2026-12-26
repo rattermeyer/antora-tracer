@@ -192,3 +192,6 @@ lib/src/vale/.vale/
 
 # Local id-server config (contains tokens)
 id-server.config.yml
+
+# Bundler path used by ruby/setup-ruby in CI (ruby gems, not project sources)
+vendor/bundle/
