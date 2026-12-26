@@ -7,7 +7,7 @@
 == Context and Problem Statement
 
 An item block renders through the standard Asciidoctor HTML5 converter, which emits only `id`, `class`, and `style` on the block element.
-Every other block attribute is discarded: `[#REQ-001, item, role=requirement, data-status=draft]` renders `<div id="REQ-001" class="openblock requirement">`, and neither an inline anchor carrying the attribute nor a tree processor setting it on the node changes that.
+Every other block attribute is discarded: `[#REQ-001, item, role=requirement, data-status=draft]` renders `<div id="REQ-001" class="openblock requirement tracer">` — the `tracer` class is the extension's own, added at render time, and `data-status` contributes nothing — and neither an inline anchor carrying the attribute nor a tree processor setting it on the node changes that.
 Projects therefore had no supported way to decorate an item from its own metadata — adding a status badge or state icon meant copying the value into the block's authored content, or post-processing the generated HTML outside the extension.
 
 Two project constraints bound the solution.

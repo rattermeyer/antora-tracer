@@ -2209,8 +2209,9 @@ export class AntoraTraceabilityExtension {
     visited.delete(id);
 
     const className = statusClass(item.status);
-    const attrs: string[] = [];
-    if (className) attrs.push(`.${className}`);
+    // Role classes share one dotted prefix: separate list entries would make
+    // only the first one a role.
+    const attrs: string[] = [className ? `.tracer.${className}` : ".tracer"];
     attrs.push("item");
     if (item.role) attrs.push(`role=${item.role}`);
     if (item.title) attrs.push(`title=${quoteAttr(item.title)}`);
@@ -2394,9 +2395,13 @@ export class AntoraTraceabilityExtension {
 
       const fullMacro = content.slice(startPos, macroEnd + 1);
 
+      // Every item block carries the `tracer` role class so a site stylesheet
+      // has one stable selector for item blocks. Idempotent, so an authored
+      // `.tracer` role is left as is.
+      let fixedMacro = addRoleClassToHeader(fullMacro, "tracer");
+
       // Emit the item's status as a CSS class on the block header so a site
       // stylesheet can decorate it. Unstyled, the class renders nothing.
-      let fixedMacro = fullMacro;
       const className = statusClass(
         this.traceability.graph.getItem(id)?.status,
       );

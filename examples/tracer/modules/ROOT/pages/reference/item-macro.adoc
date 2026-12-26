@@ -40,7 +40,28 @@ An `include::` the parser cannot resolve stays in the content as literal text an
 The item keeps its own source file and header line; relationship macros in the included text register against the including item.
 Prefer self-contained item bodies where the text must stay with the item — a quality scenario, for example, carries its own acceptance criteria rather than including a shared fragment.
 
-To add a CSS class to the rendered item block, prefix the ID with the `.tracer` role:
+Every rendered item block carries the `tracer` CSS class, so a stylesheet can select item blocks with `.openblock.tracer`:
+
+[source,asciidoc]
+----
+[#REQ-001, item, role=requirement, title="Title"]
+--
+Item content.
+--
+----
+
+Asciidoctor renders it with `id="REQ-001"` and the `tracer` CSS class, in addition to the configured item role class:
+
+[source,html]
+----
+<div id="REQ-001" class="openblock requirement tracer">
+----
+
+The class is added to the content the extension hands to the converter, so the item's source file keeps its authored header.
+For example, target the title in the HTML UI stylesheet with `.openblock.tracer > .title`.
+
+A header may still carry role classes explicitly.
+That form is equivalent to `[#REQ-001, item, ...]` for parsing and traceability and does not change the `role` attribute used by the traceability configuration:
 
 [source,asciidoc]
 ----
@@ -50,11 +71,7 @@ Item content.
 --
 ----
 
-This form is equivalent to `[#REQ-001, item, ...]` for parsing and traceability.
-Asciidoctor renders it with `id="REQ-001"` and the `tracer` CSS class, in addition to the configured item role class.
-For example, target the title in the HTML UI stylesheet with `.openblock.tracer > .title`.
-The `.tracer` role syntax is optional and does not change the `role` attribute used by the traceability configuration.
-Header role classes are not limited to `tracer`: any class in the header is accepted, so `[.tracer.status-draft#REQ-001, item, ...]` is a valid item declaration.
+An authored `tracer` role is not duplicated, and header role classes are not limited to `tracer`: any class in the header is accepted, so `[.tracer.status-draft#REQ-001, item, ...]` is a valid item declaration.
 
 === Status class
 
@@ -72,7 +89,7 @@ Asciidoctor renders it as:
 
 [source,html]
 ----
-<div id="REQ-001" class="openblock requirement tracer-status-in-review">
+<div id="REQ-001" class="openblock requirement tracer tracer-status-in-review">
 ----
 
 The class name is the status value lowercased, with each run of non-alphanumeric characters replaced by a single `-`, prefixed with `tracer-status-`:

@@ -126,6 +126,17 @@ describe("tracer:embed[]", () => {
     expect(render(pages[1])).to.include("tracer-status-draft");
   });
 
+  it("carries the tracer class on the copy", async () => {
+    const pages = [
+      file("def.adoc", `= Def\n\n${DEF}`),
+      file("use.adoc", "= Use\n\ntracer:embed[ARC-005]\n"),
+    ];
+    await process(pages, tmp);
+
+    const blockClass = /class="(openblock[^"]*)"/.exec(render(pages[1]))?.[1];
+    expect(blockClass).to.equal("openblock design tracer tracer-status-draft");
+  });
+
   it("emits id=ID only on the definition, never on the copy", async () => {
     const defOnly = [file("def.adoc", `= Def\n\n${DEF}`)];
     await process(defOnly, tmp);

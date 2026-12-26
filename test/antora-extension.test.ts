@@ -31,6 +31,15 @@ const asciidoctor = createRequire(import.meta.url)(
   "@asciidoctor/core",
 ) as () => asciidoctorFactory.Asciidoctor;
 
+/**
+ * Index of an item block's header in rendered AsciiDoc, matched by ID and
+ * tolerant of the role-class prefix the extension adds (e.g. `[.tracer#ID,`).
+ * Returns -1 when the ID has no item header.
+ */
+function itemStart(content: string, id: string): number {
+  return content.search(new RegExp(`^\\[(?:\\.[A-Za-z0-9_-]+)*#${id},`, "m"));
+}
+
 // ============================================================================
 // Helper Types
 // ============================================================================
@@ -390,6 +399,94 @@ Body.
       expect(html).to.not.match(/tracer-status-/);
       expect(html).to.include('id="REQ-002"');
       expect(html).to.include("REQ-002 — Plain");
+    });
+
+    it("emits the tracer class on items that omit the role", async () => {
+      const ctx = createMockContext();
+      const ext = new AntoraTraceabilityExtension(ctx as any);
+      await waitForInit();
+
+      const content = `[#REQ-003, item, role=requirement, title="Unmarked"]
+--
+Body.
+--
+`;
+      const file = {
+        src: { path: "test.adoc", module: "ROOT", component: "tracer" },
+        contents: Buffer.from(content),
+      };
+      ctx.fireEvent("contentClassified", {
+        contentCatalog: {
+          findBy: ({ family }: { family: string }) =>
+            family === "page" ? [file] : [],
+        },
+      });
+
+      const output = file.contents.toString("utf8");
+      const html = String(asciidoctor().convert(output, { safe: "safe" }));
+      const blockClass = /class="(openblock[^"]*)"/.exec(html)?.[1];
+      expect(blockClass).to.equal("openblock requirement tracer");
+      // the class is the only thing added: identity, role, and title survive
+      expect(html).to.include('id="REQ-003"');
+      expect(html).to.include("REQ-003 — Unmarked");
+    });
+
+    it("does not duplicate an authored tracer class", async () => {
+      const ctx = createMockContext();
+      const ext = new AntoraTraceabilityExtension(ctx as any);
+      await waitForInit();
+
+      const content = `[.tracer#REQ-004, item, role=requirement, title="Marked"]
+--
+Body.
+--
+`;
+      const file = {
+        src: { path: "test.adoc", module: "ROOT", component: "tracer" },
+        contents: Buffer.from(content),
+      };
+      ctx.fireEvent("contentClassified", {
+        contentCatalog: {
+          findBy: ({ family }: { family: string }) =>
+            family === "page" ? [file] : [],
+        },
+      });
+
+      const html = String(
+        asciidoctor().convert(file.contents.toString("utf8"), { safe: "safe" }),
+      );
+      const blockClass = /class="(openblock[^"]*)"/.exec(html)?.[1];
+      expect(blockClass).to.equal("openblock requirement tracer");
+    });
+
+    it("carries the tracer class alongside the status class", async () => {
+      const ctx = createMockContext();
+      const ext = new AntoraTraceabilityExtension(ctx as any);
+      await waitForInit();
+
+      const content = `[#REQ-005, item, role=requirement, title="Drafting", status="draft"]
+--
+Body.
+--
+`;
+      const file = {
+        src: { path: "test.adoc", module: "ROOT", component: "tracer" },
+        contents: Buffer.from(content),
+      };
+      ctx.fireEvent("contentClassified", {
+        contentCatalog: {
+          findBy: ({ family }: { family: string }) =>
+            family === "page" ? [file] : [],
+        },
+      });
+
+      const html = String(
+        asciidoctor().convert(file.contents.toString("utf8"), { safe: "safe" }),
+      );
+      const blockClass = /class="(openblock[^"]*)"/.exec(html)?.[1];
+      expect(blockClass).to.equal(
+        "openblock requirement tracer tracer-status-draft",
+      );
     });
 
     it("should register relationships from inline macros", async () => {
@@ -2488,8 +2585,8 @@ Test.
 `);
 
       const itemOutput = output.slice(
-        output.indexOf("[#ARC-001"),
-        output.indexOf("[#REQ-001"),
+        itemStart(output, "ARC-001"),
+        itemStart(output, "REQ-001"),
       );
       expect(itemOutput.match(/\[%collapsible\]/g) ?? []).to.have.lengthOf(1);
       expect(itemOutput).to.include(".Links");
@@ -2518,8 +2615,8 @@ addresses:REQ-001[]
 --
 `);
       const itemOutput = output.slice(
-        output.indexOf("[#REQ-001"),
-        output.indexOf("[#REQ-002"),
+        itemStart(output, "REQ-001"),
+        itemStart(output, "REQ-002"),
       );
 
       expect(itemOutput.match(/\[%collapsible\]/g) ?? []).to.have.lengthOf(1);
@@ -2553,8 +2650,8 @@ Requirement.
 --
 `);
       const itemOutput = output.slice(
-        output.indexOf("[#SRC-001"),
-        output.indexOf("[#REQ-044"),
+        itemStart(output, "SRC-001"),
+        itemStart(output, "REQ-044"),
       );
       const html = String(asciidoctor().convert(output, { safe: "safe" }));
       const htmlItem = html.slice(
@@ -2583,8 +2680,8 @@ addresses:REQ-001[]
 --
 `);
       const itemOutput = output.slice(
-        output.indexOf("[#REQ-001"),
-        output.indexOf("[#ARC-001"),
+        itemStart(output, "REQ-001"),
+        itemStart(output, "ARC-001"),
       );
       expect(itemOutput.match(/\[%collapsible\]/g) ?? []).to.have.lengthOf(1);
       expect(itemOutput).to.include(".Links");
@@ -2607,8 +2704,8 @@ Target.
 `);
 
       const itemOutput = output.slice(
-        output.indexOf("[#PRQ-001"),
-        output.indexOf("[#REQ-072"),
+        itemStart(output, "PRQ-001"),
+        itemStart(output, "REQ-072"),
       );
       expect(itemOutput).to.include("[%collapsible]");
       // Collapsible fence (6 equals) must be strictly longer than the
@@ -2637,8 +2734,8 @@ Design.
 `);
 
       const itemOutput = output.slice(
-        output.indexOf("[#PRQ-005"),
-        output.indexOf("[#ARC-031"),
+        itemStart(output, "PRQ-005"),
+        itemStart(output, "ARC-031"),
       );
       // The injected output must start after a blank line, so the
       // [%collapsible] attribute opens a new block instead of merging
@@ -2818,8 +2915,8 @@ addresses:REQ-001[]
 
       const output = file.contents.toString("utf8");
       const requirement = output.slice(
-        output.indexOf("[#REQ-001"),
-        output.indexOf("[#ARC-001"),
+        itemStart(output, "REQ-001"),
+        itemStart(output, "ARC-001"),
       );
       expect(requirement).to.include('[cols="15,15,70"]');
       expect(requirement).to.include("xref:#ARC-001[ARC-001]");
@@ -2866,10 +2963,13 @@ traceability:links[]
 
       const output = file.contents.toString("utf8");
       const itemBody = (id: string, nextId: string) =>
-        output.slice(output.indexOf(`[${id}`), output.indexOf(`[${nextId}`));
+        output.slice(
+          itemStart(output, id.slice(1)),
+          itemStart(output, nextId.slice(1)),
+        );
       const requirement = itemBody("#REQ-001", "#ARC-001");
       const design = itemBody("#ARC-001", "#TEST-001");
-      const test = output.slice(output.indexOf("[#TEST-001"));
+      const test = output.slice(itemStart(output, "TEST-001"));
 
       expect(requirement.match(/xref:#ARC-001/g) ?? []).to.have.lengthOf(1);
       expect(requirement).to.not.include("xref:#TEST-001");
@@ -3132,7 +3232,7 @@ addresses:ARC-009[]
       // Assert on the EOF-closed item's own region: the earlier ARC-009 block
       // also renders an injected incoming-links block, so a whole-document
       // check would pass even when the trailing item is never scanned.
-      const region = out.slice(out.indexOf("[#REQ-009"));
+      const region = out.slice(itemStart(out, "REQ-009"));
       expect(region).to.not.include("addresses:ARC-009[]");
       expect(region).to.include(".Links");
       expect(region).to.include("ARC-009");
