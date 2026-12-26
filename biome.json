@@ -57,7 +57,8 @@
       "!**/public",
       "!**/.devbox",
       "!package-lock.json",
-      "!**/build"
+      "!**/build",
+      "!**/vendor"
     ]
   },
   "overrides": [
