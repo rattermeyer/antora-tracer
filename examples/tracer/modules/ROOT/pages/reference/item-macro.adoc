@@ -108,7 +108,7 @@ The class name is the status value lowercased, with each run of non-alphanumeric
 The class is emitted on every item that declares a status and is never configurable.
 The extension itself renders no icon, badge, or color for it: all decoration comes from a stylesheet.
 The `tracer-` namespace keeps it distinct from the matrix's `status-done`, `status-partial`, and `status-missing` coverage classes, which describe matrix coverage rather than item status.
-The conemso UI theme ships a default glyph for five common statuses, so those render with no project CSS at all:
+The `antora-tracer-ui` theme ships a default glyph for five common statuses, so those render with no project CSS at all:
 
 [width=100%, cols="30,15,55"]
 |===

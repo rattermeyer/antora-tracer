@@ -47,7 +47,7 @@ Per-page control already exists: the UI layout puts `page.attributes.role` on th
 In the same change, item headers accept any role-class prefix rather than only `.tracer`, so an emitted or hand-written class in the header does not break item recognition.
 This generalization also repaired superseded-item stripping, which matched only the `.tracer` header form and therefore left a superseded item written with a status class visible in the build.
 
-Default decoration lives in the `antora-ui-conemso` theme, not in the extension and not in generated CSS.
+Default decoration lives in the `antora-tracer-ui` theme, not in the extension and not in generated CSS.
 The theme is what these sites render with and already carries a Tracer-aware rule, so it draws a glyph after the title for five common statuses: `draft`, `review`, `approved`, `deprecated`, and `superseded`.
 Any other value renders no glyph until the project adds a rule, which keeps the theme from defining a status vocabulary the extension deliberately leaves free-form.
 The extension's playbook pins move to the theme release that carries the glyphs.
@@ -74,5 +74,5 @@ The extension's playbook pins move to the theme release that carries the glyphs.
 * xref:explanation/architecture.adoc#ARC-003[ARC-003] — the processing flow that rewrites item headers during the `contentClassified` pass
 * xref:reference/item-macro.adoc[Item Macro Reference] — the derived class names and stylesheet examples
 * xref:reference/configuration.adoc[Configuration Reference] — records that no option governs class emission
-* https://github.com/rattermeyer/antora-ui-conemso[antora-ui-conemso] — the theme that ships the default glyphs
+* https://github.com/antora-tracer/antora-tracer-ui[antora-tracer-ui] — the theme that ships the default glyphs
 * `openspec/changes/item-status-classes/design.md`

@@ -69,20 +69,20 @@ The landing page SHALL require no build step or installed dependencies to deploy
 - **WHEN** the change is applied
 - **THEN** the project's `package.json`, `node_modules/`, and build scripts (`npm run build`) are unchanged
 
-### Requirement: Landing page uses conemso color palette
+### Requirement: Landing page uses the brand color palette
 The landing page SHALL use a consistent brand color palette for all brand-colored elements. Primary brand elements (buttons, links, icons, section backgrounds) SHALL use the primary brand color for interactive elements and a darker variant for headings and dark backgrounds.
 
-#### Scenario: Hero section uses conemso gradient
+#### Scenario: Hero section uses the brand gradient
 - **WHEN** a visitor loads the landing page
-- **THEN** the hero section background SHALL use a gradient from `#0a1619` through `#07424c` to `#108193` (conemso dark teal)
+- **THEN** the hero section background SHALL use a gradient from `#0a1619` through `#07424c` to `#108193` (dark teal)
 
-#### Scenario: Brand buttons use conemso colors
+#### Scenario: Brand buttons use the brand colors
 - **WHEN** a visitor views the landing page
-- **THEN** primary action buttons (e.g., "Get Started") SHALL use conemso teal (`#108193`) as their background color on hover and as their text color in the default state
+- **THEN** primary action buttons (e.g., "Get Started") SHALL use the brand teal (`#108193`) as their background color on hover and as their text color in the default state
 
-#### Scenario: Feature cards use conemso accent on hover
+#### Scenario: Feature cards use the brand accent on hover
 - **WHEN** a visitor hovers over a feature card
-- **THEN** the card border SHALL change to conemso mid teal (`#3ea0ad`) and the box shadow SHALL use conemso base with reduced opacity
+- **THEN** the card border SHALL change to the brand mid teal (`#3ea0ad`) and the box shadow SHALL use the brand base with reduced opacity
 
 ### Requirement: Landing page uses Roboto font
 The landing page SHALL use a consistent font family matching the documentation site theme for all text content.

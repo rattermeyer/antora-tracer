@@ -2,6 +2,11 @@
 
 All notable changes to the Antora Requirements Traceability Extension.
 
+## [Unreleased]
+
+### Changed
+- The example site renders with the `antora-tracer-ui` theme — the fork of `antora-ui-conemso` that carries the status-glyph rules — instead of the upstream `antora-ui-conemso` v1.2.4 bundle. Both example playbooks pin its v1.4.0 release; the site gains a Comment Overview page (a site-wide comment list with JSON export/import); and the reference pages, ADR-017, and the landing-page spec now name `antora-tracer-ui` rather than conemso.
+
 ## [0.44.0] — 2026-12-21
 
 ### Added

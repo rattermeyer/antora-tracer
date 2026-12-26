@@ -1,6 +1,6 @@
 ## Why
 
-Every traceable item renders as an Asciidoctor open block, but that block carries no generic class unless the author opts in by writing `[.tracer#ID, item, ...]`. Consumers therefore have no stable selector for "an item block": the conemso UI theme's `.openblock.tracer > .title` rule matches only the handful of headers an author manually marked — 3 of 563 item blocks in the project's own example site. The `tracer` role exists to be that marker, yet the extension never adds it, so the documented selector only works when an author remembers to write it.
+Every traceable item renders as an Asciidoctor open block, but that block carries no generic class unless the author opts in by writing `[.tracer#ID, item, ...]`. Consumers therefore have no stable selector for "an item block": the `antora-tracer-ui` theme's `.openblock.tracer > .title` rule matches only the handful of headers an author manually marked — 3 of 563 item blocks in the project's own example site. The `tracer` role exists to be that marker, yet the extension never adds it, so the documented selector only works when an author remembers to write it.
 
 ## What Changes
 

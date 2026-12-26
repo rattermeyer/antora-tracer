@@ -3498,7 +3498,7 @@ Source: openspec/specs/landing-page/spec.md
 tracer:links[]
 --
 
-[#REQ-077, item, role=requirement, title="Landing page uses conemso color palette"]
+[#REQ-077, item, role=requirement, title="Landing page uses the brand color palette"]
 --
 The landing page SHALL use a consistent brand color palette for all brand-colored elements. Primary brand elements (buttons, links, icons, section backgrounds) SHALL use the primary brand color for interactive elements and a darker variant for headings and dark backgrounds.
 

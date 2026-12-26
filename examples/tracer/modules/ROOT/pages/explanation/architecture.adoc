@@ -815,7 +815,7 @@ tracer:links[]
 --
 A static `landing/index.html` page with Tailwind CSS loaded from CDN
 serves as the project landing page at the GitHub Pages root (`/`).
-The page uses conemso branding (teal palette `#108193`, Roboto font)
+The page uses the project's branding (teal palette `#108193`, Roboto font)
 and targets two personas: developers/architects (docs-as-code) and
 requirements engineers/PMs (traceability/compliance).
 The Antora
